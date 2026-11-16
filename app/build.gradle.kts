@@ -87,6 +87,7 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
     implementation(libs.mlkit.rostros)
+    implementation(libs.androidx.exifinterface) // girar la foto de la misión de color (M6.8)
     implementation(libs.hilt.work)
     ksp(libs.hilt.work.compiler)
 

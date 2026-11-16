@@ -126,6 +126,7 @@ private fun ContenidoMision(mision: Mision, estado: EstadoFlujo, viewModel: Misi
             TipoMision.MEDITACION -> MeditacionMision(mision, estado, viewModel)
             TipoMision.SECUENCIA -> SecuenciaMision(mision, estado.luchador, alReclamar = { viewModel.reclamar() })
             TipoMision.ESCENA -> EscenaMision(mision, alReclamar = { viewModel.reclamar() })
+            TipoMision.TOMAR_FOTO -> TomarFotoMision(mision, estado.luchador, alReclamar = { viewModel.reclamar() })
             TipoMision.LAGARTIJAS -> LagartijasMision(
                 mision, estado.luchador,
                 alGuardarMarca = viewModel::registrarLagartijas,

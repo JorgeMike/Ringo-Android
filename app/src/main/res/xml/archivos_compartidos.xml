@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Lo que se comparte con otras apps (M7.8): solo la imagen de la recompensa, en el caché. -->
+<!-- Lo que se comparte con otras apps, todo en el caché: la imagen de una recompensa (M7.8)
+     y el archivo donde la cámara del sistema deja la foto de la misión de color (M6.8). -->
 <paths>
     <cache-path name="compartir" path="compartir/" />
+    <cache-path name="fotos" path="fotos/" />
 </paths>
