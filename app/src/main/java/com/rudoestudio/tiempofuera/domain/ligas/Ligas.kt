@@ -89,11 +89,21 @@ object NivelLigaFactory {
         )
     }
 
-    /** Curva ligera: 0.28·n² + 3.2·n con n = nivel − 1. */
+    /**
+     * Escala de la curva: con el rendimiento decreciente del día, 15–30 min diarios de hábito
+     * llegan al nivel 100 en ~90–130 días, lo que tarda en formarse un hábito. En iOS:
+     * `NivelLigaFactory.escalaCurva` (iOS 1.2).
+     */
+    const val ESCALA_CURVA = 1.95
+
+    /**
+     * Curva ligera: (0.28·n² + 3.2·n) × [ESCALA_CURVA] con n = nivel − 1. Quien ya iba avanzado
+     * conserva su nivel: el evaluador solo sube, nunca baja.
+     */
     fun expRequerida(nivelId: Int): Double {
         if (nivelId <= 1) return 0.0
         val n = (nivelId - 1).toDouble()
-        return Math.round(0.28 * n * n + 3.2 * n).toDouble()
+        return Math.round((0.28 * n * n + 3.2 * n) * ESCALA_CURVA).toDouble()
     }
 
     fun recompensa(nivelId: Int, esBarrera: Boolean, azar: Random = Random.Default): RecompensaNivel {

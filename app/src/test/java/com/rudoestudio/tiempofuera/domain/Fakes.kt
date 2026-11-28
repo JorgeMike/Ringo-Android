@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.domain
 
+import com.rudoestudio.tiempofuera.domain.ligas.ExpDiariaLigaRepository
 import com.rudoestudio.tiempofuera.domain.misiones.EsperaMisionesRepository
 import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_LUCHADORES
 import com.rudoestudio.tiempofuera.domain.configuracion.ConfiguracionHabitoSueno
@@ -255,5 +256,15 @@ class EsperasFake : EsperaMisionesRepository {
 
     override suspend fun registrar(misionId: Int, fecha: Instant) {
         ultimas[misionId] = fecha
+    }
+}
+
+class ExpDiariaFake : ExpDiariaLigaRepository {
+    val dias = mutableMapOf<Pair<Int, LocalDate>, Double>()
+
+    override suspend fun ganado(ligaId: Int, dia: LocalDate) = dias[ligaId to dia] ?: 0.0
+
+    override suspend fun sumar(exp: Double, ligaId: Int, dia: LocalDate) {
+        dias[ligaId to dia] = ganado(ligaId, dia) + exp
     }
 }

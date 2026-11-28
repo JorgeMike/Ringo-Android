@@ -67,12 +67,23 @@ class ActivarRachaUseCase @Inject constructor(
             ahora = hoy.atStartOfDay(reloj.zone).toInstant(),
             zona = reloj.zone,
         )
-        // Con la racha en 0 se empieza de nuevo aunque el historial tenga días seguidos.
-        val diasPrevios = if (perfil.diasRacha > 0) maxOf(diasHistoricos, diasRemotos) else 0
-        val actualizado = perfil.copy(diasRacha = if (diasPrevios > 0) diasPrevios + 1 else 1, lastActivityDate = reloj.instant())
+        // El historial solo dice si la racha sigue viva (ayer activado o protegido); cuántos días lleva
+        // lo dice el perfil. Contarlos del historial revivía los días de antes de perderla, que no dejan
+        // hueco (p. ej. tiempo extra sin protector). Igual que iOS 1.2.
+        val sigueViva = diasHistoricos > 0 || diasRemotos > 0
+        val diasPrevios = if (sigueViva) perfil.diasRacha else 0
+        var actualizado = perfil.copy(diasRacha = if (diasPrevios > 0) diasPrevios + 1 else 1, lastActivityDate = reloj.instant())
+        // La constancia se premia con la red para el día que falles: un protector cada 7 días.
+        val protectorGanado = actualizado.diasRacha % DIAS_POR_PROTECTOR == 0 && actualizado.puedeAgregarProtector
+        if (protectorGanado) actualizado = actualizado.sumarProtectorRacha(ahora = reloj.instant())
         perfiles.guardarPerfil(actualizado)
         cancelarRecordatorios(hoy)
-        return ResultadoActivarRacha(activada = true, diasDeRacha = actualizado.diasRacha)
+        return ResultadoActivarRacha(activada = true, diasDeRacha = actualizado.diasRacha, protectorGanado = protectorGanado)
+    }
+
+    companion object {
+        /** Cada cuántos días de racha se gana un protector. En iOS: `ActivarRachaUseCase.diasPorProtector`. */
+        const val DIAS_POR_PROTECTOR = 7
     }
 
     private suspend fun contarDiasConsecutivos(hasta: LocalDate): Int {

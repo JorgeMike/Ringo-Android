@@ -1,5 +1,8 @@
 package com.rudoestudio.tiempofuera.features.ligas
 
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
@@ -109,6 +112,8 @@ fun MinijuegoBarrera(
     rival: Luchador,
     alSonar: (MotorMinijuego.Sonido) -> Unit,
     alGanar: () -> Unit,
+    /** Perder no bloquea: la constancia ya abrió la barrera y se pasa con medio premio (iOS 1.2). */
+    alPasarConConsuelo: () -> Unit,
     alCerrar: () -> Unit,
 ) {
     val motor = remember(nivel.id) { MotorMinijuego(nivel, usuario, rival, ahora()) }
@@ -146,6 +151,18 @@ fun MinijuegoBarrera(
                     Vidas(motor, Modifier.padding(start = 10.dp).weight(1f))
                 }
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Ring(motor, ring) }
+                // En iOS: el "Pasar con medio premio" de `LuchaPerdidaView`.
+                if (motor.fase == Fase.DERROTA) {
+                    Text(
+                        "Pasar con medio premio",
+                        style = TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold, fontSize = 15.sp, textDecoration = TextDecoration.Underline),
+                        color = ColoresTF.Blanco,
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 44.dp)
+                            .clickable(role = Role.Button, onClick = alPasarConConsuelo)
+                            .wrapContentHeight(),
+                    )
+                }
                 Controles(
                     motor, joystick,
                     alGolpear = {
@@ -479,5 +496,5 @@ private fun BotonGuardia(motor: MotorMinijuego, alto: Dp) {
 @Composable
 private fun MinijuegoPreview() = TiempoFueraTheme {
     val nivel = DatosPreview.ligas.first().niveles().first { it.id == 50 }
-    MinijuegoBarrera(nivel, DatosPreview.luchadorSeleccionado, DatosPreview.luchadores[2], {}, {}, {})
+    MinijuegoBarrera(nivel, DatosPreview.luchadorSeleccionado, DatosPreview.luchadores[2], {}, {}, {}, {})
 }

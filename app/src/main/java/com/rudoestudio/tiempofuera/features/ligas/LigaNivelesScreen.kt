@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.ligas
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.produceState
 import java.time.Instant
@@ -141,6 +143,7 @@ fun LigaNivelesScreen(
                 nivel, usuario, rival,
                 alSonar = viewModel::sonar,
                 alGanar = { viewModel.ganarBarrera(nivel); barrera = null },
+                alPasarConConsuelo = { viewModel.pasarConConsuelo(nivel); barrera = null },
                 alCerrar = { barrera = null },
             )
         }
@@ -153,6 +156,13 @@ fun LigaNivelesScreen(
         alCerrar = viewModel::limpiarError,
         acciones = listOf(AccionPopup("OK")),
     )
+    AlertaRingo(
+        visible = estado.avisoPase != null,
+        titulo = "¡Pasaste!",
+        mensaje = recordarUltimo(estado.avisoPase).orEmpty(),
+        alCerrar = viewModel::cerrarAvisoPase,
+        acciones = listOf(AccionPopup("¡VÁMONOS!")),
+    )
 }
 
 /** En iOS: `LigaExpHeaderView`. */
@@ -161,6 +171,16 @@ private fun EncabezadoExp(estado: EstadoLiga) {
     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("⚡ ${estado.expTotal} exp", style = ArvoBold.copy(fontSize = 16.sp), color = estado.paleta.acento)
+            // La racha de esta liga (iOS 1.2): "12 días leyendo".
+            if (estado.rachaLiga > 0) {
+                Text(
+                    "🔥 ${estado.rachaLiga} ${if (estado.rachaLiga == 1) "día" else "días"}",
+                    style = ArvoBold.copy(fontSize = 14.sp), color = ColoresTF.Blanco,
+                    modifier = Modifier.padding(start = 12.dp).semantics {
+                        contentDescription = "Racha de la liga: ${estado.rachaLiga} ${if (estado.rachaLiga == 1) "día" else "días"}"
+                    },
+                )
+            }
             Spacer(Modifier.weight(1f))
             val siguiente = estado.expSiguiente
             Text(
@@ -169,6 +189,11 @@ private fun EncabezadoExp(estado: EstadoLiga) {
             )
         }
         BarraProgresoParalelogramo(estado.avance, estado.paleta.acento, Modifier.fillMaxWidth().height(20.dp))
+        // Si te toca barrera y aún no tienes la constancia, dice cuánto falta.
+        val barreraPendiente = estado.visibles.any { estado.estado(it) == EstadoNivel.BARRERA_PENDIENTE }
+        estado.textoConstancia?.takeIf { barreraPendiente }?.let {
+            Text(it, style = ArvoBold.copy(fontSize = 12.sp), color = ColoresTF.Blanco)
+        }
     }
 }
 
@@ -221,7 +246,7 @@ private fun Camino(estado: EstadoLiga, modifier: Modifier, alCobrar: (NivelLiga)
         ) {
             estado.visibles.reversed().forEach { nivel ->
                 FilaNivel(
-                    nivel, estado.estado(nivel), estado.luchador,
+                    nivel, estado.estado(nivel), estado.luchador, estado.textoConstancia,
                     Modifier.onGloballyPositioned { posiciones[nivel.id] = it.positionInParent().y to it.size.height },
                     alCobrar = { alCobrar(nivel) },
                     alPelear = { alPelear(nivel) },
@@ -273,7 +298,16 @@ private fun Modifier.drawCamino(color: Color): Modifier = drawBehind {
 
 /** Un nivel: placa con número, experiencia y recompensa, o la pelea si es barrera. En iOS: `NivelRowView`. */
 @Composable
-private fun FilaNivel(nivel: NivelLiga, estado: EstadoNivel, luchador: Luchador?, modifier: Modifier, alCobrar: () -> Unit, alPelear: () -> Unit) {
+private fun FilaNivel(
+    nivel: NivelLiga,
+    estado: EstadoNivel,
+    luchador: Luchador?,
+    /** Lo que falta de constancia para pelear; `null` si ya se puede. */
+    textoConstancia: String?,
+    modifier: Modifier,
+    alCobrar: () -> Unit,
+    alPelear: () -> Unit,
+) {
     val haptics = LocalHaptics.current
     val par = nivel.id % 2 == 0
     val barrera = nivel.tipo == TipoNivel.BARRERA
@@ -290,7 +324,9 @@ private fun FilaNivel(nivel: NivelLiga, estado: EstadoNivel, luchador: Luchador?
         }
         Box(Modifier.offset(y = (-14).dp).rotate(if (par) 3f else -3f).graphicsLayer { scaleX = 0.6f; scaleY = 0.6f }) {
             when (estado) {
-                EstadoNivel.BARRERA_PENDIENTE -> BotonL(ColoresTF.Rojo, "A PELEAR", alTocar = alPelear)
+                EstadoNivel.BARRERA_PENDIENTE ->
+                    if (textoConstancia == null) BotonL(ColoresTF.Rojo, "A PELEAR", alTocar = alPelear)
+                    else BotonL(ColoresTF.Rojo, "A PELEAR", alTocar = {}, habilitado = false)
                 EstadoNivel.RECOMPENSA_PENDIENTE -> BotonL(ColoresTF.Verde, "RECLAMAR", alTocar = { haptics.impacto(EstiloImpacto.MEDIO); alCobrar() })
                 else -> Unit
             }

@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.data.local
 
+import com.rudoestudio.tiempofuera.data.ligas.ExpDiariaLigaDataStore
 import com.rudoestudio.tiempofuera.data.misiones.EsperaMisionesDataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
@@ -125,5 +126,16 @@ class RepositoriosDataStoreTest {
         assertEquals(antes, repo.ultimaVez(203))
         assertEquals(antes.plusSeconds(60), repo.ultimaVez(302))
         assertNull(repo.ultimaVez(103))
+    }
+
+    @Test
+    fun `el exp diario de liga separa ligas y dias`() = runTest {
+        val hoy = LocalDate.of(2026, 11, 13)
+        ExpDiariaLigaDataStore(almacen).sumar(20.0, 1, hoy)
+        ExpDiariaLigaDataStore(almacen).sumar(15.0, 1, hoy)
+        val repo = ExpDiariaLigaDataStore(almacen)
+        assertEquals(35.0, repo.ganado(1, hoy), 0.0)
+        assertEquals(0.0, repo.ganado(2, hoy), 0.0)
+        assertEquals(0.0, repo.ganado(1, hoy.plusDays(1)), 0.0)
     }
 }

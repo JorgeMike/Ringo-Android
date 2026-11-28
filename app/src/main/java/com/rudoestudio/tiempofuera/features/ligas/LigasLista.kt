@@ -1,5 +1,16 @@
 package com.rudoestudio.tiempofuera.features.ligas
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.material3.Text
+import androidx.compose.foundation.background
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.CuadrilateroIrregular
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.Lifecycle
+import java.time.LocalDate
+import java.time.Clock
+import com.rudoestudio.tiempofuera.domain.ligas.racha
+import com.rudoestudio.tiempofuera.domain.ligas.ExpDiariaLigaRepository
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -50,9 +61,17 @@ import javax.inject.Inject
 
 /** Las ligas para Inicio (M9.1). En iOS: `LigasListViewModel`. */
 @HiltViewModel
-class LigasListaViewModel @Inject constructor(obtenerLigas: ObtenerLigasUseCase) : ViewModel() {
+class LigasListaViewModel @Inject constructor(
+    obtenerLigas: ObtenerLigasUseCase,
+    private val expDiaria: ExpDiariaLigaRepository,
+    private val reloj: Clock,
+) : ViewModel() {
     private val _ligas = MutableStateFlow<List<Liga>>(emptyList())
     val ligas: StateFlow<List<Liga>> = _ligas.asStateFlow()
+
+    /** Días seguidos cumpliendo cada liga (iOS 1.2). */
+    private val _rachas = MutableStateFlow<Map<Int, Int>>(emptyMap())
+    val rachas: StateFlow<Map<Int, Int>> = _rachas.asStateFlow()
 
     init {
         viewModelScope.launch {
@@ -62,6 +81,14 @@ class LigasListaViewModel @Inject constructor(obtenerLigas: ObtenerLigasUseCase)
                 AppLogger.error(e, "LigasListaViewModel")
                 emptyList()
             }
+            refrescarRachas()
+        }
+    }
+
+    fun refrescarRachas() {
+        viewModelScope.launch {
+            val hoy = LocalDate.now(reloj)
+            _rachas.value = _ligas.value.associate { it.id to expDiaria.racha(it.id, hoy) }
         }
     }
 }
@@ -70,8 +97,11 @@ class LigasListaViewModel @Inject constructor(obtenerLigas: ObtenerLigasUseCase)
 @Composable
 fun LigasLista(alAbrirLiga: (Liga) -> Unit, modifier: Modifier = Modifier, viewModel: LigasListaViewModel = hiltViewModel()) {
     val ligas by viewModel.ligas.collectAsStateWithLifecycle()
+    val rachas by viewModel.rachas.collectAsStateWithLifecycle()
+    // Al volver de una misión o de la liga, la racha puede haber cambiado.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refrescarRachas() }
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy((-4).dp)) {
-        ligas.forEach { liga -> TarjetaLiga(liga) { alAbrirLiga(liga) } }
+        ligas.forEach { liga -> TarjetaLiga(liga, rachas[liga.id] ?: 0) { alAbrirLiga(liga) } }
     }
 }
 
@@ -101,7 +131,7 @@ private val MargenLateral = 16.dp
 
 /** En iOS: `LigaCardView`. */
 @Composable
-private fun TarjetaLiga(liga: Liga, alTocar: () -> Unit) {
+private fun TarjetaLiga(liga: Liga, rachaDias: Int, alTocar: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val escala = ((maxWidth - MargenLateral * 2) / AnchoDiseno).coerceAtMost(1f)
         Box(
@@ -124,6 +154,24 @@ private fun TarjetaLiga(liga: Liga, alTocar: () -> Unit) {
                     }
                     val estrella = liga.luchadorEstrella
                     ImagenPixel(AssetsIos.imagen(estrella.imagen) ?: AssetsIos.imagen(estrella.nombre) ?: R.drawable.ringo, 100.dp, Modifier.rotate(4f))
+                }
+                // La racha de la liga, en una etiqueta arriba a la izquierda (iOS 1.2).
+                if (rachaDias > 0) {
+                    val dias = "$rachaDias ${if (rachaDias == 1) "día" else "días"}"
+                    Row(
+                        Modifier
+                            .align(Alignment.TopStart)
+                            .offset(44.dp, 6.dp)
+                            .rotate(-4f)
+                            .background(ColoresTF.AzulNoche, CuadrilateroIrregular.Etiqueta)
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                            .semantics(mergeDescendants = true) { contentDescription = "Racha de $dias" },
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Image(painterResource(R.drawable.racha_icon), null, Modifier.size(14.dp, 19.dp))
+                        Text(dias, style = TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold, fontSize = 12.sp), color = ColoresTF.Blanco)
+                    }
                 }
             }
         }

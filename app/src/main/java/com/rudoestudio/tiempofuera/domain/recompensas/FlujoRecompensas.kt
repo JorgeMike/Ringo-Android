@@ -19,7 +19,7 @@ sealed interface FlujoRecompensa {
     data class Pinata(val rarezas: List<Rareza>) : FlujoRecompensa
 
     /** Primera misión del día: racha y luego la misión completada. */
-    data class RachaActivada(val diasDeRacha: Int, val recompensaMision: RecompensaMision) : FlujoRecompensa
+    data class RachaActivada(val diasDeRacha: Int, val recompensaMision: RecompensaMision, val protectorGanado: Boolean = false) : FlujoRecompensa
 
     data class MisionCompletada(val recompensaMision: RecompensaMision) : FlujoRecompensa
 
@@ -41,8 +41,8 @@ sealed interface FlujoRecompensa {
 
     companion object {
         /** Al reclamar una misión. En iOS: `MainTabView.onChange(of: misionActiva)`. */
-        fun alCompletarMision(rachaActivada: Boolean, diasDeRacha: Int, recompensa: RecompensaMision): FlujoRecompensa =
-            if (rachaActivada) RachaActivada(diasDeRacha, recompensa) else MisionCompletada(recompensa)
+        fun alCompletarMision(rachaActivada: Boolean, diasDeRacha: Int, recompensa: RecompensaMision, protectorGanado: Boolean = false): FlujoRecompensa =
+            if (rachaActivada) RachaActivada(diasDeRacha, recompensa, protectorGanado) else MisionCompletada(recompensa)
 
         /**
          * Al cobrar un nivel; `null` si no hay nada que festejar. Con un solo sobre su rareza
@@ -66,7 +66,7 @@ sealed interface FlujoRecompensa {
 sealed interface PantallaRecompensa {
     data class Sobre(val rareza: Rareza) : PantallaRecompensa
 
-    data class RachaActivada(val diasDeRacha: Int, val recompensaMision: RecompensaMision) : PantallaRecompensa
+    data class RachaActivada(val diasDeRacha: Int, val recompensaMision: RecompensaMision, val protectorGanado: Boolean = false) : PantallaRecompensa
 
     data class MisionCompletada(val recompensaMision: RecompensaMision) : PantallaRecompensa
 
@@ -121,7 +121,7 @@ data class EstadoRecompensas(
         fun iniciar(flujo: FlujoRecompensa): EstadoRecompensas = when (flujo) {
             is FlujoRecompensa.SobrePersonaje -> EstadoRecompensas(PantallaRecompensa.Sobre(flujo.rareza))
             is FlujoRecompensa.Pinata -> flujo.rarezas.sorted().let { EstadoRecompensas(PantallaRecompensa.Pinata(it), sobresPendientes = it) }
-            is FlujoRecompensa.RachaActivada -> EstadoRecompensas(PantallaRecompensa.RachaActivada(flujo.diasDeRacha, flujo.recompensaMision))
+            is FlujoRecompensa.RachaActivada -> EstadoRecompensas(PantallaRecompensa.RachaActivada(flujo.diasDeRacha, flujo.recompensaMision, flujo.protectorGanado))
             is FlujoRecompensa.MisionCompletada -> EstadoRecompensas(PantallaRecompensa.MisionCompletada(flujo.recompensaMision))
             is FlujoRecompensa.SubidaNivel -> EstadoRecompensas(PantallaRecompensa.SubidaNivel(flujo.resultado, flujo.luchador))
             // Todo lo del nivel va en fila: lucha, subida, piñata y los sobres.

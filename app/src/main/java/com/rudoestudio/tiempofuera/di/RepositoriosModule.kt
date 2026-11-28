@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.di
 
+import com.rudoestudio.tiempofuera.domain.ligas.ExpDiariaLigaRepository
+import com.rudoestudio.tiempofuera.data.ligas.ExpDiariaLigaDataStore
 import com.rudoestudio.tiempofuera.domain.misiones.EsperaMisionesRepository
 import com.rudoestudio.tiempofuera.data.misiones.EsperaMisionesDataStore
 import com.rudoestudio.tiempofuera.data.auth.AuthRepositoryImpl
@@ -97,6 +99,9 @@ abstract class RepositoriosModule {
 
     @Binds
     abstract fun progresoLiga(impl: ProgresoLigaRepositoryRoom): ProgresoLigaRepository
+
+    @Binds
+    abstract fun expDiariaLiga(impl: ExpDiariaLigaDataStore): ExpDiariaLigaRepository
 
     @Binds
     abstract fun progresoMisionLiga(impl: ProgresoMisionLigaDataStore): ProgresoMisionLigaRepository

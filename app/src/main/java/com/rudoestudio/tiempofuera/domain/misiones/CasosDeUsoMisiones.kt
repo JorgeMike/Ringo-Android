@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.domain.misiones
 
+import com.rudoestudio.tiempofuera.domain.ligas.RendimientoDiario
+import com.rudoestudio.tiempofuera.domain.ligas.ExpDiariaLigaRepository
 import com.rudoestudio.tiempofuera.core.logging.AppLogger
 import com.rudoestudio.tiempofuera.domain.ligas.ProgresoLigaRepository
 import com.rudoestudio.tiempofuera.domain.ligas.ProgresoUsuarioLiga
@@ -103,6 +105,7 @@ class CompletarMisionUseCase @Inject constructor(
     private val activarRacha: ActivarRachaUseCase,
     private val eventos: MisionesEventos,
     private val esperas: EsperaMisionesRepository,
+    private val expDiaria: ExpDiariaLigaRepository,
     private val reloj: Clock,
     private val azar: Random,
 ) {
@@ -123,14 +126,18 @@ class CompletarMisionUseCase @Inject constructor(
         }
 
         val racha = activarRacha()
-        val recompensa = mision.recompensa.multiplicada(unidades)
+        var recompensa = mision.recompensa.multiplicada(unidades)
 
         // De liga: la experiencia va a la liga y la misión no se sustituye.
         mision.ligaId?.let { ligaId ->
             var progresoLiga = progresoLigas.obtenerProgreso(ligaId) ?: ProgresoUsuarioLiga(ligaId)
-            val exp = recompensa.exp
-            if (recompensa.tieneExp && exp != null) {
-                progresoLiga = progresoLiga.copy(totalExp = progresoLiga.totalExp + exp)
+            val expBruta = recompensa.exp
+            if (recompensa.tieneExp && expBruta != null) {
+                // Rendimiento decreciente del día: la constancia vale más que un atracón.
+                val ganada = RendimientoDiario.expOtorgada(expBruta.toDouble(), expDiaria.ganado(ligaId, hoy))
+                expDiaria.sumar(expBruta.toDouble(), ligaId, hoy)
+                recompensa = recompensa.copy(exp = Math.round(ganada).toInt())
+                progresoLiga = progresoLiga.copy(totalExp = progresoLiga.totalExp + ganada)
                 progresoLigas.guardarProgreso(progresoLiga)
             }
             if (mision.esperaTrasCompletar != null) esperas.registrar(mision.id, ahora)

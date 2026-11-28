@@ -1,5 +1,10 @@
 package com.rudoestudio.tiempofuera.features.ligas
 
+import com.rudoestudio.tiempofuera.domain.ligas.racha
+import com.rudoestudio.tiempofuera.domain.ligas.diasCumplidos
+import com.rudoestudio.tiempofuera.domain.ligas.consuelo
+import com.rudoestudio.tiempofuera.domain.ligas.ExpDiariaLigaRepository
+import com.rudoestudio.tiempofuera.domain.ligas.ConstanciaBarrera
 import java.time.Instant
 import com.rudoestudio.tiempofuera.domain.misiones.disponibleEn
 import com.rudoestudio.tiempofuera.domain.misiones.EsperaMisionesRepository
@@ -50,6 +55,12 @@ data class EstadoLiga(
     val misionesHechasHoy: Set<Int> = emptySet(),
     /** Hasta cuándo sigue en espera cada misión rápida (solo las que lo están). */
     val disponibleEn: Map<Int, Instant> = emptyMap(),
+    /** Días de los últimos 4 (contando hoy) en que cumpliste esta liga: abren las barreras. */
+    val diasConstancia: Int = 0,
+    /** Días seguidos cumpliendo esta liga. */
+    val rachaLiga: Int = 0,
+    /** "Tu constancia te abrió el paso…" tras perder una pelea y pasar con medio premio. */
+    val avisoPase: String? = null,
     val error: String? = null,
 ) {
     val paleta: PaletaLiga get() = PaletaLiga.para(liga?.id ?: 1)
@@ -72,6 +83,12 @@ data class EstadoLiga(
             return ((progreso?.totalExp ?: 0.0) / siguiente).toFloat().coerceIn(0f, 1f)
         }
 
+    /** Las barreras se pelean solo con constancia (3 de los últimos 4 días). */
+    val puedePelear: Boolean get() = ConstanciaBarrera.puedePelear(diasConstancia)
+
+    /** Lo que falta para abrir las barreras, o `null` si ya están abiertas. */
+    val textoConstancia: String? get() = ConstanciaBarrera.texto(diasConstancia)
+
     val misiones: List<Mision> get() = liga?.misiones.orEmpty().map { it.copy(completada = it.id in misionesHechasHoy) }
 }
 
@@ -92,8 +109,12 @@ class LigaNivelesViewModel @Inject constructor(
     private val audio: AudioService,
     eventos: MisionesEventos,
     private val esperas: EsperaMisionesRepository,
+    private val expDiaria: ExpDiariaLigaRepository,
     private val reloj: Clock,
 ) : ViewModel() {
+    /** El festejo de cobrar la barrera con consuelo espera a que se cierre el aviso del pase. */
+    private var flujoPendiente: FlujoRecompensa? = null
+
     private val ligaId = estadoGuardado.toRoute<LigaNiveles>().ligaId
 
     private val _estado = MutableStateFlow(EstadoLiga())
@@ -134,7 +155,12 @@ class LigaNivelesViewModel @Inject constructor(
             val disponibleEn = _estado.value.liga?.misiones.orEmpty()
                 .mapNotNull { m -> m.disponibleEn(esperas.ultimaVez(m.id), ahora)?.let { m.id to it } }
                 .toMap()
-            _estado.update { it.copy(misionesHechasHoy = hechas, disponibleEn = disponibleEn) }
+            val hoy = LocalDate.now(reloj)
+            val constancia = expDiaria.diasCumplidos(ligaId, ConstanciaBarrera.VENTANA, hoy)
+            val rachaLiga = expDiaria.racha(ligaId, hoy)
+            _estado.update {
+                it.copy(misionesHechasHoy = hechas, disponibleEn = disponibleEn, diasConstancia = constancia, rachaLiga = rachaLiga)
+            }
         }
     }
 
@@ -144,16 +170,18 @@ class LigaNivelesViewModel @Inject constructor(
     /** El rival de una barrera; si no trae, el luchador estrella de la liga (como iOS). */
     fun rival(nivel: NivelLiga): Luchador? = nivel.luchadorBarrera ?: _estado.value.liga?.luchadorEstrella
 
-    private fun cobrar(nivel: NivelLiga, ganoLucha: Boolean) {
+    private fun cobrar(nivel: NivelLiga, ganoLucha: Boolean, alCobrar: (FlujoRecompensa?) -> Unit = { it?.let(presentador::presentar) }) {
         viewModelScope.launch {
             try {
                 val antes = _estado.value.luchador
                 val subida = recolectarRecompensa(ligaId, nivel)
                 desbloquear(nivel)
-                antes?.let {
-                    val lucha = if (ganoLucha) PantallaRecompensa.LuchaGanada(nivel.recompensa, it, rival(nivel)) else null
-                    FlujoRecompensa.alCobrarNivel(nivel.recompensa.sobres, nivel.id, subida, it, lucha)
-                }?.let(presentador::presentar)
+                alCobrar(
+                    antes?.let {
+                        val lucha = if (ganoLucha) PantallaRecompensa.LuchaGanada(nivel.recompensa, it, rival(nivel)) else null
+                        FlujoRecompensa.alCobrarNivel(nivel.recompensa.sobres, nivel.id, subida, it, lucha)
+                    },
+                )
             } catch (e: Exception) {
                 AppLogger.error(e, "LigaNivelesViewModel")
                 _estado.update { it.copy(error = "No se pudo cobrar el nivel. Intenta de nuevo.") }
@@ -163,8 +191,36 @@ class LigaNivelesViewModel @Inject constructor(
 
     /** Ganó la pelea de la barrera: se cobra y festeja con "¡Lucha ganada!". En iOS: `completarBarrera`. */
     fun ganarBarrera(nivel: NivelLiga) {
-        if (nivel.tipo != TipoNivel.BARRERA) return
+        if (nivel.tipo != TipoNivel.BARRERA || !_estado.value.puedePelear) return
         cobrar(nivel, ganoLucha = true)
+    }
+
+    /**
+     * Perdiste la pelea, pero cumpliste tu hábito: pasas con medio premio (mitad de poder y
+     * monedas, sin sobres ni protector). En iOS: `pasarBarreraConConsuelo`.
+     */
+    fun pasarConConsuelo(nivel: NivelLiga) {
+        if (nivel.tipo != TipoNivel.BARRERA || !_estado.value.puedePelear) return
+        val consuelo = nivel.recompensa.consuelo
+        cobrar(nivel.copy(recompensa = consuelo), ganoLucha = false) { flujo ->
+            flujoPendiente = flujo
+            val premios = listOfNotNull(
+                consuelo.puntosPoder.takeIf { it > 0 }?.let { "$it de poder" },
+                consuelo.monedas.takeIf { it > 0 }?.let { "$it monedas" },
+            )
+            val nombre = rival(nivel)?.nombre ?: "tu rival"
+            val aviso = "Tu constancia te abrió el paso" +
+                (if (premios.isEmpty()) "." else ": ganaste ${premios.joinToString(" y ")}.") +
+                " Ganarle a $nombre daba el premio completo."
+            _estado.update { it.copy(avisoPase = aviso) }
+        }
+    }
+
+    /** Cierra el aviso del pase y sigue con el festejo, si lo hay. En iOS: `cerrarAvisoPaseBarrera`. */
+    fun cerrarAvisoPase() {
+        _estado.update { it.copy(avisoPase = null) }
+        flujoPendiente?.let(presentador::presentar)
+        flujoPendiente = null
     }
 
     fun sonar(sonido: MotorMinijuego.Sonido) = when (sonido) {

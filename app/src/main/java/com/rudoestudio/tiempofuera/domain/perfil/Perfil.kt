@@ -142,6 +142,8 @@ data class ResultadoActivarRacha(
     /** `true` solo si hoy se activó por primera vez (dispara la pantalla RachaActivada). */
     val activada: Boolean,
     val diasDeRacha: Int,
+    /** Hoy se cumplieron 7, 14, 21… días y se ganó un protector de racha. */
+    val protectorGanado: Boolean = false,
 )
 
 /** Misiones completadas en un día. */

@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.data.ligas
 
+import java.time.LocalDate
+import com.rudoestudio.tiempofuera.domain.ligas.ExpDiariaLigaRepository
 import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_LIGAS
 import com.rudoestudio.tiempofuera.data.local.AlmacenJson
 import com.rudoestudio.tiempofuera.data.local.ProgresoLigaDao
@@ -99,5 +101,33 @@ class ProgresoMisionLigaDataStore @Inject constructor(
 
     private companion object {
         const val CLAVE = "progresoMisiones.ligas"
+    }
+}
+
+/**
+ * El EXP sin descuento de cada liga por día, en una sola llave de DataStore
+ * (`"<ligaId>.<yyyy-MM-dd>"` → EXP). En iOS: `ExpDiariaLigaRepository` (una llave de
+ * UserDefaults por liga y día). Los días viejos se quedan: de ellos sale la racha por liga.
+ */
+@Singleton
+class ExpDiariaLigaDataStore @Inject constructor(
+    private val almacen: AlmacenJson,
+) : ExpDiariaLigaRepository {
+
+    override suspend fun ganado(ligaId: Int, dia: LocalDate): Double = leer()[llave(ligaId, dia)] ?: 0.0
+
+    override suspend fun sumar(exp: Double, ligaId: Int, dia: LocalDate) {
+        val actual = leer()
+        val llave = llave(ligaId, dia)
+        almacen.escribir(CLAVE, SERIALIZADOR, actual + (llave to (actual[llave] ?: 0.0) + exp))
+    }
+
+    private suspend fun leer(): Map<String, Double> = almacen.leer(CLAVE, SERIALIZADOR).orEmpty()
+
+    private fun llave(ligaId: Int, dia: LocalDate) = "$ligaId.$dia"
+
+    private companion object {
+        const val CLAVE = "liga.expDiaria"
+        val SERIALIZADOR = MapSerializer(String.serializer(), Double.serializer())
     }
 }

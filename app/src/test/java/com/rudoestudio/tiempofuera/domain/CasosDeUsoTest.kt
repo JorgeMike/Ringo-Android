@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.domain
 
+import com.rudoestudio.tiempofuera.domain.ligas.ExpDiariaLigaRepository
 import com.rudoestudio.tiempofuera.domain.misiones.esperaTrasCompletar
 import com.rudoestudio.tiempofuera.domain.misiones.TipoMision
 import com.rudoestudio.tiempofuera.domain.misiones.MisionEnEspera
@@ -66,6 +67,7 @@ class CasosDeUsoTest {
     private val progresoDiario = ProgresoDiarioFake()
     private val misionesDiarias = MisionesDiariasFake()
     private val esperas = EsperasFake()
+    private val expDiaria = ExpDiariaFake()
     private val calculador = NivelPoderCalculator()
 
     private fun activarRacha() = ActivarRachaUseCase(historico, perfiles, notificaciones, reloj(hoy))
@@ -270,9 +272,41 @@ class CasosDeUsoTest {
         ObtenerMisionesUseCase(MisionRepositoryCatalogo(), progresoDiario, misionesDiarias, perfiles, reloj(hoy), Random(7))
 
     private fun completarMision(hora: Int = 12, minuto: Int = 0) = CompletarMisionUseCase(
-        perfiles, progresoDiario, progresoLigas, MisionRepositoryCatalogo(), misionesDiarias, activarRacha(), MisionesEventos(), esperas,
+        perfiles, progresoDiario, progresoLigas, MisionRepositoryCatalogo(), misionesDiarias, activarRacha(), MisionesEventos(), esperas, expDiaria,
         reloj(hoy, hora, minuto), Random(7),
     )
+
+    @Test
+    fun `iOS 1_2 - cada 7 dias de racha se gana un protector, con tope`() = runTest {
+        perfiles.actual = perfiles.actual.copy(diasRacha = 6, protectoresRacha = 0, lastActivityDate = reloj(hoy.minusDays(1)).instant())
+        historico.guardarRegistro(HistoricoRacha.completado(hoy.minusDays(1)))
+        val resultado = activarRacha()()
+        assertEquals(7, resultado.diasDeRacha)
+        assertTrue(resultado.protectorGanado)
+        assertEquals(1, perfiles.actual.protectoresRacha)
+    }
+
+    @Test
+    fun `iOS 1_2 - con el tope de protectores no se gana otro`() = runTest {
+        perfiles.actual = perfiles.actual.copy(diasRacha = 13, protectoresRacha = 3, lastActivityDate = reloj(hoy.minusDays(1)).instant())
+        historico.guardarRegistro(HistoricoRacha.completado(hoy.minusDays(1)))
+        val resultado = activarRacha()()
+        assertEquals(14, resultado.diasDeRacha)
+        assertFalse(resultado.protectorGanado)
+        assertEquals(3, perfiles.actual.protectoresRacha)
+    }
+
+    @Test
+    fun `iOS 1_2 - la experiencia de liga baja conforme se acumula en el dia`() = runTest {
+        val entrenamiento = MisionRepositoryCatalogo().obtenerPorId(403)!! // liga 4, 135 EXP por 45 min
+        val primera = completarMision(10, 0)(entrenamiento, unidades = 1)
+        assertEquals(72, primera.recompensaOtorgada.exp) // 45 + 45·0.5 + 45·0.1
+        assertEquals(72.0, progresoLigas.obtenerProgreso(4)!!.totalExp, 0.0)
+        assertEquals(135.0, expDiaria.ganado(4, hoy), 0.0) // el día guarda lo bruto
+        val segunda = completarMision(11, 0)(entrenamiento, unidades = 1)
+        assertEquals(14, segunda.recompensaOtorgada.exp) // 135·0.1 = 13.5: todo en el tramo del 10 %
+        assertEquals(85.5, progresoLigas.obtenerProgreso(4)!!.totalExp, 0.0)
+    }
 
     @Test
     fun `iOS - las misiones rapidas de liga esperan una hora antes de volver a pagar`() = runTest {
@@ -284,9 +318,10 @@ class CasosDeUsoTest {
         } catch (e: MisionEnEspera) {
             assertEquals("Esta misión vuelve a estar disponible en 20 min.", e.message)
         }
-        assertEquals(9.0, progresoLigas.obtenerProgreso(2)!!.totalExp, 0.0) // la segunda no pagó
+        // La primera del día da el mínimo (15); la segunda no pagó.
+        assertEquals(15.0, progresoLigas.obtenerProgreso(2)!!.totalExp, 0.0)
         completarMision(13, 0)(foto, unidades = 1)
-        assertEquals(18.0, progresoLigas.obtenerProgreso(2)!!.totalExp, 0.0)
+        assertEquals(24.0, progresoLigas.obtenerProgreso(2)!!.totalExp, 0.0)
     }
 
     @Test

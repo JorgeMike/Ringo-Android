@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.features.recompensas
 
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.CuadrilateroIrregular
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -94,7 +95,7 @@ fun RecompensaFlujo(flujo: FlujoRecompensa, alTerminar: () -> Unit, viewModel: R
                     alFallar = { estado = estado.sobreConError() },
                     alRecolectar = { l, r -> estado = estado.sobreRecolectado(l, r) },
                 )
-                is PantallaRecompensa.RachaActivada -> RachaActivadaPantalla(p.diasDeRacha, luchador) { estado = estado.continuar() }
+                is PantallaRecompensa.RachaActivada -> RachaActivadaPantalla(p.diasDeRacha, luchador, p.protectorGanado) { estado = estado.continuar() }
                 is PantallaRecompensa.MisionCompletada -> MisionCompletadaPantalla(p.recompensaMision, luchador, viewModel::campana) { estado = estado.continuar() }
                 is PantallaRecompensa.SubidaNivel -> SubidaNivelPantalla(p.resultado, p.luchador, viewModel) { estado = estado.continuar() }
                 is PantallaRecompensa.Pinata -> PinataPantalla(p.rarezas) { estado = estado.continuar() }
@@ -135,7 +136,7 @@ internal fun Modifier.espiralAlAparecer(visible: Boolean): Modifier {
  * el ícono. En iOS: `RachaActivadaView`.
  */
 @Composable
-internal fun RachaActivadaPantalla(dias: Int, luchador: Int?, alContinuar: () -> Unit) {
+internal fun RachaActivadaPantalla(dias: Int, luchador: Int?, protectorGanado: Boolean = false, alContinuar: () -> Unit) {
     // estrella1, estrella2, estrella3, luchador, badge, número, ícono, "días", mensaje, botón
     val v = rememberGuion(listOf(0, 120, 120, 150, 700, 180, 150, 200, 200, 300))
     Box(Modifier.fillMaxSize().background(ColoresTF.Celeste).clipToBounds()) {
@@ -169,6 +170,21 @@ internal fun RachaActivadaPantalla(dias: Int, luchador: Int?, alContinuar: () ->
                 alineacion = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 46.dp).offset(y = (-18).dp).aparece(v > 8),
             )
+            // Cada 7 días se gana un protector (iOS 1.2, plan T7).
+            if (protectorGanado) {
+                Row(
+                    Modifier
+                        .padding(horizontal = 32.dp)
+                        .aparece(v > 8)
+                        .background(ColoresTF.AzulNoche, CuadrilateroIrregular.Etiqueta)
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Image(painterResource(R.drawable.protector_racha_icon), null, Modifier.size(30.dp, 36.dp))
+                    Text("¡$dias días de constancia! Ganaste un protector de racha.", style = arvo(14), color = ColoresTF.Blanco)
+                }
+            }
             Spacer(Modifier.weight(1f))
             BotonL(ColoresTF.Celeste, "¡¡VAMOOOOOS!!", alTocar = alContinuar, habilitado = v > 9, modifier = Modifier.pop(v > 9).ocultoAlCompartir())
         }

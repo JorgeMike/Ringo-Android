@@ -70,8 +70,8 @@ class DominioTest {
     @Test
     fun `niveles de liga - curva de experiencia y recompensas de barrera`() {
         assertEquals(0.0, NivelLigaFactory.expRequerida(1), 0.0)
-        assertEquals(3.0, NivelLigaFactory.expRequerida(2), 0.0) // 0.28 + 3.2 = 3.48 → 3
-        assertEquals(3061.0, NivelLigaFactory.expRequerida(100), 0.0) // 0.28·99² + 3.2·99 = 3061.08
+        assertEquals(7.0, NivelLigaFactory.expRequerida(2), 0.0) // (0.28 + 3.2) × 1.95 = 6.79 → 7
+        assertEquals(5969.0, NivelLigaFactory.expRequerida(100), 0.0) // (0.28·99² + 3.2·99) × 1.95 = 5969.1
 
         val nivel10 = NivelLigaFactory.recompensa(10, esBarrera = true)
         assertEquals(110, nivel10.puntosPoder) // 80 + 1·30

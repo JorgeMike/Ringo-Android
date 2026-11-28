@@ -138,7 +138,7 @@ class MisionFlujoViewModel @Inject constructor(
         try {
             val resultado = completarMision(mision, unidades)
             presentador.presentar(
-                FlujoRecompensa.alCompletarMision(resultado.racha.activada, resultado.racha.diasDeRacha, resultado.recompensaOtorgada),
+                FlujoRecompensa.alCompletarMision(resultado.racha.activada, resultado.racha.diasDeRacha, resultado.recompensaOtorgada, resultado.racha.protectorGanado),
             )
             if (_estado.value.sesion != null) sesiones.cerrar()
             _estado.update { it.copy(guardando = false, reclamada = true) }
