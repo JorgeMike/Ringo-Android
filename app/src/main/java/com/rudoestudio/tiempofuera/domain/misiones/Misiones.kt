@@ -62,6 +62,8 @@ data class ConfiguracionMision(
     // .lagartijas
     val repeticionesObjetivo: Int? = null,
     val umbralCercaniaCM: Double? = null,
+    /** Con tiempo, cuántas lagartijas forman una unidad de pago (en iOS: series de 5). */
+    val repeticionesPorUnidad: Int? = null,
     // .carrera
     val isTracking: Boolean? = null,
     val distanciaObjetivoMetros: Double? = null,

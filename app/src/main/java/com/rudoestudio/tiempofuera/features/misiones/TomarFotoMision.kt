@@ -118,7 +118,7 @@ internal fun TomarFotoMision(mision: Mision, luchador: Int?, alReclamar: () -> U
 
     ColumnaMision(Modifier.padding(bottom = 24.dp), Arrangement.spacedBy(20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.titulo_toma_foto_m), "Toma foto", Modifier.offset(x = 24.dp))
+            TituloBuscaObjetos(Modifier.offset(x = 24.dp))
             ImagenPixel(luchador ?: R.drawable.ringo, 120.dp, Modifier.rotate(8f))
         }
         TextoConSombra(

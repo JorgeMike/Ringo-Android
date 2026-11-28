@@ -67,6 +67,8 @@ data class SesionLagartijas(
     val repeticiones: Int = 0,
     /** Solo con tiempo: lo que falta, en segundos. */
     val restante: Int? = (modo as? Modo.Duracion)?.segundos,
+    /** Con tiempo, cuántas lagartijas hacen una unidad de pago. */
+    val repeticionesPorUnidad: Int = 1,
 ) {
     sealed interface Modo {
         data class Objetivo(val repeticiones: Int) : Modo
@@ -81,8 +83,11 @@ data class SesionLagartijas(
     val objetivo: Int? get() = (modo as? Modo.Objetivo)?.repeticiones
     val conTiempo: Boolean get() = modo is Modo.Duracion
 
-    /** Con tiempo, cada lagartija paga (como las vueltas); con meta, se paga una vez. */
-    val unidadesRecompensa: Int get() = if (conTiempo) repeticiones else 1
+    /**
+     * Con tiempo, paga cada serie completa de `repeticionesPorUnidad` (como las vueltas); con
+     * meta, se paga una vez. En iOS: `unidadesParaRecompensa`.
+     */
+    val unidadesRecompensa: Int get() = if (conTiempo) repeticiones / repeticionesPorUnidad.coerceAtLeast(1) else 1
 
     /** Antes de empezar, si el teléfono está acostado. Ya empezada, no importa. */
     fun superficie(esPlana: Boolean): SesionLagartijas =
@@ -128,7 +133,7 @@ data class SesionLagartijas(
                 (c.duracionSegundos ?: 0) > 0 -> Modo.Duracion(c.duracionSegundos!!)
                 else -> Modo.Objetivo(0)
             }
-            return SesionLagartijas(modo)
+            return SesionLagartijas(modo, repeticionesPorUnidad = c.repeticionesPorUnidad ?: 1)
         }
     }
 }

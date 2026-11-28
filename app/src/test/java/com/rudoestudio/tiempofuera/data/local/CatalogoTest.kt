@@ -23,7 +23,7 @@ class CatalogoTest {
     fun `mismos conteos que las semillas de iOS`() {
         assertEquals(22, CATALOGO_LUCHADORES.size)
         assertEquals(49, CATALOGO_MISIONES_DIARIAS.size)
-        assertEquals(11, CATALOGO_MISIONES_LIGA.size)
+        assertEquals(12, CATALOGO_MISIONES_LIGA.size)
         assertEquals(4, CATALOGO_LIGAS.size)
     }
 

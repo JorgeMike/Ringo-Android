@@ -6,6 +6,7 @@ import com.rudoestudio.tiempofuera.domain.misiones.SesionLagartijas
 import com.rudoestudio.tiempofuera.domain.misiones.SesionLagartijas.Estado
 import com.rudoestudio.tiempofuera.domain.misiones.SuperficieLagartijas
 import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_MISIONES_DIARIAS
+import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_MISIONES_LIGA
 import com.rudoestudio.tiempofuera.domain.misiones.TipoMision
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -64,5 +65,22 @@ class LagartijasTest {
         assertTrue(s.completado)
         assertEquals(2, s.unidadesRecompensa)
         assertEquals("¡Tiempo! Hiciste 2 repeticiones 💪", s.mensajeCompletado)
+    }
+
+    @Test
+    fun `con tiempo y series de 5 paga solo las series completas`() {
+        var s = SesionLagartijas.para(base.copy(configuracion = ConfiguracionMision(duracionSegundos = 60, repeticionesPorUnidad = 5)))
+        s = s.superficie(true).iniciar()
+        repeat(4) { s = s.repeticion() }
+        assertEquals(0, s.unidadesRecompensa)
+        repeat(8) { s = s.repeticion() }
+        assertEquals(2, s.unidadesRecompensa) // 12 lagartijas = 2 series
+    }
+
+    @Test
+    fun `la mision de TitoRito paga 1 de exp por lagartija en series de 5`() {
+        val tito = CATALOGO_MISIONES_LIGA.first { it.id == 402 }
+        assertEquals(5, tito.configuracion.repeticionesPorUnidad)
+        assertEquals(5, tito.recompensa.exp)
     }
 }

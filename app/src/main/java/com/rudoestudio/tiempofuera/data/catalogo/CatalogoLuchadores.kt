@@ -23,7 +23,7 @@ val CATALOGO_LUCHADORES: List<Luchador> = listOf(
     Luchador(
         id = 1,
         nombre = "El Dummy",
-        frase = "No importa cuanto le peguen, siempre se levanta.",
+        frase = "¡Macizo como poste, mi buen! ¿Eso es todo lo que traes?",
         descripcion = "",
         rareza = Rareza.COMUN,
         tipoBase = TipoLuchador.PIEDRA,
@@ -34,7 +34,7 @@ val CATALOGO_LUCHADORES: List<Luchador> = listOf(
     Luchador(
         id = 2,
         nombre = "Fénix",
-        frase = "En su caso, lo que lo mata, si lo hace más fuerte.",
+        frase = "Lo que no me mata... ¡te rompe el hocico a ti!",
         descripcion = "",
         rareza = Rareza.EPICO,
         tipoBase = TipoLuchador.PAPEL,
@@ -45,7 +45,7 @@ val CATALOGO_LUCHADORES: List<Luchador> = listOf(
     Luchador(
         id = 3,
         nombre = "Katita",
-        frase = "Aguas carnal... no le andes buscando tres pies al gato.",
+        frase = "¿Qué pasó, carnal? ¿El gato te comió la lengua o el trancazo te trabó la quijada?",
         descripcion = "",
         rareza = Rareza.LEGENDARIO,
         tipoBase = TipoLuchador.VERSATIL,
@@ -56,7 +56,7 @@ val CATALOGO_LUCHADORES: List<Luchador> = listOf(
     Luchador(
         id = 4,
         nombre = "La Calaverita",
-        frase = "Dulce por fu... espera... ¿¡ES UNA CALAVERA DE VERDAD?!",
+        frase = "¡Tan chula que te veo, pero te acomodo tu lugar en el altar de muertos!",
         descripcion = "",
         rareza = Rareza.LEGENDARIO,
         tipoBase = TipoLuchador.VERSATIL,
@@ -67,7 +67,7 @@ val CATALOGO_LUCHADORES: List<Luchador> = listOf(
     Luchador(
         id = 5,
         nombre = "EnchiLalo",
-        frase = "Dicen que nació enchilado. Otros dicen que fue el habanero.",
+        frase = "¡Ni soples, que no es fuego! ¡Te andas quemando con este habanero!",
         descripcion = "",
         rareza = Rareza.COMUN,
         tipoBase = TipoLuchador.PAPEL,
@@ -78,7 +78,7 @@ val CATALOGO_LUCHADORES: List<Luchador> = listOf(
     Luchador(
         id = 6,
         nombre = "El Comandante",
-        frase = "Nomás da una fumada al puro, truena los nudillos y está listo.",
+        frase = "¡Una fumadita pa' la tensión y un ramalazo pa' la acción!",
         descripcion = "",
         rareza = Rareza.RARO,
         tipoBase = TipoLuchador.TIJERA,
@@ -89,7 +89,7 @@ val CATALOGO_LUCHADORES: List<Luchador> = listOf(
     Luchador(
         id = 7,
         nombre = "TitoRito",
-        frase = "¡Aguas! Porque así como el chile, si lo toreas, se enchila más.",
+        frase = "¡Pa' que veas de cuál chile pica el que no pica!",
         descripcion = "",
         rareza = Rareza.EPICO,
         tipoBase = TipoLuchador.PIEDRA,
@@ -100,7 +100,7 @@ val CATALOGO_LUCHADORES: List<Luchador> = listOf(
     Luchador(
         id = 8,
         nombre = "Tonatiuh",
-        frase = "Hijo del sol, se calienta más que el mediodía en el zócalo.",
+        frase = "¡Traigo el calor de La Merced y la furia de Cuitláhuac!",
         descripcion = "",
         rareza = Rareza.LEGENDARIO,
         tipoBase = TipoLuchador.VERSATIL,
@@ -111,7 +111,7 @@ val CATALOGO_LUCHADORES: List<Luchador> = listOf(
     Luchador(
         id = 9,
         nombre = "El Serenísimo",
-        frase = "Sereno moreno, pelea con calma, pero tumbo recio.",
+        frase = "¡Sereno, moreno, que ya sacaste boleto!",
         descripcion = "",
         rareza = Rareza.COMUN,
         tipoBase = TipoLuchador.TIJERA,
@@ -122,7 +122,7 @@ val CATALOGO_LUCHADORES: List<Luchador> = listOf(
     Luchador(
         id = 10,
         nombre = "Moaisés",
-        frase = "¿Cómo es que llegó hasta aquí? Nadie se lo explica.",
+        frase = "¡No me haces sombra, carnal! De aquí no me mueve ni un sismo.",
         descripcion = "",
         rareza = Rareza.RARO,
         tipoBase = TipoLuchador.PIEDRA,
@@ -133,7 +133,7 @@ val CATALOGO_LUCHADORES: List<Luchador> = listOf(
     Luchador(
         id = 11,
         nombre = "El Tallado",
-        frase = "Mascara de roble, tallada a mano... y a puro trancazo.",
+        frase = "¡Te voy a hacer huacal, pa' que aprendas a respetar!",
         descripcion = "",
         rareza = Rareza.EPICO,
         tipoBase = TipoLuchador.PAPEL,
@@ -144,7 +144,7 @@ val CATALOGO_LUCHADORES: List<Luchador> = listOf(
     Luchador(
         id = 12,
         nombre = "El Chamán",
-        frase = "Abracadabra... dos tres trucos y vas pa’ atrás.",
+        frase = "¡Con un baño de ruda te acomodo la columna!",
         descripcion = "",
         rareza = Rareza.LEGENDARIO,
         tipoBase = TipoLuchador.VERSATIL,
@@ -155,7 +155,7 @@ val CATALOGO_LUCHADORES: List<Luchador> = listOf(
     Luchador(
         id = 13,
         nombre = "Flay Fernández",
-        frase = "¿Es un pájaro? ¿es un avión? ¡NO! es una... ¿mosca?",
+        frase = "Bájale tres rayitas a tu tono, porque en boca cerrada no entran moscas.",
         descripcion = "",
         rareza = Rareza.COMUN,
         tipoBase = TipoLuchador.PIEDRA,
@@ -166,7 +166,7 @@ val CATALOGO_LUCHADORES: List<Luchador> = listOf(
     Luchador(
         id = 14,
         nombre = "Gaspar",
-        frase = "Le gusta aventar gases, y no lacrimógenos...",
+        frase = "¡Llegó su perfume de azufre, y la nariz no es la que sufre!",
         descripcion = "",
         rareza = Rareza.RARO,
         tipoBase = TipoLuchador.PAPEL,
@@ -177,7 +177,7 @@ val CATALOGO_LUCHADORES: List<Luchador> = listOf(
     Luchador(
         id = 15,
         nombre = "Chascarrín",
-        frase = "Donde entra la risa, entra la... ¡UY! ya sonó la campana.",
+        frase = "¡Llegué, pa' hacerte reír... y luego mandarte a dormir!",
         descripcion = "",
         rareza = Rareza.RARO,
         tipoBase = TipoLuchador.TIJERA,
@@ -188,7 +188,7 @@ val CATALOGO_LUCHADORES: List<Luchador> = listOf(
     Luchador(
         id = 16,
         nombre = "ツΩ5キKžØ",
-        frase = "No sabemos si ese es su nombre, pero no nos consta lo contrario...",
+        frase = "¡Ni el traductor entiende cómo te dejé la cara!",
         descripcion = "",
         rareza = Rareza.LEGENDARIO,
         tipoBase = TipoLuchador.VERSATIL,

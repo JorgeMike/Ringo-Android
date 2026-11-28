@@ -117,7 +117,7 @@ fun BienvenidaPaso(alContinuar: () -> Unit, alYaTengoPerfil: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             TextoConSombra("Bienvenido a", pirata(32), colorSombra = ColoresTF.Azul, modifier = Modifier.offset(y = 18.dp))
-            Image(painterResource(R.drawable.logo), "Tiempo Fuera", modifier = Modifier.width(320.dp))
+            Image(painterResource(R.drawable.logotipo), "Tiempo Fuera", modifier = Modifier.width(320.dp))
             Spacer(Modifier.weight(1f))
             BotonL(ColoresTF.Amarillo, "¡A DARLE!", alTocar = alContinuar)
             Text(

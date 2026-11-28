@@ -178,7 +178,7 @@ private fun Lagartijas(mision: Mision, luchador: Int?, alGuardarMarca: (Instant,
         }
         sesion.restante?.let { TextoConSombra(RelojMision.formato(it), arvo(24), colorSombra = ColoresTF.Amarillo) }
         if (sesion.conTiempo) {
-            val r = mision.recompensa.multiplicada(sesion.repeticiones)
+            val r = mision.recompensa.multiplicada(sesion.unidadesRecompensa)
             SeccionRecompensas(r.puntosPoder, r.monedas, r.exp)
         }
         sesion.mensaje?.let {

@@ -271,10 +271,10 @@ class CasosDeUsoTest {
 
     @Test
     fun `iOS - la experiencia acumulada se guarda en la liga`() = runTest {
-        val lagartijas = MisionRepositoryCatalogo().obtenerPorId(402)!! // liga 4, 10 de exp por lagartija
+        val lagartijas = MisionRepositoryCatalogo().obtenerPorId(402)!! // liga 4, 5 de exp por serie de 5 lagartijas
         val resultado = completarMision()(lagartijas, unidades = 7)
-        assertEquals(70, resultado.recompensaOtorgada.exp)
-        assertEquals(70.0, progresoLigas.obtenerProgreso(4)!!.totalExp, 0.0)
+        assertEquals(35, resultado.recompensaOtorgada.exp)
+        assertEquals(35.0, progresoLigas.obtenerProgreso(4)!!.totalExp, 0.0)
         assertNull(resultado.misionReemplazo)
     }
 

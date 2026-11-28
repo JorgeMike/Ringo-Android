@@ -6,6 +6,7 @@ Uso: python3 scripts/importar_semillas_ios.py ../TiempoFuera-iOS/Ringo-iOS/Data/
 Genera `data/catalogo/Catalogo{Luchadores,Misiones,Ligas}.kt`. Si Jacobo agrega o
 corrige luchadores, misiones o ligas en iOS, se vuelve a correr y se revisa el diff.
 """
+import math
 import re
 import sys
 from pathlib import Path
@@ -84,6 +85,26 @@ def swift_a_kotlin(codigo: str) -> str:
     return kotlin
 
 
+def resolver_exp(texto: str) -> str:
+    """`LigaSeedData.exp(minutos: m, esfuerzo: .x)` → el entero que da iOS.
+
+    Lee `expPorMinuto` y los valores de `Esfuerzo` del mismo archivo, así que si Jacobo cambia
+    la tabla de minutos de hábito, basta con volver a correr el script.
+    """
+    por_minuto = float(re.search(r"static let expPorMinuto = ([\d.]+)", texto).group(1))
+    esfuerzos = dict((n, float(v)) for n, v in re.findall(r"case (\w+) = ([\d.]+)", texto))
+
+    def calcular(m: re.Match) -> str:
+        minutos_txt = m.group(1)
+        if not re.fullmatch(r"[\d.\s/*+-]+", minutos_txt):
+            raise ValueError(f"No sé evaluar los minutos: {minutos_txt!r}")
+        minutos = eval(minutos_txt)  # solo números y operadores (revisado arriba)
+        exp = minutos * por_minuto * esfuerzos[m.group(2) or "activo"]
+        return str(max(math.floor(exp + 0.5), 1))  # `.rounded()` de Swift: la mitad sube
+
+    return re.sub(r"LigaSeedData\.exp\(minutos: ([^,()]+?)(?:, esfuerzo: \.(\w+))?\)", calcular, texto)
+
+
 def reindentar(bloque: str, sangria: str) -> str:
     lineas = bloque.strip().splitlines()
     base = min((len(l) - len(l.lstrip()) for l in lineas[1:] if l.strip()), default=0)
@@ -143,7 +164,7 @@ import com.rudoestudio.tiempofuera.domain.misiones.TipoMision"""
 
 
 def ligas(carpeta: Path) -> str:
-    texto = next(carpeta.glob("*LigasSeedData.swift")).read_text()
+    texto = resolver_exp(next(carpeta.glob("*LigasSeedData.swift")).read_text())
     misiones_liga = [reindentar(swift_a_kotlin(b), "    ") for b in bloques(texto, "MisionModel")]
     # Las de la migración 401 → 404 también son `MisionModel(`, pero sin argumentos: se descartan.
     misiones_liga = [m for m in misiones_liga if "id = " in m]

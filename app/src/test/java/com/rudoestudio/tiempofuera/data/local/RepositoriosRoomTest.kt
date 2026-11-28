@@ -59,7 +59,7 @@ class RepositoriosRoomTest {
         assertEquals(2, dummy.cantidad)
         assertEquals(Rareza.LEGENDARIO, dummy.rareza)
         assertEquals(TipoLuchador.VERSATIL, dummy.tipo)
-        assertEquals("No importa cuanto le peguen, siempre se levanta.", dummy.frase) // lo demás sale del catálogo
+        assertEquals("¡Macizo como poste, mi buen! ¿Eso es todo lo que traes?", dummy.frase) // lo demás sale del catálogo
         assertEquals(listOf(1), luchadores.obtenerInventario().map { it.id })
     }
 
@@ -154,7 +154,7 @@ class RepositoriosRoomTest {
         val saber = ligas.first { it.id == 1 }
         assertEquals(40, saber.luchadorEstrella.nivel)
         assertEquals(listOf(9, 9, 10, 11), saber.luchadoresLiga.map { it.id })
-        assertEquals(listOf(101, 102), saber.misiones.map { it.id })
+        assertEquals(listOf(101, 103, 102), saber.misiones.map { it.id })
     }
 
     @Test
