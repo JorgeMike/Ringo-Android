@@ -1,5 +1,8 @@
 package com.rudoestudio.tiempofuera.features.ligas
 
+import java.time.Instant
+import com.rudoestudio.tiempofuera.domain.misiones.disponibleEn
+import com.rudoestudio.tiempofuera.domain.misiones.EsperaMisionesRepository
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -45,6 +48,8 @@ data class EstadoLiga(
     val luchador: Luchador? = null,
     /** Ids de las misiones de la liga que ya se hicieron hoy. */
     val misionesHechasHoy: Set<Int> = emptySet(),
+    /** Hasta cuándo sigue en espera cada misión rápida (solo las que lo están). */
+    val disponibleEn: Map<Int, Instant> = emptyMap(),
     val error: String? = null,
 ) {
     val paleta: PaletaLiga get() = PaletaLiga.para(liga?.id ?: 1)
@@ -86,6 +91,7 @@ class LigaNivelesViewModel @Inject constructor(
     private val presentador: PresentadorRecompensas,
     private val audio: AudioService,
     eventos: MisionesEventos,
+    private val esperas: EsperaMisionesRepository,
     private val reloj: Clock,
 ) : ViewModel() {
     private val ligaId = estadoGuardado.toRoute<LigaNiveles>().ligaId
@@ -124,7 +130,11 @@ class LigaNivelesViewModel @Inject constructor(
     fun refrescarMisiones() {
         viewModelScope.launch {
             val hechas = progresoDiario.obtenerProgreso(LocalDate.now(reloj))?.misiones.orEmpty().toSet()
-            _estado.update { it.copy(misionesHechasHoy = hechas) }
+            val ahora = reloj.instant()
+            val disponibleEn = _estado.value.liga?.misiones.orEmpty()
+                .mapNotNull { m -> m.disponibleEn(esperas.ultimaVez(m.id), ahora)?.let { m.id to it } }
+                .toMap()
+            _estado.update { it.copy(misionesHechasHoy = hechas, disponibleEn = disponibleEn) }
         }
     }
 

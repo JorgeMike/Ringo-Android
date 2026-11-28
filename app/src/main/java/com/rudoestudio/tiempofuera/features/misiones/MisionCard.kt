@@ -114,7 +114,15 @@ fun iconoDivision(division: DivisionMision?): Int = when (division) {
  * toque. En iOS: `MisionCardView` + `MisionCardStyle`.
  */
 @Composable
-fun MisionCard(mision: Mision, completada: Boolean, bloqueada: Boolean, alSeleccionar: () -> Unit, modifier: Modifier = Modifier) {
+fun MisionCard(
+    mision: Mision,
+    completada: Boolean,
+    bloqueada: Boolean,
+    alSeleccionar: () -> Unit,
+    modifier: Modifier = Modifier,
+    /** Reemplaza a la descripción, p. ej. "Disponible en 12 min" (en iOS, el texto de `BotonMisionLiga`). */
+    aviso: String? = null,
+) {
     val atenuada = completada || bloqueada
     val interaccion = remember { MutableInteractionSource() }
     val presionada by interaccion.collectIsPressedAsState()
@@ -130,6 +138,7 @@ fun MisionCard(mision: Mision, completada: Boolean, bloqueada: Boolean, alSelecc
                 contentDescription = "${mision.titulo}. ${mision.descripcion}. " +
                     "Recompensa: ${recompensa.puntosPoder ?: 0} puntos de poder y ${recompensa.monedas ?: 0} monedas"
                 if (completada) stateDescription = "Completada"
+                aviso?.let { stateDescription = it }
             },
     ) {
         Box(Modifier.matchParentSize().background(ColoresTF.Blanco, BaseTarjeta))
@@ -159,7 +168,7 @@ fun MisionCard(mision: Mision, completada: Boolean, bloqueada: Boolean, alSelecc
                         maxLineas = 1,
                     )
                     Text(
-                        mision.descripcion,
+                        aviso ?: mision.descripcion,
                         fontFamily = Arvo, fontWeight = FontWeight.Bold, fontSize = 12.sp, color = ColoresTF.Blanco,
                         maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )

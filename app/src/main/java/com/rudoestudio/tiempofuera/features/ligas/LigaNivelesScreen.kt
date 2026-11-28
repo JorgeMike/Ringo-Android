@@ -1,5 +1,9 @@
 package com.rudoestudio.tiempofuera.features.ligas
 
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.produceState
+import java.time.Instant
+import com.rudoestudio.tiempofuera.domain.misiones.minutosParaDisponible
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.recordarUltimo
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.AlertaRingo
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.AccionPopup
@@ -123,7 +127,7 @@ fun LigaNivelesScreen(
                 if (BuildConfig.DEBUG) BarraPruebas(viewModel::sumarExpDePrueba)
                 EncabezadoExp(estado)
                 Camino(estado, Modifier.weight(1f), alCobrar = viewModel::cobrar, alPelear = { barrera = it })
-                BandejaMisiones(estado.paleta, estado.misiones, alAbrirMision)
+                BandejaMisiones(estado.paleta, estado.misiones, estado.disponibleEn, alAbrirMision)
             }
         }
     }
@@ -345,9 +349,20 @@ private fun PeleaBarrera(luchador: Luchador?, nivel: NivelLiga, bloqueado: Boole
     }
 }
 
-/** Las misiones de la liga, en una bandeja que se abre. En iOS: `MisionesDiariasView`. */
+/**
+ * Las misiones de la liga, en una bandeja que se abre. Se repiten las veces que quieras (como
+ * en iOS 1.2); solo las rápidas se apagan mientras dura su hora de espera. En iOS:
+ * `MisionesDiariasView` / `MisionesLigaView`.
+ */
 @Composable
-private fun BandejaMisiones(paleta: PaletaLiga, misiones: List<Mision>, alAbrirMision: (Mision) -> Unit) {
+private fun BandejaMisiones(paleta: PaletaLiga, misiones: List<Mision>, disponibleEn: Map<Int, Instant>, alAbrirMision: (Mision) -> Unit) {
+    // Se revisa cada 30 s para que la espera se libere sola, sin salir de la liga (como iOS).
+    val ahora by produceState(Instant.now()) {
+        while (true) {
+            delay(30_000)
+            value = Instant.now()
+        }
+    }
     var abierta by rememberSaveable { mutableStateOf(false) }
     val giro by animateFloatAsState(if (abierta) 180f else 0f, label = "flecha")
     Column(
@@ -366,7 +381,13 @@ private fun BandejaMisiones(paleta: PaletaLiga, misiones: List<Mision>, alAbrirM
                 Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                misiones.forEach { m -> MisionCard(m, completada = m.completada, bloqueada = false, alSeleccionar = { alAbrirMision(m) }) }
+                misiones.forEach { m ->
+                    val enEspera = disponibleEn[m.id]?.takeIf { it.isAfter(ahora) }
+                    MisionCard(
+                        m, completada = false, bloqueada = enEspera != null, alSeleccionar = { alAbrirMision(m) },
+                        aviso = enEspera?.let { "Disponible en ${minutosParaDisponible(it, ahora)} min" },
+                    )
+                }
             }
         }
     }

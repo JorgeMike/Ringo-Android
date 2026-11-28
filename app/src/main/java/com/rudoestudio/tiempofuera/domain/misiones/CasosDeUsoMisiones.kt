@@ -102,11 +102,19 @@ class CompletarMisionUseCase @Inject constructor(
     private val misionesDiarias: MisionesDiariasRepository,
     private val activarRacha: ActivarRachaUseCase,
     private val eventos: MisionesEventos,
+    private val esperas: EsperaMisionesRepository,
     private val reloj: Clock,
     private val azar: Random,
 ) {
-    /** [unidades]: vueltas completadas en misiones que se repiten (1 en las de una sola vez). */
+    /**
+     * [unidades]: vueltas completadas en misiones que se repiten (1 en las de una sola vez).
+     * @throws MisionEnEspera si es una misión rápida de liga que no ha cumplido su hora de espera.
+     */
     suspend operator fun invoke(mision: Mision, unidades: Int): ResultadoCompletarMision {
+        // Las misiones rápidas de liga no vuelven a pagar hasta que pasa su espera.
+        val ahora = reloj.instant()
+        mision.disponibleEn(esperas.ultimaVez(mision.id), ahora)?.let { throw MisionEnEspera(it, ahora) }
+
         val hoy = LocalDate.now(reloj)
         var progresoHoy = progresoDiario.obtenerProgreso(hoy) ?: ProgresoDiario(hoy, emptyList())
         if (mision.tipoMision != TipoMision.TRACKING && !progresoHoy.estaCompletada(mision.id)) {
@@ -125,6 +133,7 @@ class CompletarMisionUseCase @Inject constructor(
                 progresoLiga = progresoLiga.copy(totalExp = progresoLiga.totalExp + exp)
                 progresoLigas.guardarProgreso(progresoLiga)
             }
+            if (mision.esperaTrasCompletar != null) esperas.registrar(mision.id, ahora)
             return ResultadoCompletarMision(mision, null, racha, recompensa, progresoLiga).also(eventos::publicar)
         }
 

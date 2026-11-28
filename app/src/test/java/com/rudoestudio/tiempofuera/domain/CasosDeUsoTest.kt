@@ -1,5 +1,8 @@
 package com.rudoestudio.tiempofuera.domain
 
+import com.rudoestudio.tiempofuera.domain.misiones.esperaTrasCompletar
+import com.rudoestudio.tiempofuera.domain.misiones.TipoMision
+import com.rudoestudio.tiempofuera.domain.misiones.MisionEnEspera
 import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_LUCHADORES
 import com.rudoestudio.tiempofuera.data.misiones.MisionRepositoryCatalogo
 import com.rudoestudio.tiempofuera.domain.configuracion.ConfiguracionHabitoSueno
@@ -62,6 +65,7 @@ class CasosDeUsoTest {
     private val progresoLigas = ProgresoLigasFake()
     private val progresoDiario = ProgresoDiarioFake()
     private val misionesDiarias = MisionesDiariasFake()
+    private val esperas = EsperasFake()
     private val calculador = NivelPoderCalculator()
 
     private fun activarRacha() = ActivarRachaUseCase(historico, perfiles, notificaciones, reloj(hoy))
@@ -265,9 +269,37 @@ class CasosDeUsoTest {
     private fun obtenerMisiones() =
         ObtenerMisionesUseCase(MisionRepositoryCatalogo(), progresoDiario, misionesDiarias, perfiles, reloj(hoy), Random(7))
 
-    private fun completarMision() = CompletarMisionUseCase(
-        perfiles, progresoDiario, progresoLigas, MisionRepositoryCatalogo(), misionesDiarias, activarRacha(), MisionesEventos(), reloj(hoy), Random(7),
+    private fun completarMision(hora: Int = 12, minuto: Int = 0) = CompletarMisionUseCase(
+        perfiles, progresoDiario, progresoLigas, MisionRepositoryCatalogo(), misionesDiarias, activarRacha(), MisionesEventos(), esperas,
+        reloj(hoy, hora, minuto), Random(7),
     )
+
+    @Test
+    fun `iOS - las misiones rapidas de liga esperan una hora antes de volver a pagar`() = runTest {
+        val foto = MisionRepositoryCatalogo().obtenerPorId(203)!! // liga 2, foto: espera de 1 h
+        completarMision(12, 0)(foto, unidades = 1)
+        try {
+            completarMision(12, 40)(foto, unidades = 1)
+            fail()
+        } catch (e: MisionEnEspera) {
+            assertEquals("Esta misión vuelve a estar disponible en 20 min.", e.message)
+        }
+        assertEquals(9.0, progresoLigas.obtenerProgreso(2)!!.totalExp, 0.0) // la segunda no pagó
+        completarMision(13, 0)(foto, unidades = 1)
+        assertEquals(18.0, progresoLigas.obtenerProgreso(2)!!.totalExp, 0.0)
+    }
+
+    @Test
+    fun `las misiones por tiempo y las diarias no tienen espera`() = runTest {
+        val catalogo = MisionRepositoryCatalogo()
+        val lectura = catalogo.obtenerPorId(101)!! // liga, temporizador
+        assertNull(lectura.esperaTrasCompletar)
+        assertNull(catalogo.obtenerMisionesDiarias().first { it.tipoMision == TipoMision.ACCIONES }.esperaTrasCompletar)
+        completarMision(12, 0)(lectura, unidades = 1)
+        completarMision(12, 1)(lectura, unidades = 1)
+        assertEquals(30.0, progresoLigas.obtenerProgreso(1)!!.totalExp, 0.0)
+        assertTrue(esperas.ultimas.isEmpty())
+    }
 
     @Test
     fun `iOS - la experiencia acumulada se guarda en la liga`() = runTest {

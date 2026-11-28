@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.data.local
 
+import com.rudoestudio.tiempofuera.data.misiones.EsperaMisionesDataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -113,5 +114,16 @@ class RepositoriosDataStoreTest {
     fun `un valor corrupto se trata como vacio, sin tronar`() = runTest {
         datos.edit { it[stringPreferencesKey("misionesDiarias.seed")] = "{esto no es json" }
         assertNull(MisionesDiariasDataStore(almacen).obtenerMisionesAsignadas(hoy))
+    }
+
+    @Test
+    fun `la espera de las misiones se guarda por id y sobrevive al reabrir`() = runTest {
+        val antes = Instant.ofEpochMilli(1_700_000_000_000)
+        EsperaMisionesDataStore(almacen).registrar(203, antes)
+        EsperaMisionesDataStore(almacen).registrar(302, antes.plusSeconds(60))
+        val repo = EsperaMisionesDataStore(almacen)
+        assertEquals(antes, repo.ultimaVez(203))
+        assertEquals(antes.plusSeconds(60), repo.ultimaVez(302))
+        assertNull(repo.ultimaVez(103))
     }
 }

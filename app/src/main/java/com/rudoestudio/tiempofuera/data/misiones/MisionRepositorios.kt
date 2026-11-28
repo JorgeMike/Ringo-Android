@@ -1,5 +1,9 @@
 package com.rudoestudio.tiempofuera.data.misiones
 
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.builtins.MapSerializer
+import java.time.Instant
+import com.rudoestudio.tiempofuera.domain.misiones.EsperaMisionesRepository
 import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_MISIONES_DIARIAS
 import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_MISIONES_LIGA
 import com.rudoestudio.tiempofuera.data.local.AlmacenJson
@@ -56,5 +60,29 @@ class MisionesDiariasDataStore @Inject constructor(
 
     private companion object {
         const val CLAVE = "misionesDiarias.seed"
+    }
+}
+
+/**
+ * Cuándo se completó por última vez cada misión con espera, en milisegundos por id. Misma
+ * llave que iOS. En iOS: `EsperaMisionesRepository` (UserDefaults).
+ */
+@Singleton
+class EsperaMisionesDataStore @Inject constructor(
+    private val almacen: AlmacenJson,
+) : EsperaMisionesRepository {
+
+    override suspend fun ultimaVez(misionId: Int): Instant? =
+        leer()[misionId.toString()]?.let(Instant::ofEpochMilli)
+
+    override suspend fun registrar(misionId: Int, fecha: Instant) {
+        almacen.escribir(CLAVE, SERIALIZADOR, leer() + (misionId.toString() to fecha.toEpochMilli()))
+    }
+
+    private suspend fun leer(): Map<String, Long> = almacen.leer(CLAVE, SERIALIZADOR).orEmpty()
+
+    private companion object {
+        const val CLAVE = "misiones.ultimaVezCompletada"
+        val SERIALIZADOR = MapSerializer(String.serializer(), Long.serializer())
     }
 }

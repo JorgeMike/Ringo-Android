@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.domain
 
+import com.rudoestudio.tiempofuera.domain.misiones.EsperaMisionesRepository
 import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_LUCHADORES
 import com.rudoestudio.tiempofuera.domain.configuracion.ConfiguracionHabitoSueno
 import com.rudoestudio.tiempofuera.domain.configuracion.ConfiguracionHabitoSuenoRepository
@@ -244,5 +245,15 @@ class TiempoExtraFake(var activo: Boolean = false) : TiempoExtraApps {
 
     override suspend fun otorgarTiempoExtra(grupoId: String, segundos: Int) {
         otorgados += grupoId to segundos
+    }
+}
+
+class EsperasFake : EsperaMisionesRepository {
+    val ultimas = mutableMapOf<Int, Instant>()
+
+    override suspend fun ultimaVez(misionId: Int) = ultimas[misionId]
+
+    override suspend fun registrar(misionId: Int, fecha: Instant) {
+        ultimas[misionId] = fecha
     }
 }
