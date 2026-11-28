@@ -1,5 +1,8 @@
 package com.rudoestudio.tiempofuera.features.tienda
 
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.recordarUltimo
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.AlertaRingo
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.AccionPopup
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,9 +22,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -89,30 +90,29 @@ fun TiendaScreen(viewModel: TiendaViewModel = hiltViewModel()) {
         alPedirTiempoExtra = viewModel::pedirTiempoExtra,
     )
 
-    estado.confirmacion?.let { c ->
-        AlertDialog(
-            onDismissRequest = viewModel::cancelarTiempoExtra,
-            title = { Text("¿Comprar ${c.opcion.nombre}?") },
-            text = { Text(c.advertencia) },
-            confirmButton = { TextButton(onClick = viewModel::confirmarTiempoExtra) { Text(c.titulo, color = ColoresTF.RojoError) } },
-            dismissButton = { TextButton(onClick = viewModel::cancelarTiempoExtra) { Text("Cancelar") } },
-        )
-    }
-    estado.resultadoTiempoExtra?.let { r ->
-        AlertDialog(
-            onDismissRequest = viewModel::cerrarResultado,
-            title = { Text("Tiempo extra listo") },
-            text = {
-                Text(
-                    when (r) {
-                        ResultadoCompraTiempoExtra.PROTECTOR_CONSUMIDO -> "Se fue 1 protector de racha, pero tu racha sigue viva."
-                        ResultadoCompraTiempoExtra.RACHA_PERDIDA -> "Ya tienes tu tiempo extra. Tu racha se reinició."
-                    },
-                )
-            },
-            confirmButton = { TextButton(onClick = viewModel::cerrarResultado) { Text("Continuar") } },
-        )
-    }
+    val confirmacion = recordarUltimo(estado.confirmacion)
+    AlertaRingo(
+        visible = estado.confirmacion != null,
+        titulo = "¿Comprar ${confirmacion?.opcion?.nombre.orEmpty()}?",
+        mensaje = confirmacion?.advertencia.orEmpty(),
+        alCerrar = viewModel::cancelarTiempoExtra,
+        acciones = listOf(
+            AccionPopup(confirmacion?.titulo.orEmpty(), AccionPopup.Estilo.PELIGRO, viewModel::confirmarTiempoExtra),
+            AccionPopup("Cancelar", AccionPopup.Estilo.SECUNDARIO, viewModel::cancelarTiempoExtra),
+        ),
+    )
+    val resultado = recordarUltimo(estado.resultadoTiempoExtra)
+    AlertaRingo(
+        visible = estado.resultadoTiempoExtra != null,
+        titulo = "Tiempo extra listo",
+        mensaje = when (resultado) {
+            ResultadoCompraTiempoExtra.PROTECTOR_CONSUMIDO -> "Se fue 1 protector de racha, pero tu racha sigue viva."
+            ResultadoCompraTiempoExtra.RACHA_PERDIDA -> "Ya tienes tu tiempo extra. Tu racha se reinició."
+            null -> ""
+        },
+        alCerrar = viewModel::cerrarResultado,
+        acciones = listOf(AccionPopup("CONTINUAR")),
+    )
 }
 
 @Composable

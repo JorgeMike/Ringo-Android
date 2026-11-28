@@ -1,5 +1,8 @@
 package com.rudoestudio.tiempofuera.features.ligas
 
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.recordarUltimo
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.AlertaRingo
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.AccionPopup
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
@@ -30,12 +33,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -141,14 +142,13 @@ fun LigaNivelesScreen(
         }
     }
 
-    estado.error?.let {
-        AlertDialog(
-            onDismissRequest = viewModel::limpiarError,
-            confirmButton = { TextButton(onClick = viewModel::limpiarError) { Text("OK") } },
-            title = { Text("Algo salió mal") },
-            text = { Text(it) },
-        )
-    }
+    AlertaRingo(
+        visible = estado.error != null,
+        titulo = "Algo salió mal",
+        mensaje = recordarUltimo(estado.error).orEmpty(),
+        alCerrar = viewModel::limpiarError,
+        acciones = listOf(AccionPopup("OK")),
+    )
 }
 
 /** En iOS: `LigaExpHeaderView`. */

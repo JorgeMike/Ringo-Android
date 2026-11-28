@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -22,19 +23,87 @@ class FormaPoligono(
     private val ancho: Float,
     private val alto: Float,
     private val puntos: List<Offset>,
+    /**
+     * Si es `true`, el ancho no estira la forma: escala parejo con el alto y los puntos de la
+     * mitad derecha se recorren con el borde derecho, así las puntas conservan su forma y solo
+     * crece el tramo recto. En iOS: `buildPath` de `BotonL` con `ancho` (iOS 1.2).
+     */
+    private val fijarPuntas: Boolean = false,
 ) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
         Outline.Generic(trazo(size))
 
     fun trazo(size: Size): Path {
-        val sx = size.width / ancho
         val sy = size.height / alto
+        val sx = if (fijarPuntas) sy else size.width / ancho
+        val extra = if (fijarPuntas) size.width / sy - ancho else 0f
         return Path().apply {
             puntos.forEachIndexed { i, p ->
-                if (i == 0) moveTo(p.x * sx, p.y * sy) else lineTo(p.x * sx, p.y * sy)
+                val x = (p.x + if (p.x > ancho / 2) extra else 0f) * sx
+                if (i == 0) moveTo(x, p.y * sy) else lineTo(x, p.y * sy)
             }
             close()
         }
+    }
+}
+
+/**
+ * Rectángulo con cada esquina recorrida unos dp. En iOS: `Cuadrilatero` (sus `Esquinas`
+ * tl, tr, br, bl). Puede salirse de su área, igual que en iOS.
+ */
+class Cuadrilatero(
+    private val arribaIzquierda: DpOffset = DpOffset.Zero,
+    private val arribaDerecha: DpOffset = DpOffset.Zero,
+    private val abajoDerecha: DpOffset = DpOffset.Zero,
+    private val abajoIzquierda: DpOffset = DpOffset.Zero,
+) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+        with(density) {
+            Outline.Generic(
+                Path().apply {
+                    moveTo(arribaIzquierda.x.toPx(), arribaIzquierda.y.toPx())
+                    lineTo(size.width + arribaDerecha.x.toPx(), arribaDerecha.y.toPx())
+                    lineTo(size.width + abajoDerecha.x.toPx(), size.height + abajoDerecha.y.toPx())
+                    lineTo(abajoIzquierda.x.toPx(), size.height + abajoIzquierda.y.toPx())
+                    close()
+                },
+            )
+        }
+}
+
+/**
+ * Cuadrilátero con sus esquinas en fracciones del área (0…1), así se estira con lo que
+ * envuelve. En iOS: `CuadrilateroIrregular` (con `UnitPoint`).
+ */
+class CuadrilateroIrregular(
+    private val arribaIzquierda: Offset,
+    private val arribaDerecha: Offset,
+    private val abajoDerecha: Offset,
+    private val abajoIzquierda: Offset,
+) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        fun Path.punto(p: Offset, primero: Boolean = false) =
+            if (primero) moveTo(size.width * p.x, size.height * p.y) else lineTo(size.width * p.x, size.height * p.y)
+        return Outline.Generic(
+            Path().apply {
+                punto(arribaIzquierda, primero = true)
+                punto(arribaDerecha)
+                punto(abajoDerecha)
+                punto(abajoIzquierda)
+                close()
+            },
+        )
+    }
+
+    companion object {
+        /** Techo recto y piso que baja hacia la derecha, como "Resumen". */
+        val Etiqueta = CuadrilateroIrregular(Offset(0.016f, 0f), Offset(0.978f, 0f), Offset(1f, 1f), Offset(0f, 0.83f))
+
+        /** Franja con las puntas de abajo metidas, como las filas de récords. */
+        val Franja = CuadrilateroIrregular(Offset(0f, 0f), Offset(1f, 0f), Offset(0.98f, 1f), Offset(0.015f, 1f))
+
+        /** Panel grande ligeramente chueco, como el del calendario. */
+        val Panel = CuadrilateroIrregular(Offset(0f, 0f), Offset(1f, 0.015f), Offset(0.985f, 0.94f), Offset(0.04f, 1f))
     }
 }
 

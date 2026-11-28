@@ -1,29 +1,22 @@
 package com.rudoestudio.tiempofuera.navigation
 
+import androidx.annotation.DrawableRes
+import com.rudoestudio.tiempofuera.R
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.BarraNavegacionRingo
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.PestanaBarra
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.ShoppingCart
-import androidx.compose.material3.Icon
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -58,12 +51,12 @@ private enum class TabPrincipal(
     val ruta: Any,
     val claseRuta: KClass<*>,
     val etiqueta: String,
-    val icono: ImageVector,
+    @DrawableRes val icono: Int,
 ) {
-    INICIO(GrafoInicio, GrafoInicio::class, "Inicio", Icons.Filled.Home),
-    LUCHADORES(Luchadores, Luchadores::class, "Luchadores", Icons.Filled.Person),
-    TIENDA(Tienda, Tienda::class, "Tienda", Icons.Filled.ShoppingCart),
-    PERFIL(Perfil, Perfil::class, "Perfil", Icons.Filled.AccountCircle),
+    INICIO(GrafoInicio, GrafoInicio::class, "Inicio", R.drawable.home_icon),
+    LUCHADORES(Luchadores, Luchadores::class, "Luchadores", R.drawable.luchadores_icon),
+    TIENDA(Tienda, Tienda::class, "Tienda", R.drawable.tienda_icon),
+    PERFIL(Perfil, Perfil::class, "Perfil", R.drawable.config_icon),
 }
 
 /** Las 4 tabs y todo lo que se abre desde ellas (en iOS: `MainTabView`). */
@@ -104,33 +97,21 @@ fun MainScaffold(
         },
         bottomBar = {
             if (enTab) {
-                NavigationBar(containerColor = ColoresTF.Azul) {
-                    TabPrincipal.entries.forEach { tab ->
-                        val seleccionada = destino?.hierarchy?.any { it.hasRoute(tab.claseRuta) } == true
-                        NavigationBarItem(
-                            selected = seleccionada,
-                            onClick = {
-                                navController.navigate(tab.ruta) {
-                                    // Cada tab conserva su pila al cambiar de tab y volver.
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(tab.icono, contentDescription = null) },
-                            label = { Text(tab.etiqueta) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = ColoresTF.Azul,
-                                selectedTextColor = ColoresTF.Amarillo,
-                                indicatorColor = ColoresTF.Amarillo,
-                                unselectedIconColor = ColoresTF.Blanco,
-                                unselectedTextColor = ColoresTF.Blanco,
-                            ),
-                        )
-                    }
-                }
+                val seleccionada = TabPrincipal.entries.indexOfFirst { tab -> destino?.hierarchy?.any { it.hasRoute(tab.claseRuta) } == true }
+                BarraNavegacionRingo(
+                    pestanas = TabPrincipal.entries.map { PestanaBarra(it.etiqueta, it.icono) },
+                    seleccionada = seleccionada,
+                    alElegir = { i ->
+                        navController.navigate(TabPrincipal.entries[i].ruta) {
+                            // Cada tab conserva su pila al cambiar de tab y volver.
+                            popUpTo(navController.graph.findStartDestination().id) {
+                                saveState = true
+                            }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    },
+                )
             }
         },
     ) { relleno ->

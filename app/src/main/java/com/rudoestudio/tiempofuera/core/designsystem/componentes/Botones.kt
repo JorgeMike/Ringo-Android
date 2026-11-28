@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
@@ -35,6 +37,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -47,14 +50,17 @@ private const val L_ALTO = 66f
 private val BaseL = FormaPoligono(
     L_ANCHO, L_ALTO,
     puntos(9.24437f, 57.5627f, 271.5f, 65.1197f, 282.78f, 29.5f, 276.5f, 8.5f, 271.5f, 8.5f, 9.24437f, 8.5f, 0f, 24.9822f),
+    fijarPuntas = true,
 )
 private val ContornoL = FormaPoligono(
     L_ANCHO, L_ALTO,
     puntos(10.2796f, 50.6916f, 269.6f, 55.8696f, 279.566f, 29.9793f, 273.5f, 1.5f, 10.2796f, 1.5f, 1.61328f, 24.2835f),
+    fijarPuntas = true,
 )
 private val CaraL = FormaPoligono(
     L_ANCHO, L_ALTO,
     puntos(8f, 24.5597f, 14.273f, 44.5754f, 264.5f, 48.5f, 272.094f, 29.6618f, 267.498f, 8.5f, 13.9695f, 8.5f),
+    fijarPuntas = true,
 )
 
 // Formas de BotonS (lienzo 63x54, el viewBox del SVG "Activo").
@@ -93,11 +99,12 @@ private fun BotonConTapa(
     habilitado: Boolean,
     alTocar: () -> Unit,
     modifier: Modifier,
+    forzarHundido: Boolean = false,
     contenido: @Composable BoxScope.() -> Unit,
 ) {
     val interaccion = remember { MutableInteractionSource() }
     val presionado by interaccion.collectIsPressedAsState()
-    val hundido = presionado || !habilitado
+    val hundido = presionado || !habilitado || forzarHundido
     val desplazamiento by animateDpAsState(
         if (hundido) desplazamientoPresion else 0.dp, tween(80), label = "hundido",
     )
@@ -116,7 +123,15 @@ private fun BotonConTapa(
     }
 }
 
-/** Botón grande con texto (283x66). En iOS: `BotonL` (BotonPrimario.swift). */
+/** Ancho de [BotonL] cuando no se le pide otro. */
+val ANCHO_BOTON_L = L_ANCHO.dp
+
+/**
+ * Botón grande con texto (283x66). En iOS: `BotonL` (BotonPrimario.swift).
+ *
+ * @param ancho las puntas conservan su forma y solo cambia el tramo recto.
+ * @param hundido lo muestra hundido sin tocarlo (demos de tutorial).
+ */
 @Composable
 fun BotonL(
     color: Color,
@@ -124,18 +139,50 @@ fun BotonL(
     alTocar: () -> Unit,
     modifier: Modifier = Modifier,
     habilitado: Boolean = true,
+    ancho: Dp = ANCHO_BOTON_L,
+    hundido: Boolean = false,
     desplazamientoPresion: Dp = 4.dp,
     colorInactivo: Color = ColoresTF.GrisInactivo,
 ) {
     BotonConTapa(
-        BaseL, ContornoL, CaraL, L_ANCHO.dp, L_ALTO.dp, color, colorInactivo,
-        desplazamientoPresion, habilitado, alTocar, modifier,
+        BaseL, ContornoL, CaraL, ancho, L_ALTO.dp, color, colorInactivo,
+        desplazamientoPresion, habilitado, alTocar, modifier, forzarHundido = hundido,
     ) {
         Text(
             texto,
             style = MaterialTheme.typography.titleLarge,
             color = ColoresTF.Blanco,
-            modifier = Modifier.align(Alignment.Center).offset(y = (-6).dp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.Center).offset(y = (-6).dp).padding(horizontal = 16.dp),
+        )
+    }
+}
+
+/**
+ * [BotonL] reducido a [escala] (texto incluido), para popups y filas apretadas. En iOS:
+ * `BotonLCompacto`.
+ */
+@Composable
+fun BotonLCompacto(
+    color: Color,
+    texto: String,
+    escala: Float,
+    alTocar: () -> Unit,
+    modifier: Modifier = Modifier,
+    habilitado: Boolean = true,
+) {
+    Box(
+        modifier
+            .size(L_ANCHO.dp * escala, L_ALTO.dp * escala)
+            .clipToBounds()
+            .alpha(if (habilitado) 1f else 0.55f),
+        contentAlignment = Alignment.Center,
+    ) {
+        BotonL(
+            color, texto, alTocar,
+            Modifier.requiredSize(L_ANCHO.dp, L_ALTO.dp).scale(escala),
+            habilitado = habilitado,
         )
     }
 }
@@ -160,13 +207,14 @@ fun BotonS(
     modifier: Modifier = Modifier,
     escala: Float = 1f,
     habilitado: Boolean = true,
+    hundido: Boolean = false,
     desplazamientoPresion: Dp = 6.dp,
     colorInactivo: Color = ColoresTF.GrisInactivo,
 ) {
     BotonConTapa(
         BaseS, ContornoS, CaraS, (S_ANCHO * escala).dp, (S_ALTO * escala).dp, color, colorInactivo,
         desplazamientoPresion * escala, habilitado, alTocar,
-        modifier.semantics { contentDescription = icono.descripcion },
+        modifier.semantics { contentDescription = icono.descripcion }, forzarHundido = hundido,
     ) {
         icono.imagen?.let {
             Image(

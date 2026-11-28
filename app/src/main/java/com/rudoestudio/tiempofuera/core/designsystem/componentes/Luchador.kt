@@ -122,8 +122,9 @@ fun FondoLuchador(colorRareza: Color, colorRarezaObscuro: Color, modifier: Modif
             close()
         }
         drawPath(marco, Color.Black)
-        drawPath(interior, colorRareza)
-        drawPath(adornos, colorRarezaObscuro)
+        // Predomina el oscuro; el claro queda en los adornos (iOS 1.2).
+        drawPath(interior, colorRarezaObscuro)
+        drawPath(adornos, colorRareza)
     }
 }
 

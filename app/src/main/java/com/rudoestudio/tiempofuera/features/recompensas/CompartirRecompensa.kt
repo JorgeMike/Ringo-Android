@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.recompensas
 
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.AlertaRingo
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.AccionPopup
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -7,9 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
@@ -94,14 +94,13 @@ internal fun CompartibleRecompensa(contenido: @Composable () -> Unit) {
             )
         }
     }
-    if (fallo) {
-        AlertDialog(
-            onDismissRequest = { fallo = false },
-            confirmButton = { TextButton(onClick = { fallo = false }) { Text("Aceptar") } },
-            title = { Text("No se pudo compartir la recompensa") },
-            text = { Text("Inténtalo de nuevo.") },
-        )
-    }
+    AlertaRingo(
+        visible = fallo,
+        titulo = "No se pudo compartir",
+        mensaje = "No se pudo compartir la recompensa. Inténtalo de nuevo.",
+        alCerrar = { fallo = false },
+        acciones = listOf(AccionPopup("ACEPTAR")),
+    )
 }
 
 /** Guarda la imagen en el caché (se reescribe cada vez) y abre el menú de compartir. */

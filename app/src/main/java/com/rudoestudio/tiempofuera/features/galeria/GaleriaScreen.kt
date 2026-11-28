@@ -1,5 +1,23 @@
 package com.rudoestudio.tiempofuera.features.galeria
 
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.runtime.mutableIntStateOf
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.fondoPanel
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.fondoFranja
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.desvanecidoInferior
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.TituloGrande
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.PopupRingo
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.PestanaBarra
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.PanelOnboarding
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.PanelIrregular
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.FondoTienda
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.EtiquetaSeccion
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.EtiquetaIrregular
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.ContadorRecurso
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonLCompacto
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.BarraNavegacionRingo
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.AlertaRingo
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.AccionPopup
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
@@ -236,6 +254,95 @@ fun GaleriaScreen(alVolver: () -> Unit) {
                     espiral.animateTo(1f, tween(1200))
                 }
             })
+        }
+        Seccion("Botones · iOS 1.2") {
+            BotonL(ColoresTF.Amarillo, "Ancho libre: 200", alTocar = {}, ancho = 200.dp)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                BotonL(ColoresTF.Amarillo, "PAUSAR", alTocar = {}, ancho = 150.dp)
+                BotonL(ColoresTF.Rojo, "ME RINDO", alTocar = {}, ancho = 150.dp)
+            }
+            BotonL(ColoresTF.Verde, "Hundido (demo)", alTocar = {}, hundido = true)
+            BotonLCompacto(ColoresTF.Amarillo, "COMPACTO 0.8", escala = 0.8f, alTocar = {})
+            BotonLCompacto(ColoresTF.Rojo, "DESHABILITADO", escala = 0.6f, alTocar = {}, habilitado = false)
+        }
+
+        Seccion("Popups · M15.2") {
+            var popup by remember { mutableStateOf(false) }
+            var alerta by remember { mutableStateOf(false) }
+            BotonL(ColoresTF.Amarillo, "PopupRingo", alTocar = { popup = true })
+            BotonL(ColoresTF.Rojo, "AlertaRingo", alTocar = { alerta = true })
+            PopupRingo(popup, "¡Resististe!", alCerrar = { popup = false }) {
+                Text("Saliste sin comprar tiempo extra.", style = MaterialTheme.typography.titleMedium, color = ColoresTF.Blanco)
+                BotonL(ColoresTF.Amarillo, "¡GENIAL!", alTocar = { popup = false }, ancho = 220.dp)
+            }
+            AlertaRingo(
+                alerta, "¿Te rindes?", "Si sales ahora, no te llevas nada de esta misión.", alCerrar = { alerta = false },
+                acciones = listOf(
+                    AccionPopup("ME RINDO", AccionPopup.Estilo.PELIGRO),
+                    AccionPopup("Seguir peleando", AccionPopup.Estilo.SECUNDARIO),
+                ),
+            )
+        }
+
+        Seccion("Paneles · M15.2") {
+            TituloGrande("Título grande", 36)
+            EtiquetaIrregular("Resumen")
+            EtiquetaSeccion("Récords")
+            Text(
+                "Franja", style = MaterialTheme.typography.titleMedium, color = ColoresTF.Blanco,
+                modifier = Modifier.fillMaxWidth().fondoFranja().padding(12.dp),
+            )
+            Text(
+                "Panel", style = MaterialTheme.typography.titleMedium, color = ColoresTF.Blanco,
+                modifier = Modifier.fillMaxWidth().padding(8.dp).fondoPanel().padding(24.dp),
+            )
+            PanelIrregular(Modifier.fillMaxWidth().padding(end = 16.dp, bottom = 24.dp)) {
+                Text("PanelIrregular", style = MaterialTheme.typography.titleMedium, color = ColoresTF.Blanco, modifier = Modifier.padding(32.dp))
+            }
+            PanelOnboarding("Tu edad", icono = R.drawable.luna_icon, info = "La pedimos para cuidar que la app sea para tu edad. No se la damos a nadie.") {
+                Text("Contenido del panel", style = MaterialTheme.typography.bodyLarge, color = ColoresTF.Blanco)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                ContadorRecurso(R.drawable.moneda_icon, 12500, "12,500 monedas")
+                ContadorRecurso(R.drawable.sobre_cerrado_icon, 3, "3 sobres")
+            }
+        }
+
+        Seccion("Fondo de la tienda · M15.2") {
+            var capas by remember { mutableIntStateOf(3) }
+            Box(Modifier.fillMaxWidth().height(220.dp).clipToBounds()) {
+                FondoTienda(capasVisibles = capas)
+            }
+            BotonL(ColoresTF.Celeste, "Capas: $capas", alTocar = { capas = (capas + 1) % 4 })
+        }
+
+        Seccion("Desvanecido inferior · M15.2") {
+            val scroll = rememberScrollState()
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .height(160.dp)
+                    .desvanecidoInferior(scroll.canScrollForward)
+                    .verticalScroll(scroll),
+            ) {
+                repeat(12) { Text("Renglón ${it + 1}", style = MaterialTheme.typography.titleMedium, color = ColoresTF.Blanco) }
+            }
+        }
+
+        Seccion("Barra de navegación · M15.2") {
+            var pestana by remember { mutableIntStateOf(0) }
+            val pestanas = listOf(
+                PestanaBarra("Inicio", R.drawable.home_icon),
+                PestanaBarra("Luchadores", R.drawable.luchadores_icon),
+                PestanaBarra("Tienda", R.drawable.tienda_icon),
+                PestanaBarra("Perfil", R.drawable.config_icon),
+            )
+            Box(Modifier.fillMaxWidth().background(ColoresTF.AzulTienda).padding(top = 24.dp)) {
+                BarraNavegacionRingo(pestanas, pestana, { pestana = it })
+            }
+            Box(Modifier.fillMaxWidth().background(ColoresTF.AzulNoche).padding(top = 24.dp)) {
+                BarraNavegacionRingo(pestanas, pestana, { pestana = it }, fundida = true)
+            }
         }
         Spacer(Modifier.height(32.dp))
     }

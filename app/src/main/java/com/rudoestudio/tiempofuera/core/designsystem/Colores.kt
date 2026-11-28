@@ -23,6 +23,15 @@ object ColoresTF {
     /** `fondo-Misiones` en iOS. */
     val FondoMisiones = Color(0xFF003D60)
 
+    /** `azulTienda-RG` en iOS: fondo de la tienda y relleno de `PanelIrregular`. */
+    val AzulTienda = Color(0xFF0079BE)
+
+    /** `azulMarino-RG` en iOS. */
+    val AzulMarino = Color(0xFF003553)
+
+    /** `celesteClaro-RG` en iOS. */
+    val CelesteClaro = Color(0xFF90D6FF)
+
     /** `stroke-rojo` en iOS: contorno de textos sobre rojo. */
     val ContornoRojo = Color(0xFF8A0101)
 
@@ -47,4 +56,13 @@ object ColoresTF {
 
     /** Fondo de `BannerError`. */
     val RojoError = Color(0xFFCC2E33)
+
+    /** `franjaRG` en iOS: franjas oscuras translúcidas sobre el azul de la tienda. */
+    val Franja = AzulNoche.copy(alpha = 0.65f)
+
+    /** `panelConfiguracionRG` en iOS (#005B8F): relleno de los paneles de configuración. */
+    val PanelConfiguracion = Color(0xFF005B8F)
+
+    /** `cajaValorRG` en iOS (#004973): cajitas con un valor que se toca para cambiarlo. */
+    val CajaValor = Color(0xFF004973)
 }

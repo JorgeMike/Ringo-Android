@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.misiones
 
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.recordarUltimo
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.AlertaRingo
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -21,10 +23,8 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -107,14 +107,12 @@ fun MisionFlujoScreen(
         }
     }
 
-    estado.error?.let { mensaje ->
-        AlertDialog(
-            onDismissRequest = viewModel::limpiarError,
-            confirmButton = { TextButton(onClick = viewModel::limpiarError) { Text("Cerrar") } },
-            title = { Text("Algo salió mal") },
-            text = { Text(mensaje) },
-        )
-    }
+    AlertaRingo(
+        visible = estado.error != null,
+        titulo = "Algo salió mal",
+        mensaje = recordarUltimo(estado.error).orEmpty(),
+        alCerrar = viewModel::limpiarError,
+    )
 }
 
 @Composable

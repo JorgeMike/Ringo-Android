@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.onboarding.pasos
 
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.recordarUltimo
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.AlertaRingo
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,9 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -185,7 +185,12 @@ fun ConfUsoMaxPaso(viewModel: ConfUsoMaxViewModel, tiempoInicialMinutos: Int, al
         alCambiar = viewModel::cambiar,
         alContinuar = { viewModel.guardar(alContinuar) },
     )
-    estado.error?.let { DialogoError(it, viewModel::limpiarError) }
+    AlertaRingo(
+        visible = estado.error != null,
+        titulo = "No se pudo guardar",
+        mensaje = recordarUltimo(estado.error).orEmpty(),
+        alCerrar = viewModel::limpiarError,
+    )
 }
 
 @Composable
@@ -279,20 +284,15 @@ fun ConfHabitoPaso(viewModel: ConfHabitoViewModel, alContinuar: (ConfiguracionHa
             BotonL(ColoresTF.Amarillo, "CONTINUAR", alTocar = { viewModel.guardar(alContinuar) })
         }
     }
-    estado.error?.let { DialogoError(it, viewModel::limpiarError) }
+    AlertaRingo(
+        visible = estado.error != null,
+        titulo = "No se pudo guardar",
+        mensaje = recordarUltimo(estado.error).orEmpty(),
+        alCerrar = viewModel::limpiarError,
+    )
 }
 
 private fun hora(minutos: Int): LocalTime = LocalTime.of(minutos / 60 % 24, minutos % 60)
-
-@Composable
-private fun DialogoError(mensaje: String, alCerrar: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = alCerrar,
-        confirmButton = { TextButton(onClick = alCerrar) { Text("Cerrar") } },
-        title = { Text("No se pudo guardar") },
-        text = { Text(mensaje) },
-    )
-}
 
 @Preview(heightDp = 860)
 @Composable

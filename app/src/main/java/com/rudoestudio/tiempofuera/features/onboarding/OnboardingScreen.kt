@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.onboarding
 
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.recordarUltimo
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.AlertaRingo
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -13,10 +15,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -160,12 +160,10 @@ private fun CoordinadorOnboarding(
         }
     }
 
-    estado.error?.let { mensaje ->
-        AlertDialog(
-            onDismissRequest = viewModel::limpiarError,
-            confirmButton = { TextButton(onClick = viewModel::limpiarError) { Text("Cerrar") } },
-            title = { Text("No se pudo completar el registro") },
-            text = { Text(mensaje) },
-        )
-    }
+    AlertaRingo(
+        visible = estado.error != null,
+        titulo = "No se pudo completar el registro",
+        mensaje = recordarUltimo(estado.error).orEmpty(),
+        alCerrar = viewModel::limpiarError,
+    )
 }
