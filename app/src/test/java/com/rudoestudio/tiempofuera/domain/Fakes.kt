@@ -150,6 +150,19 @@ class ApiFake(var perfilRemoto: PerfilOnboardingExistente? = null) : UserApiRepo
         revisar()
         return sincronizacion
     }
+
+    var cuentaBorrada = false
+    val consentimientos = mutableListOf<Pair<String, String>>()
+
+    override suspend fun borrarCuenta() {
+        revisar()
+        cuentaBorrada = true
+    }
+
+    override suspend fun registrarConsentimiento(tratamiento: String, versionAviso: String) {
+        revisar()
+        consentimientos += tratamiento to versionAviso
+    }
 }
 
 /** Mismas reglas que `LuchadorRepositoryRoom`, sobre un mapa. */

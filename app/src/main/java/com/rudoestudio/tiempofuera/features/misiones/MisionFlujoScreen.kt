@@ -1,5 +1,8 @@
 package com.rudoestudio.tiempofuera.features.misiones
 
+import com.rudoestudio.tiempofuera.features.privacidad.AvisoConsentimiento
+import com.rudoestudio.tiempofuera.domain.privacidad.TratamientoSensible
+import com.rudoestudio.tiempofuera.features.privacidad.ConsentimientoViewModel
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.recordarUltimo
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.AlertaRingo
 import androidx.activity.compose.BackHandler
@@ -80,6 +83,7 @@ fun MisionFlujoScreen(
     viewModel: MisionFlujoViewModel = hiltViewModel(),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    val consentimiento: ConsentimientoViewModel = hiltViewModel()
     LaunchedEffect(estado.reclamada) { if (estado.reclamada) alCerrar() }
     BackHandler(onBack = alCerrar)
 
@@ -90,7 +94,12 @@ fun MisionFlujoScreen(
             mision == null -> MensajeMision("Esta misión ya no existe.", "Regresa a Inicio y elige otra.")
             else -> AnimatedContent(estado.tutorialVisto, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "tutorial") { visto ->
                 if (!visto) {
-                    MisionPrevia(mision, estado.luchador, viewModel::comenzar)
+                    // Lagartijas y carrera usan datos sensibles: antes de empezar se pide el
+                    // consentimiento. Con "Ahora no" se queda en la previa (como iOS).
+                    MisionPrevia(mision, estado.luchador) {
+                        val tratamiento = TratamientoSensible.de(mision.tipoMision)
+                        if (tratamiento == null) viewModel.comenzar() else consentimiento.pedir(tratamiento) { viewModel.comenzar() }
+                    }
                 } else {
                     ContenidoMision(mision, estado, viewModel, alElegirApps)
                 }
@@ -107,6 +116,7 @@ fun MisionFlujoScreen(
         }
     }
 
+    AvisoConsentimiento(consentimiento)
     AlertaRingo(
         visible = estado.error != null,
         titulo = "Algo salió mal",

@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.core.designsystem.componentes
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -123,6 +125,8 @@ private fun BotonConTapa(
     }
 }
 
+private const val ESCALA_MINIMA_TEXTO = 0.7f
+
 /** Ancho de [BotonL] cuando no se le pide otro. */
 val ANCHO_BOTON_L = L_ANCHO.dp
 
@@ -148,12 +152,17 @@ fun BotonL(
         BaseL, ContornoL, CaraL, ancho, L_ALTO.dp, color, colorInactivo,
         desplazamientoPresion, habilitado, alTocar, modifier, forzarHundido = hundido,
     ) {
+        // Como `minimumScaleFactor(0.7)` de iOS: si no cabe, la letra se encoge hasta el 70 %.
+        val estilo = MaterialTheme.typography.titleLarge
+        var escalaTexto by remember(texto, ancho) { mutableFloatStateOf(1f) }
         Text(
             texto,
-            style = MaterialTheme.typography.titleLarge,
+            style = estilo.copy(fontSize = estilo.fontSize * escalaTexto),
             color = ColoresTF.Blanco,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            softWrap = false,
+            overflow = if (escalaTexto <= ESCALA_MINIMA_TEXTO) TextOverflow.Ellipsis else TextOverflow.Clip,
+            onTextLayout = { if (it.didOverflowWidth && escalaTexto > ESCALA_MINIMA_TEXTO) escalaTexto = maxOf(ESCALA_MINIMA_TEXTO, escalaTexto - 0.05f) },
             modifier = Modifier.align(Alignment.Center).offset(y = (-6).dp).padding(horizontal = 16.dp),
         )
     }

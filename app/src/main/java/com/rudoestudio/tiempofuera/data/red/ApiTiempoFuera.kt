@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.data.red
 
+import retrofit2.http.DELETE
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.PATCH
@@ -39,6 +40,14 @@ interface ApiTiempoFuera {
 
     @PUT("me/sincronizacion")
     suspend fun sincronizar(@Body cuerpo: SincronizacionDto): SincronizacionResponseDto
+
+    /** Borra la cuenta y todos sus datos (204, sin cuerpo). */
+    @DELETE("me")
+    suspend fun borrarCuenta()
+
+    /** Evidencia del consentimiento para tratar datos sensibles (201, sin cuerpo). */
+    @POST("me/consentimientos")
+    suspend fun registrarConsentimiento(@Body cuerpo: ConsentimientoDto)
 }
 
 /** Rutas que no llevan `Authorization` (el resto sí). */

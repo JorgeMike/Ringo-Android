@@ -29,6 +29,12 @@ interface UserApiRepository {
 
     /** `PUT /me/sincronizacion`: manda lo local y regresa lo que quedó en la nube. */
     suspend fun sincronizar(sincronizacion: SincronizacionProgreso): SincronizacionProgreso
+
+    /** `DELETE /me`: borra la cuenta y todos sus datos en el servidor. No se puede deshacer. */
+    suspend fun borrarCuenta()
+
+    /** `POST /me/consentimientos`: evidencia del consentimiento para un tratamiento sensible. */
+    suspend fun registrarConsentimiento(tratamiento: String, versionAviso: String)
 }
 
 /** En iOS: `ActualizarPerfilRequestDTO`. */

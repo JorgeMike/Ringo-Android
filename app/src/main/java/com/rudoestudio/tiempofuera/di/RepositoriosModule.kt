@@ -1,5 +1,9 @@
 package com.rudoestudio.tiempofuera.di
 
+import com.rudoestudio.tiempofuera.domain.perfil.BorradorDatosLocales
+import com.rudoestudio.tiempofuera.domain.privacidad.ConsentimientosRepository
+import com.rudoestudio.tiempofuera.data.privacidad.BorradorDatosAndroid
+import com.rudoestudio.tiempofuera.data.privacidad.ConsentimientosDataStore
 import com.rudoestudio.tiempofuera.domain.ligas.ExpDiariaLigaRepository
 import com.rudoestudio.tiempofuera.data.ligas.ExpDiariaLigaDataStore
 import com.rudoestudio.tiempofuera.domain.misiones.EsperaMisionesRepository
@@ -126,6 +130,12 @@ abstract class RepositoriosModule {
 
     @Binds
     abstract fun userApi(impl: UserApiRepositoryImpl): UserApiRepository
+
+    @Binds
+    abstract fun consentimientos(impl: ConsentimientosDataStore): ConsentimientosRepository
+
+    @Binds
+    abstract fun borradorDatos(impl: BorradorDatosAndroid): BorradorDatosLocales
 
     @Binds
     abstract fun perfilLocalSeeder(impl: PerfilLocalSeederRoom): PerfilLocalSeeder

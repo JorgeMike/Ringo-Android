@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.data.local
 
+import com.rudoestudio.tiempofuera.data.privacidad.ConsentimientosDataStore
 import com.rudoestudio.tiempofuera.data.ligas.ExpDiariaLigaDataStore
 import com.rudoestudio.tiempofuera.data.misiones.EsperaMisionesDataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
@@ -137,5 +138,12 @@ class RepositoriosDataStoreTest {
         assertEquals(35.0, repo.ganado(1, hoy), 0.0)
         assertEquals(0.0, repo.ganado(2, hoy), 0.0)
         assertEquals(0.0, repo.ganado(1, hoy.plusDays(1)), 0.0)
+    }
+
+    @Test
+    fun `los consentimientos se guardan y sobreviven al reabrir`() = runTest {
+        ConsentimientosDataStore(almacen).guardar("sueno@v1")
+        ConsentimientosDataStore(almacen).guardar("lagartijas@v1")
+        assertEquals(setOf("sueno@v1", "lagartijas@v1"), ConsentimientosDataStore(almacen).autorizados())
     }
 }

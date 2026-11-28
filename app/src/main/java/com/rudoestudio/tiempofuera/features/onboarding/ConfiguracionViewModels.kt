@@ -194,6 +194,23 @@ class ConfHabitoViewModel @Inject constructor(
 
     fun limpiarError() = _estado.update { it.copy(error = null) }
 
+    /**
+     * Sin consentimiento para usar el horario de sueño: no se guarda y se sigue con los valores
+     * por defecto (no habrá bloqueo por sueño). En iOS: `ConfHabitoViewModel.omitirHorario()`.
+     */
+    fun omitir(alTerminar: (ConfiguracionHabitoSueno) -> Unit) {
+        viewModelScope.launch {
+            try {
+                repositorio.eliminarConfiguracionHabitoSueno()
+            } catch (e: Exception) {
+                AppLogger.error(e, "ConfHabitoViewModel")
+            }
+            val porDefecto = EstadoConfHabito()
+            _estado.value = porDefecto
+            alTerminar(ConfiguracionHabitoSueno(porDefecto.horaInicioDia, porDefecto.horaFinDia, porDefecto.colchonUso))
+        }
+    }
+
     fun guardar(alTerminar: (ConfiguracionHabitoSueno) -> Unit) {
         viewModelScope.launch {
             val e = _estado.value

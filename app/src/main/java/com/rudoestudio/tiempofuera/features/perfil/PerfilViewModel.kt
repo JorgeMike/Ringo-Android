@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.features.perfil
 
+import com.rudoestudio.tiempofuera.domain.perfil.BorrarCuentaUseCase
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rudoestudio.tiempofuera.core.logging.AppLogger
@@ -35,6 +36,9 @@ data class EstadoPerfil(
     val configuraciones: Map<TipoGrupoApps, ConfiguracionGrupoApps> = emptyMap(),
     val sincronizando: Boolean = false,
     val mensajeSincronizacion: String? = null,
+    val borrandoCuenta: Boolean = false,
+    /** El servidor ya borró la cuenta: falta borrar lo local (cierra la app). */
+    val cuentaBorrada: Boolean = false,
     val error: String? = null,
 ) {
     /** Los grupos que tienen algo que configurar (salud no). */
@@ -52,6 +56,7 @@ class PerfilViewModel @Inject constructor(
     private val seleccion: ObtenerSeleccionAppsUseCase,
     private val configuraciones: ConfiguracionGrupoAppsRepository,
     private val sincronizarProgreso: SincronizarProgresoUseCase,
+    private val borrarCuenta: BorrarCuentaUseCase,
     private val reloj: Clock,
 ) : ViewModel() {
     private val _estado = MutableStateFlow(EstadoPerfil())
@@ -129,6 +134,29 @@ class PerfilViewModel @Inject constructor(
                 falla(e, mensajeError)
             }
         }
+    }
+
+    /** Borra la cuenta en el servidor; si sale bien, avisa y luego borra todo lo local. En iOS: `borrarCuenta()`. */
+    fun eliminarCuenta() {
+        val e = _estado.value
+        if (e.borrandoCuenta || e.cuentaBorrada) return
+        _estado.update { it.copy(borrandoCuenta = true, error = null) }
+        viewModelScope.launch {
+            try {
+                borrarCuenta.borrarEnServidor()
+                _estado.update { it.copy(borrandoCuenta = false, cuentaBorrada = true) }
+            } catch (ex: Exception) {
+                AppLogger.error(ex, "PerfilViewModel")
+                _estado.update {
+                    it.copy(borrandoCuenta = false, error = (ex as? ErrorApi)?.message ?: "No se pudo borrar tu cuenta. Revisa tu conexión e intenta de nuevo.")
+                }
+            }
+        }
+    }
+
+    /** Lo local, tras avisar que la cuenta se borró. La app se cierra. */
+    fun terminarBorrado() {
+        if (_estado.value.cuentaBorrada) borrarCuenta.borrarDatosLocales()
     }
 
     private fun falla(e: Throwable, mensaje: String) {

@@ -87,29 +87,7 @@ fun PopupRingo(
     estado.targetState = visible
     if (!estado.currentState && !estado.targetState) return
 
-    Dialog(
-        onDismissRequest = { alCerrar?.invoke() },
-        properties = DialogProperties(
-            dismissOnBackPress = alCerrar != null,
-            dismissOnClickOutside = false,
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false,
-        ),
-    ) {
-        // El oscurecido es nuestro (azul noche), no el gris de la ventana del diálogo, y cubre
-        // también la barra de estado y la de gestos (sin NO_LIMITS la ventana se queda debajo).
-        val ventana = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect {
-            ventana?.setDimAmount(0f)
-            ventana?.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
-            // También junto a la cámara: si no, queda una tira sin oscurecer arriba.
-            ventana?.attributes = ventana?.attributes?.apply {
-                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-                // Sin esto el sistema la centra en el área sin barras y queda 27 px más abajo.
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) fitInsetsTypes = 0
-            }
-        }
-
+    DialogoPantallaCompleta(alAtras = alCerrar) {
         AnimatedVisibility(estado, enter = fadeIn(tween(200)), exit = fadeOut(tween(200))) {
             val haptics = LocalHaptics.current
             LaunchedEffect(Unit) { haptics.impacto(EstiloImpacto.MEDIO) }
@@ -150,6 +128,39 @@ fun PopupRingo(
                 }
             }
         }
+    }
+}
+
+/**
+ * Una ventana encima de todo que ocupa la pantalla entera, barras del sistema y franja de la
+ * cámara incluidas. Es la base de [PopupRingo] y de las pantallas que en iOS se presentan con
+ * `.fullScreenCover`. "Atrás" llama a [alAtras]; sin él, no hace nada.
+ */
+@Composable
+fun DialogoPantallaCompleta(alAtras: (() -> Unit)?, contenido: @Composable () -> Unit) {
+    Dialog(
+        onDismissRequest = { alAtras?.invoke() },
+        properties = DialogProperties(
+            dismissOnBackPress = alAtras != null,
+            dismissOnClickOutside = false,
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        // Sin el gris de la ventana del diálogo, y sobre la barra de estado y la de gestos
+        // (sin NO_LIMITS la ventana se queda debajo).
+        val ventana = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect {
+            ventana?.setDimAmount(0f)
+            ventana?.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
+            // También junto a la cámara: si no, queda una tira sin cubrir arriba.
+            ventana?.attributes = ventana?.attributes?.apply {
+                layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                // Sin esto el sistema la centra en el área sin barras y queda 27 px más abajo.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) fitInsetsTypes = 0
+            }
+        }
+        contenido()
     }
 }
 

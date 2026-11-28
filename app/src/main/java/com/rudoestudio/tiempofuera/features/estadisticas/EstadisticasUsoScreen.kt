@@ -1,5 +1,8 @@
 package com.rudoestudio.tiempofuera.features.estadisticas
 
+import com.rudoestudio.tiempofuera.domain.privacidad.TratamientoSensible
+import com.rudoestudio.tiempofuera.features.privacidad.AvisoConsentimiento
+import com.rudoestudio.tiempofuera.features.privacidad.ConsentimientoViewModel
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -71,6 +74,7 @@ fun EstadisticasUsoScreen(
     alVolver: () -> Unit,
     alElegirApps: (TipoGrupoApps) -> Unit,
     viewModel: EstadisticasUsoViewModel = hiltViewModel(),
+    consentimiento: ConsentimientoViewModel = hiltViewModel(),
 ) {
     val estadisticas by viewModel.estadisticas.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
@@ -90,13 +94,15 @@ fun EstadisticasUsoScreen(
         ContenidoEstadisticas(
             e,
             alAjustarLimite = viewModel::ajustarLimite,
-            alCambiarDespertar = viewModel::cambiarHoraDespertar,
-            alCambiarDormir = viewModel::cambiarHoraDormir,
-            alAjustarColchon = viewModel::ajustarColchon,
+            // El horario de sueño es un dato sensible: cambiarlo pide el consentimiento (iOS 1.2).
+            alCambiarDespertar = { h -> consentimiento.pedir(TratamientoSensible.SUENO) { viewModel.cambiarHoraDespertar(h) } },
+            alCambiarDormir = { h -> consentimiento.pedir(TratamientoSensible.SUENO) { viewModel.cambiarHoraDormir(h) } },
+            alAjustarColchon = { m -> consentimiento.pedir(TratamientoSensible.SUENO) { viewModel.ajustarColchon(m) } },
             alElegirApps = alElegirApps,
         )
         BannerError(error)
     }
+    AvisoConsentimiento(consentimiento)
 }
 
 @Composable

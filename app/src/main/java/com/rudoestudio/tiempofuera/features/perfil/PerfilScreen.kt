@@ -1,5 +1,16 @@
 package com.rudoestudio.tiempofuera.features.perfil
 
+import com.rudoestudio.tiempofuera.core.designsystem.Arvo
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.AccionPopup
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.AlertaRingo
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -88,6 +99,19 @@ fun PerfilScreen(
         alAbrirPermisos = alAbrirPermisos,
         alSincronizar = viewModel::sincronizar,
         alGuardarEstadisticas = viewModel::guardarEstadisticas,
+        alEliminarCuenta = viewModel::eliminarCuenta,
+    )
+    // Al borrar la cuenta, se avisa unos segundos y se borra todo lo local (la app se cierra).
+    if (estado.cuentaBorrada) LaunchedEffect(Unit) {
+        delay(4_000)
+        viewModel.terminarBorrado()
+    }
+    AlertaRingo(
+        visible = estado.cuentaBorrada,
+        titulo = "Cuenta eliminada",
+        mensaje = "Borramos tu cuenta y todo tu progreso. La app se va a cerrar; si vuelves, empiezas desde cero.",
+        alCerrar = viewModel::terminarBorrado,
+        acciones = listOf(AccionPopup("CERRAR")),
     )
 }
 
@@ -100,7 +124,9 @@ private fun ContenidoPerfil(
     alAbrirPermisos: () -> Unit,
     alSincronizar: () -> Unit,
     alGuardarEstadisticas: (EstadisticasEditables) -> Unit,
+    alEliminarCuenta: () -> Unit,
 ) {
+    var confirmandoBorrado by remember { mutableStateOf(false) }
     Column(
         Modifier.fillMaxSize().background(ColoresTF.Azul).safeDrawingPadding().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -147,7 +173,29 @@ private fun ContenidoPerfil(
             Tarjeta { InfoSesion(estado) }
         }
         BannerError(estado.error)
+
+        // Google Play pide poder borrar la cuenta desde la app. En iOS: el "Eliminar cuenta" del perfil.
+        Text(
+            if (estado.borrandoCuenta) "Borrando tu cuenta…" else "Eliminar cuenta",
+            style = TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold, fontSize = 14.sp, textDecoration = TextDecoration.Underline),
+            color = ColoresTF.Blanco,
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .defaultMinSize(minHeight = 44.dp)
+                .clickable(enabled = !estado.borrandoCuenta, role = Role.Button) { confirmandoBorrado = true }
+                .wrapContentHeight(),
+        )
     }
+    AlertaRingo(
+        visible = confirmandoBorrado,
+        titulo = "¿Eliminar tu cuenta?",
+        mensaje = "Se borrarán tu cuenta, tus luchadores, tu racha y todo tu progreso, aquí y en nuestros servidores. No se puede deshacer.",
+        alCerrar = { confirmandoBorrado = false },
+        acciones = listOf(
+            AccionPopup("ELIMINAR", AccionPopup.Estilo.PELIGRO, alEliminarCuenta),
+            AccionPopup("Cancelar", AccionPopup.Estilo.SECUNDARIO),
+        ),
+    )
 }
 
 @Composable
@@ -298,6 +346,6 @@ private fun Tarjeta(contenido: @Composable ColumnScope.() -> Unit) {
 private fun PerfilPreview() = TiempoFueraTheme {
     ContenidoPerfil(
         EstadoPerfil(perfil = DatosPreview.perfil, appsElegidas = mapOf(TipoGrupoApps.DISTRACCION to 4)),
-        {}, {}, {}, {}, {}, {},
+        {}, {}, {}, {}, {}, {}, {},
     )
 }

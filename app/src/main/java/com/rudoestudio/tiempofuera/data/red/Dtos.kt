@@ -177,3 +177,7 @@ data class SincronizacionResponseDto(
     val luchadores: List<LuchadorResponseDto>? = null,
     val progreso: ProgresoUsuarioDto? = null,
 )
+
+/** En iOS: `ConsentimientoDTO`. */
+@Serializable
+data class ConsentimientoDto(val tratamiento: String, val versionAviso: String)

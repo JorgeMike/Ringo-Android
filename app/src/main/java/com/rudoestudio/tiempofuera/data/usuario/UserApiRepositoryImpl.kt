@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.data.usuario
 
+import com.rudoestudio.tiempofuera.data.red.ConsentimientoDto
 import com.rudoestudio.tiempofuera.core.logging.AppLogger
 import com.rudoestudio.tiempofuera.data.red.ApiTiempoFuera
 import com.rudoestudio.tiempofuera.data.red.LuchadorDeSincronizacionDto
@@ -84,6 +85,16 @@ class UserApiRepositoryImpl @Inject constructor(
             luchadores = respuesta.luchadores?.map { it.aDominio() } ?: sincronizacion.luchadores,
             progreso = respuesta.progreso?.aDominio(respaldo = sincronizacion.progreso) ?: sincronizacion.progreso,
         )
+    }
+
+    override suspend fun borrarCuenta() {
+        llamar("No se pudo borrar tu cuenta. Revisa tu conexión e intenta de nuevo.") { api.borrarCuenta() }
+    }
+
+    override suspend fun registrarConsentimiento(tratamiento: String, versionAviso: String) {
+        llamar("No se pudo guardar tu autorización. Revisa tu conexión e intenta de nuevo.") {
+            api.registrarConsentimiento(ConsentimientoDto(tratamiento, versionAviso))
+        }
     }
 
     private suspend fun <T> llamar(

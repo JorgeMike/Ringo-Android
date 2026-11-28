@@ -1,5 +1,9 @@
 package com.rudoestudio.tiempofuera.features.onboarding.pasos
 
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.rudoestudio.tiempofuera.domain.privacidad.TratamientoSensible
+import com.rudoestudio.tiempofuera.features.privacidad.AvisoConsentimiento
+import com.rudoestudio.tiempofuera.features.privacidad.ConsentimientoViewModel
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.recordarUltimo
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.AlertaRingo
 import androidx.compose.foundation.layout.Arrangement
@@ -248,7 +252,11 @@ private fun FilaCampo(campo: CampoConfiguracionGrupoApps, minutos: Int, alBajar:
 
 /** Paso 12: horario de sueño y colchón. En iOS: `ConfHabitoView`. */
 @Composable
-fun ConfHabitoPaso(viewModel: ConfHabitoViewModel, alContinuar: (ConfiguracionHabitoSueno) -> Unit) {
+fun ConfHabitoPaso(
+    viewModel: ConfHabitoViewModel,
+    consentimiento: ConsentimientoViewModel = hiltViewModel(),
+    alContinuar: (ConfiguracionHabitoSueno) -> Unit,
+) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     FondoOnboarding {
         Column(Modifier.fillMaxSize().padding(16.dp).padding(top = 40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -281,9 +289,13 @@ fun ConfHabitoPaso(viewModel: ConfHabitoViewModel, alContinuar: (ConfiguracionHa
                     }
                 }
             }
-            BotonL(ColoresTF.Amarillo, "CONTINUAR", alTocar = { viewModel.guardar(alContinuar) })
+            // El horario de sueño es un dato sensible: se guarda solo con consentimiento.
+            BotonL(ColoresTF.Amarillo, "CONTINUAR", alTocar = {
+                consentimiento.pedir(TratamientoSensible.SUENO, alRechazar = { viewModel.omitir(alContinuar) }) { viewModel.guardar(alContinuar) }
+            })
         }
     }
+    AvisoConsentimiento(consentimiento)
     AlertaRingo(
         visible = estado.error != null,
         titulo = "No se pudo guardar",

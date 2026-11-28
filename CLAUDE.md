@@ -82,8 +82,9 @@ app/src/main/java/com/rudoestudio/tiempofuera/
 - **Deep links:** mismo formato que iOS (`ringo://id-mision/<id>`) para que el API mande
   un solo enlace a ambas plataformas.
 - **API (`../tiempo-fuera-api`):** el contrato está en su `openapi.json`. La URL va en
-  `BuildConfig.API_URL`; hoy las dos compilaciones apuntan a **staging** porque
-  producción no está desplegada. El access token se renueva solo (`data/red/RenovacionSesion.kt`):
+  `BuildConfig.API_URL`; hoy las dos compilaciones apuntan a **staging**. Producción ya
+  está desplegada (`https://ringo-api-production.ringo-9b3.workers.dev`, ver `ESTADO.md` del
+  API): falta que el release apunte ahí antes de publicar (M14). El access token se renueva solo (`data/red/RenovacionSesion.kt`):
   ninguna pantalla ni repositorio maneja tokens. El logging HTTP es `BASIC` y solo en
   debug: nunca subirlo a `HEADERS`/`BODY` (escribiría tokens en logcat).
 - **Sincronización:** `SincronizacionWorker` (WorkManager, `data/sincronizacion`) sube el
