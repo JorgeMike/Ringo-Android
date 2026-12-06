@@ -1,5 +1,15 @@
 package com.rudoestudio.tiempofuera.features.recompensas
 
+import com.rudoestudio.tiempofuera.features.ligas.EntradaLucha
+import com.rudoestudio.tiempofuera.features.ligas.entrada
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.FondoTienda
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.EtiquetaIrregular
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import com.rudoestudio.tiempofuera.core.designsystem.Arvo
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.Text
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -252,76 +262,81 @@ internal fun PinataPantalla(rarezas: List<Rareza>, alAbrir: () -> Unit) {
 }
 
 /**
- * "¡Lucha ganada!" (M7.6): tu luchador festeja, el rival quedó tendido y abajo lo que trae
- * la barrera. En iOS, `LuchaGanadaView` todavía es un borrador (texto y botón); este diseño
- * es nuestro, con el mismo guion que las otras celebraciones.
+ * "¡Lucha ganada!" (M7.6, rediseñada en iOS 1.2): el fondo entra por capas, cae el título, tu
+ * luchador llega en espiral y suelta el puño, y abajo el resumen de lo que ganaste. Los sobres
+ * se abren después, en su propia pantalla. En iOS: `LuchaGanadaView`.
  */
 @Composable
-internal fun LuchaGanadaPantalla(recompensa: RecompensaNivel, luchador: Luchador, rival: Luchador?, alSonar: () -> Unit, alContinuar: () -> Unit) {
-    LaunchedEffect(Unit) { alSonar() }
-    // título, rival, luchador, recompensa, botón
-    val v = rememberGuion(listOf(0, 250, 250, 450, 300))
-    val rayos = rememberInfiniteTransition(label = "rayos")
-    val giro by rayos.animateFloat(0f, 360f, infiniteRepeatable(tween(40_000, easing = LinearEasing)), label = "giro")
-    Box(Modifier.fillMaxSize().background(ColoresTF.Rojo).clipToBounds()) {
-        Image(
-            painterResource(R.drawable.rayos), null,
-            contentScale = ContentScale.Fit,
-            colorFilter = ColorFilter.tint(ColoresTF.Amarillo),
-            modifier = Modifier.align(Alignment.Center).requiredSize(2200.dp).rotate(giro).alpha(0.22f),
-        )
-        Column(
-            Modifier.fillMaxSize().safeDrawingPadding().padding(bottom = 16.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Spacer(Modifier.weight(1f))
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.aparece(v > 0)) {
-                TextoConSombra("¡Lucha ganada!", pirata(46), colorSombra = Color.Black, grosor = 2.dp)
-                TextoContorno(
-                    rival?.let { "${it.nombre} besó la lona" } ?: "Le diste una paliza",
-                    arvo(18), ColoresTF.Blanco, Color.Black, 2.dp,
-                )
+internal fun LuchaGanadaPantalla(
+    recompensa: RecompensaNivel,
+    luchador: Luchador,
+    alSonarFanfarria: () -> Unit,
+    alSonarPuno: () -> Unit,
+    alContinuar: () -> Unit,
+) {
+    val haptics = LocalHaptics.current
+    LaunchedEffect(Unit) { alSonarFanfarria() }
+    // capa1, capa2, capa3, título, luchador, puño, resumen, premio1, premio2, frase, botón
+    val v = rememberGuion(listOf(0, 120, 120, 150, 250, 750, 250, 150, 150, 200, 300))
+    LaunchedEffect(v) {
+        when (v) {
+            4 -> haptics.impacto(EstiloImpacto.FUERTE)
+            6 -> {
+                alSonarPuno()
+                haptics.impacto(EstiloImpacto.FUERTE)
             }
-            Box(contentAlignment = Alignment.BottomCenter) {
-                rival?.let {
-                    // Tendido en la lona, a un lado.
-                    ImagenPixel(
-                        AssetsIos.imagen(it.imagen) ?: AssetsIos.imagen(it.nombre) ?: R.drawable.ringo, 110.dp,
-                        Modifier.offset(x = 90.dp, y = (-4).dp).rotate(-90f).alpha(0.85f).pop(v > 1),
-                    )
-                }
-                ImagenPixel(
-                    AssetsIos.imagen(luchador.imagen) ?: AssetsIos.imagen(luchador.nombre) ?: R.drawable.ringo, 190.dp,
-                    Modifier.offset(x = (-30).dp).espiralAlAparecer(v > 2),
-                )
-            }
-            Box(Modifier.pop(v > 3, rebote = 0.7f), contentAlignment = Alignment.Center) {
-                Image(painterResource(R.drawable.recompensa_lista), null, Modifier.matchParentSize().offset(8.dp, 20.dp))
-                Column(Modifier.padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    recompensa.puntosPoder.takeIf { it > 0 }?.let { FilaRecompensa("Puntos de poder:", R.drawable.puntos_poder_icon, "$it") }
-                    recompensa.monedas.takeIf { it > 0 }?.let { FilaRecompensa("Monedas:", R.drawable.moneda_icon, "$it") }
-                    if (recompensa.protectorRacha) FilaRecompensa("Protector de racha:", R.drawable.racha_icon, "1")
-                    if (recompensa.sobres.isNotEmpty()) SobresGanados(recompensa.sobres)
-                }
-            }
-            Spacer(Modifier.weight(1f))
-            BotonL(ColoresTF.Amarillo, "¡A COBRAR!", alTocar = alContinuar, habilitado = v > 4, modifier = Modifier.pop(v > 4).ocultoAlCompartir())
         }
     }
-}
-
-@Composable
-private fun SobresGanados(sobres: List<Rareza>) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        TextoContorno(if (sobres.size == 1) "Sobre:" else "Sobres:", arvo(16), ColoresTF.Blanco, Color.Black, 2.dp)
-        Row(horizontalArrangement = Arrangement.spacedBy((-14).dp)) {
-            sobres.sorted().forEachIndexed { i, r ->
-                Image(
-                    painterResource(AssetsIos.imagen(r.imagenSobre) ?: R.drawable.pack_comun), "Sobre ${r.nombreVisible}",
-                    Modifier.size(44.dp).rotate(if (i % 2 == 0) -8f else 8f),
+    // Ya entró todo: el luchador se queda flotando, festejando.
+    val flote by rememberInfiniteTransition(label = "flote").animateFloat(4f, -6f, infiniteRepeatable(tween(1600), RepeatMode.Reverse), label = "y")
+    Box(Modifier.fillMaxSize()) {
+        FondoTienda(capasVisibles = minOf(v, 3))
+        Column(
+            Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(Modifier.height(50.dp))
+            Spacer(Modifier.weight(1f))
+            Column(
+                Modifier
+                    .rotate(-4f)
+                    .entrada(EntradaLucha.SELLO, v > 3)
+                    .semantics(mergeDescendants = true) { contentDescription = "¡Lucha ganada!" },
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy((-42).dp),
+            ) {
+                TextoTituloLucha("¡Lucha", 64)
+                TextoTituloLucha("GANADA!", 84)
+            }
+            LuchadorConPuno(
+                luchador.imagen,
+                Modifier
+                    .offset(y = (-34).dp)
+                    .graphicsLayer { translationY = (if (v > 10) flote else 4f) * density }
+                    .espiralAlAparecer(v > 4),
+                puno = v > 5,
+            )
+            Column(
+                Modifier.padding(top = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+            ) {
+                EtiquetaIrregular("Resumen", Modifier.entrada(EntradaLucha.APARECE, v > 6))
+                FilaPremiosLucha(Modifier.alpha(if (v > 6) 1f else 0f)) {
+                    if (recompensa.puntosPoder > 0) PremioPuntosPoder(recompensa.puntosPoder, Modifier.entrada(EntradaLucha.POP, v > 7))
+                    if (recompensa.monedas > 0) PremioEnergia(recompensa.monedas, Modifier.entrada(EntradaLucha.POP, v > 8))
+                }
+                Text(
+                    "La mera fruta de la piñata.",
+                    style = TextStyle(fontFamily = Arvo, fontSize = 16.sp), color = ColoresTF.Blanco, textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(horizontal = 24.dp).entrada(EntradaLucha.APARECE, v > 9),
                 )
             }
+            Spacer(Modifier.weight(1f))
+            BotonL(
+                ColoresTF.Verde, "Continuar", alTocar = alContinuar, habilitado = v > 10,
+                modifier = Modifier.padding(bottom = 8.dp).entrada(EntradaLucha.POP, v > 10).ocultoAlCompartir(),
+            )
         }
     }
 }
@@ -335,6 +350,6 @@ private fun PinataPreview() = TiempoFueraTheme { PinataPantalla(listOf(Rareza.CO
 private fun LuchaGanadaPreview() = TiempoFueraTheme {
     LuchaGanadaPantalla(
         RecompensaNivel(puntosPoder = 120, monedas = 50, sobres = listOf(Rareza.RARO, Rareza.EPICO)),
-        DatosPreview.luchadorSeleccionado, DatosPreview.luchadores[3], {}, {},
+        DatosPreview.luchadorSeleccionado, {}, {}, {},
     )
 }

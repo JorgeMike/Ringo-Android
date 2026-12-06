@@ -99,7 +99,7 @@ fun RecompensaFlujo(flujo: FlujoRecompensa, alTerminar: () -> Unit, viewModel: R
                 is PantallaRecompensa.MisionCompletada -> MisionCompletadaPantalla(p.recompensaMision, luchador, viewModel::campana) { estado = estado.continuar() }
                 is PantallaRecompensa.SubidaNivel -> SubidaNivelPantalla(p.resultado, p.luchador, viewModel) { estado = estado.continuar() }
                 is PantallaRecompensa.Pinata -> PinataPantalla(p.rarezas) { estado = estado.continuar() }
-                is PantallaRecompensa.LuchaGanada -> LuchaGanadaPantalla(p.recompensa, p.luchador, p.rival, viewModel::campana) { estado = estado.continuar() }
+                is PantallaRecompensa.LuchaGanada -> LuchaGanadaPantalla(p.recompensa, p.luchador, viewModel::fanfarriaLuchaGanada, viewModel::golpe) { estado = estado.continuar() }
                 null -> Unit
             }
         }

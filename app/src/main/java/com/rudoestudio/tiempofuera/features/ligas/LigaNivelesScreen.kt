@@ -1,5 +1,8 @@
 package com.rudoestudio.tiempofuera.features.ligas
 
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.DialogoPantallaCompleta
+import com.rudoestudio.tiempofuera.domain.luchadores.TipoLuchador
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -134,7 +137,6 @@ fun LigaNivelesScreen(
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refrescarMisiones() }
-    var barrera by remember { mutableStateOf<NivelLiga?>(null) }
 
     Box(Modifier.fillMaxSize().background(estado.paleta.fondoOscuro)) {
         if (estado.cargando) {
@@ -145,29 +147,46 @@ fun LigaNivelesScreen(
                     BotonRegresar(alVolver)
                     TextoContorno(estado.liga?.nombre.orEmpty(), TextStyle(fontFamily = PirataOne, fontSize = 26.sp), ColoresTF.Blanco, Color.Black, 2.dp, Modifier.padding(start = 8.dp), maxLineas = 1)
                 }
-                if (BuildConfig.DEBUG) BarraPruebas(viewModel::sumarExpDePrueba)
+                if (BuildConfig.DEBUG) BarraPruebas(viewModel::sumarExpDePrueba, viewModel::marcarConstanciaDePrueba, viewModel::reiniciarIntentosDePrueba)
                 EncabezadoExp(estado)
-                Camino(estado, Modifier.weight(1f), alCobrar = viewModel::cobrar, alPelear = { barrera = it })
+                Camino(estado, Modifier.weight(1f), alCobrar = viewModel::cobrar, alPelear = viewModel::iniciarPelea)
                 BandejaMisiones(estado.paleta, estado.misiones, estado.disponibleEn, estado.misionEnCurso, alAbrirMision)
             }
         }
     }
 
-    // En iOS: `.fullScreenCover(item: nivelBarreraActivo)` con `MinijuegoBarreraView`.
-    barrera?.let { nivel ->
-        val usuario = estado.luchador
-        val rival = viewModel.rival(nivel)
-        if (usuario != null && rival != null) {
-            MinijuegoBarrera(
-                nivel, usuario, rival,
-                alSonar = viewModel::sonar,
-                alGanar = { viewModel.ganarBarrera(nivel); barrera = null },
-                alPasarConConsuelo = { viewModel.pasarConConsuelo(nivel); barrera = null },
-                alCerrar = { barrera = null },
-            )
+    // En iOS: el cartel `PresentacionPeleaView` y luego `.fullScreenCover(item: nivelBarreraActivo)` con `MinijuegoBarreraView`.
+    // Encima de todo, barras del sistema y pestañas incluidas (en iOS, `fullScreenCover`).
+    estado.pelea?.let { pelea ->
+        DialogoPantallaCompleta(alAtras = viewModel::salirDePelea) {
+        if (pelea.enCartel) {
+            PresentacionPelea(pelea.luchador, pelea.rival, alSonar = viewModel::sonarCartel, alTerminar = viewModel::empezarMinijuego)
+        } else {
+            key(pelea.intento) {
+                MinijuegoBarrera(
+                    pelea.nivel, pelea.luchador, pelea.rival,
+                    tipoRival = pelea.nivel.tipoLuchadorBarrera ?: pelea.rival.tipo,
+                    mostrarInstrucciones = pelea.mostrarInstrucciones,
+                    puedeReintentar = pelea.intentosRestantes > 0,
+                    alSonar = viewModel::sonar,
+                    alNoVolverAMostrar = viewModel::noVolverAMostrarInstrucciones,
+                    alGanar = { viewModel.ganarBarrera(pelea.nivel) },
+                    alReintentar = viewModel::reintentarPelea,
+                    alPasarConConsuelo = { viewModel.pasarConConsuelo(pelea.nivel) },
+                    alSalir = viewModel::salirDePelea,
+                )
+            }
+        }
         }
     }
 
+    AlertaRingo(
+        visible = estado.mensajeSinIntentos != null,
+        titulo = "Sin intentos por hoy",
+        mensaje = recordarUltimo(estado.mensajeSinIntentos).orEmpty(),
+        alCerrar = viewModel::cerrarSinIntentos,
+        acciones = listOf(AccionPopup("ENTENDIDO")),
+    )
     AlertaRingo(
         visible = estado.error != null,
         titulo = "Algo salió mal",
@@ -216,13 +235,18 @@ private fun EncabezadoExp(estado: EstadoLiga) {
     }
 }
 
-/** "+5 exp" y "+200 exp" para probar (solo debug). En iOS: `TestingBarView`. */
+/**
+ * "+5", "+200" de exp, "3 días" de constancia e "Intentos" (los de hoy, de vuelta) para probar
+ * (solo debug). En iOS: `TestingBarView` (sin lo de los intentos).
+ */
 @Composable
-private fun BarraPruebas(alSumar: (Double) -> Unit) {
+private fun BarraPruebas(alSumar: (Double) -> Unit, alConstancia: () -> Unit, alReiniciarIntentos: () -> Unit) {
     Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("🔨 Pruebas", style = ArvoBold.copy(fontSize = 12.sp), color = ColoresTF.Blanco.copy(alpha = 0.7f), modifier = Modifier.weight(1f))
-        OutlinedButton(onClick = { alSumar(5.0) }) { Text("+5 exp", color = ColoresTF.Blanco) }
-        OutlinedButton(onClick = { alSumar(200.0) }) { Text("+200 exp", color = ColoresTF.Blanco) }
+        Text("🔨", style = ArvoBold.copy(fontSize = 12.sp), color = ColoresTF.Blanco.copy(alpha = 0.7f), modifier = Modifier.weight(1f).semantics { contentDescription = "Pruebas" })
+        OutlinedButton(onClick = { alSumar(5.0) }) { Text("+5", color = ColoresTF.Blanco) }
+        OutlinedButton(onClick = { alSumar(200.0) }) { Text("+200", color = ColoresTF.Blanco) }
+        OutlinedButton(onClick = alConstancia) { Text("3 días", color = ColoresTF.Blanco) }
+        OutlinedButton(onClick = alReiniciarIntentos) { Text("Intentos", color = ColoresTF.Blanco) }
     }
 }
 
@@ -478,25 +502,30 @@ private fun CartelTramo(tramo: TramoLiga, rival: String, fondo: Color, superado:
     }
 }
 
-/** Tu luchador contra el de la barrera. En iOS: `PeleaBarreraView`. */
+/** Tu luchador contra el de la barrera, con el ícono de tipo de cada uno. En iOS: `PeleaBarreraView`. */
 @Composable
 private fun PeleaBarrera(luchador: Luchador?, nivel: NivelLiga, bloqueado: Boolean, modifier: Modifier) {
     val rival = nivel.luchadorBarrera
-    Box(modifier.fillMaxWidth().aspectRatio(393f / 144f).alpha(if (bloqueado) 0.55f else 1f), contentAlignment = Alignment.Center) {
+    Box(modifier.fillMaxWidth().aspectRatio(393f / 144f).saturacion(if (bloqueado) 0.1f else 1f), contentAlignment = Alignment.Center) {
         Image(painterResource(R.drawable.fondo_pelea), null, contentScale = ContentScale.FillWidth, modifier = Modifier.fillMaxSize())
         Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            ImagenPixel(imagenDe(luchador), 110.dp, Modifier.offset(y = (-20).dp))
+            // Los íconos van hacia afuera, en espejo, lejos del "VS".
+            Box(Modifier.offset(y = (-20).dp)) {
+                ImagenPixel(imagenDe(luchador), 110.dp)
+                luchador?.let { IconoTipo(it.tipo, Modifier.align(Alignment.BottomStart).offset((-14).dp, 6.dp)) }
+            }
             TextoContorno("VS", TextStyle(fontFamily = PirataOne, fontSize = 64.sp), ColoresTF.Blanco, Color.Black, 4.dp, Modifier.rotate(8f))
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                ImagenPixel(imagenDe(rival), 110.dp, Modifier.offset(y = 20.dp))
-                Text(
-                    (nivel.tipoLuchadorBarrera ?: rival?.tipo)?.clave?.uppercase().orEmpty(),
-                    style = ArvoBold.copy(fontSize = 10.sp), color = ColoresTF.Blanco,
-                    modifier = Modifier.background(ColoresTF.Azul.copy(alpha = 0.9f), CircleShape).padding(horizontal = 9.dp, vertical = 4.dp),
-                )
+            Box(Modifier.offset(y = 20.dp)) {
+                ImagenPixel(imagenDe(rival), 110.dp)
+                (nivel.tipoLuchadorBarrera ?: rival?.tipo)?.let { IconoTipo(it, Modifier.align(Alignment.TopEnd).offset(14.dp, (-6).dp)) }
             }
         }
     }
+}
+
+@Composable
+private fun IconoTipo(tipo: TipoLuchador, modifier: Modifier) {
+    Image(painterResource(tipo.icono), "Tipo ${tipo.clave}", modifier.size(46.dp))
 }
 
 /**

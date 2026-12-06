@@ -1,12 +1,17 @@
 package com.rudoestudio.tiempofuera.features.ligas
 
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -14,14 +19,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,15 +34,22 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.NonSkippableComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -45,15 +57,11 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -61,440 +69,838 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.rudoestudio.tiempofuera.R
 import com.rudoestudio.tiempofuera.core.designsystem.Arvo
-import com.rudoestudio.tiempofuera.core.designsystem.AssetsIos
 import com.rudoestudio.tiempofuera.core.designsystem.ColoresTF
-import com.rudoestudio.tiempofuera.core.designsystem.TiempoFueraTheme
+import com.rudoestudio.tiempofuera.core.designsystem.PirataOne
+import com.rudoestudio.tiempofuera.core.designsystem.color
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.BarraProgresoParalelogramo
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonL
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonRegresar
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonS
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.DiagonalShape
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.FondoTienda
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.IconoBotonS
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.ImagenPixel
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.PanelIrregular
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.ParalelogramoShape
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.TextoConSombra
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.TextoContorno
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.Titulo
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.centrarEn
 import com.rudoestudio.tiempofuera.core.hapticos.LocalHaptics
-import com.rudoestudio.tiempofuera.core.preview.DatosPreview
-import com.rudoestudio.tiempofuera.domain.ligas.MotorMinijuego
-import com.rudoestudio.tiempofuera.domain.ligas.MotorMinijuego.Fase
-import com.rudoestudio.tiempofuera.domain.ligas.MotorMinijuego.ResultadoAtaque
+import com.rudoestudio.tiempofuera.domain.ligas.CombateBarrera
+import com.rudoestudio.tiempofuera.domain.ligas.CombateBarrera.Fase
+import com.rudoestudio.tiempofuera.domain.ligas.CombateBarrera.Impacto
+import com.rudoestudio.tiempofuera.domain.ligas.CombateBarrera.Lado
 import com.rudoestudio.tiempofuera.domain.ligas.NivelLiga
-import com.rudoestudio.tiempofuera.domain.ligas.Punto
 import com.rudoestudio.tiempofuera.domain.luchadores.Luchador
+import com.rudoestudio.tiempofuera.domain.luchadores.TipoLuchador
+import com.rudoestudio.tiempofuera.domain.luchadores.TonoPiel
 import com.rudoestudio.tiempofuera.domain.servicios.HapticService.EstiloImpacto
 import com.rudoestudio.tiempofuera.domain.servicios.HapticService.TipoNotificacion
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.hypot
-import kotlin.math.roundToInt
+import kotlin.math.ceil
+
+/** Los sonidos de la pelea; los toca el `AudioService` del ViewModel. */
+enum class SonidoPelea { CAMPANA, GOLPE, GOLPE_RECIBIDO, COMBO }
 
 private val ArvoBold = TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold)
-private val FondoNoche = Color(0xFF060F1F)
-private val RingArriba = Color(0xFF213D57)
-private val RingAbajo = Color(0xFF091626)
 
-/** Segundos del reloj de cuadros (el mismo para el motor y los toques). */
-private fun ahora(): Double = System.nanoTime() / 1e9
+private fun pirata(tamano: Int) = TextStyle(fontFamily = PirataOne, fontSize = tamano.sp)
 
-private fun imagen(l: Luchador): Int = AssetsIos.imagen(l.imagen) ?: AssetsIos.imagen(l.nombre) ?: R.drawable.ringo
+/** Lo que pasó con un golpe: sale junto al rival (tu golpe) o de tu lado (el suyo). En iOS: `MensajeCombate`. */
+private enum class MensajeCombate(val texto: String, val deTuGolpe: Boolean) {
+    GOLPE("¡Golpe!", true),
+    ROCE("¡Uy, casi!", true),
+    FALLO("¡Fallaste!", true),
+    TE_ROZO("¡Te rozó!", false),
+    ESQUIVADO("¡Esquivado!", false),
+    SIN_AGUANTE("¡Sin aguante!", false),
+}
 
 /**
- * La pelea de la barrera (M9.4): la vida de los dos arriba, el ring y abajo el joystick
- * con "golpear" y "cubrirse". Al ganar, el botón de golpe se vuelve "continuar"; al perder,
- * "reintentar". La lógica vive en [MotorMinijuego]; aquí solo se dibuja cada cuadro. En
- * iOS: `MinijuegoBarreraView`.
+ * Pelea de barrera, "duelo de carril" (M15.7, iOS 1.2): tu luchador abajo y el rival al fondo,
+ * los dos de frente, como los juguetes de boxeadores con palancas. La palanca te mueve de lado
+ * a lado y cada botón lanza un guante recto: solo cuenta el que llega al centro de la cabeza.
+ * Las reglas son de [CombateBarrera]; aquí van el bucle, el dibujo y los efectos. En iOS:
+ * `MinijuegoBarreraView` + `MinijuegoBarreraViewModel`.
+ *
+ * Reintentar lo decide quien la abre (gasta un intento): vuelve a crearla con otra `key`.
  */
 @Composable
 fun MinijuegoBarrera(
     nivel: NivelLiga,
     usuario: Luchador,
     rival: Luchador,
-    alSonar: (MotorMinijuego.Sonido) -> Unit,
+    tipoRival: TipoLuchador,
+    /** Antes de la primera cuenta regresiva, hasta que pidan no volver a verlas. */
+    mostrarInstrucciones: Boolean,
+    puedeReintentar: Boolean,
+    alSonar: (SonidoPelea) -> Unit,
+    alNoVolverAMostrar: () -> Unit,
     alGanar: () -> Unit,
-    /** Perder no bloquea: la constancia ya abrió la barrera y se pasa con medio premio (iOS 1.2). */
+    alReintentar: () -> Unit,
+    /** Perder no bloquea: la constancia ya abrió la barrera y se pasa con medio premio. */
     alPasarConConsuelo: () -> Unit,
-    alCerrar: () -> Unit,
+    alSalir: () -> Unit,
 ) {
-    val motor = remember(nivel.id) { MotorMinijuego(nivel, usuario, rival, ahora()) }
-    // Cambia en cada cuadro: leerlo vuelve a dibujar todo con lo nuevo del motor. Los hijos
-    // que leen el motor son @NonSkippableComposable porque el motor no es estado de Compose.
+    val combate = remember { CombateBarrera(CombateBarrera.Configuracion.para(nivel, usuario, tipoRival)) }
+    val desventaja = tipoRival == TipoLuchador.VERSATIL || usuario.tipo.estaEnDesventaja(tipoRival)
+    // Cambia en cada cuadro: leerlo vuelve a dibujar con lo nuevo del combate, que no es estado de Compose.
     var cuadro by remember { mutableLongStateOf(0L) }
-    fun sonar() = motor.tomarSonidos().forEach(alSonar)
-    LaunchedEffect(motor) {
-        while (true) {
-            cuadro = withFrameNanos { it }
-            motor.actualizar(ahora())
-            sonar()
+    var instrucciones by remember { mutableStateOf(mostrarInstrucciones) }
+    var burla by remember { mutableStateOf(BurlasPelea.random()) }
+
+    // Efectos de cada golpe.
+    val haptics = LocalHaptics.current
+    val alcance = rememberCoroutineScope()
+    var rivalHerido by remember { mutableStateOf(false) }
+    var jugadorHerido by remember { mutableStateOf(false) }
+    var heridas by remember { mutableIntStateOf(0) }
+    val rivalSacudida = remember { Animatable(0f) }
+    val pantallaSacudida = remember { Animatable(0f) }
+    var mensajeRival by remember { mutableStateOf<Pair<MensajeCombate, Int>?>(null) }
+    var mensajeJugador by remember { mutableStateOf<Pair<MensajeCombate, Int>?>(null) }
+    var mensajes by remember { mutableIntStateOf(0) }
+
+    fun mostrar(tipo: MensajeCombate) {
+        val nuevo = tipo to ++mensajes
+        if (tipo.deTuGolpe) mensajeRival = nuevo else mensajeJugador = nuevo
+        alcance.launch {
+            delay(650)
+            if (mensajeRival == nuevo) mensajeRival = null
+            if (mensajeJugador == nuevo) mensajeJugador = null
         }
     }
-    val haptics = LocalHaptics.current
-    LaunchedEffect(motor.golpes) { if (motor.golpes > 0) haptics.notificacion(TipoNotificacion.EXITO) }
-    LaunchedEffect(motor.contadorImpactoRecibido) { if (motor.contadorImpactoRecibido > 0) haptics.notificacion(TipoNotificacion.ERROR) }
-    LaunchedEffect(motor.contadorAnimacionGolpe) { if (motor.contadorAnimacionGolpe > 0) haptics.impacto(EstiloImpacto.FUERTE) }
-    BackHandler(onBack = alCerrar)
 
-    if (cuadro < 0) return
+    /** Un golpe nuevo reinicia los 0.6 s en lugar de cortarlos. */
+    fun herir(rival: Boolean) {
+        val esta = ++heridas
+        if (rival) rivalHerido = true else jugadorHerido = true
+        alcance.launch {
+            delay(600)
+            if (heridas != esta) return@launch
+            rivalHerido = false
+            jugadorHerido = false
+        }
+    }
+
+    fun sacudir(animable: Animatable<Float, *>, pasos: List<Float>) = alcance.launch {
+        pasos.forEach { animable.animateTo(it, tween(50, easing = LinearEasing)) }
+    }
+
+    LaunchedEffect(instrucciones) {
+        if (instrucciones || combate.terminado) return@LaunchedEffect
+        // El reloj arranca aquí y no al abrir: las instrucciones pueden retrasar el inicio.
+        alSonar(SonidoPelea.CAMPANA)
+        val inicio = withFrameNanos { it }
+        while (!combate.terminado) {
+            withFrameNanos { ahora ->
+                val fase = combate.fase
+                val ronda = combate.ronda
+                val lanzados = combate.golpesLanzados
+                val sinAguante = combate.golpesSinAguante
+                val propios = combate.impactosJugador
+                val ajenos = combate.impactosRival
+                val ganados = combate.rondasJugador
+                combate.avanzar((ahora - inicio) / 1e9)
+                cuadro = ahora
+
+                if (combate.golpesLanzados > lanzados) haptics.impacto(EstiloImpacto.LIGERO)
+                if (combate.golpesSinAguante > sinAguante) mostrar(MensajeCombate.SIN_AGUANTE)
+                if (combate.impactosJugador > propios) {
+                    when (combate.ultimoImpactoJugador) {
+                        Impacto.ACIERTO -> {
+                            sacudir(rivalSacudida, listOf(8f, 0f, 8f, 0f))
+                            herir(rival = true)
+                            mostrar(MensajeCombate.GOLPE)
+                        }
+                        Impacto.ROCE -> {
+                            sacudir(rivalSacudida, listOf(8f, 0f, 8f, 0f))
+                            mostrar(MensajeCombate.ROCE)
+                        }
+                        Impacto.FALLO -> mostrar(MensajeCombate.FALLO)
+                    }
+                    if (combate.ultimoImpactoJugador != Impacto.FALLO && combate.fase != Fase.VICTORIA) alSonar(SonidoPelea.GOLPE)
+                }
+                if (combate.impactosRival > ajenos) {
+                    haptics.impacto(EstiloImpacto.FUERTE)
+                    when (combate.ultimoImpactoRival) {
+                        Impacto.ACIERTO -> {
+                            herir(rival = false)
+                            sacudir(pantallaSacudida, listOf(-8f, 0f, -8f, 0f))
+                        }
+                        Impacto.ROCE -> mostrar(MensajeCombate.TE_ROZO)
+                        Impacto.FALLO -> mostrar(MensajeCombate.ESQUIVADO)
+                    }
+                    if (combate.ultimoImpactoRival != Impacto.FALLO) alSonar(SonidoPelea.GOLPE_RECIBIDO)
+                }
+                if (combate.rondasJugador > ganados) haptics.notificacion(TipoNotificacion.EXITO)
+                if (combate.fase == Fase.VICTORIA && fase != Fase.VICTORIA) alSonar(SonidoPelea.COMBO) // ¡cabeza fuera!
+                if (combate.ronda > ronda) {
+                    alSonar(SonidoPelea.CAMPANA)
+                    burla = BurlasPelea.filter { it != burla }.random()
+                }
+            }
+        }
+    }
+
+    if (cuadro < 0) return // lee el cuadro: todo lo de abajo se vuelve a dibujar en cada uno
     Box(
         Modifier
             .fillMaxSize()
-            .background(FondoNoche)
+            // Que los toques no pasen a la liga de abajo.
             .clickable(remember { MutableInteractionSource() }, indication = null) {},
     ) {
-        FondoPelea()
-        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 12.dp)) {
-            val joystick = (maxHeight * 0.23f).coerceIn(104.dp, 142.dp)
-            val ring = minOf(maxWidth, maxHeight - joystick - 170.dp).coerceIn(150.dp, 560.dp)
-            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    BotonCerrarPelea(alCerrar)
-                    Vidas(motor, Modifier.padding(start = 10.dp).weight(1f))
+        FondoTienda()
+        Column(
+            Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .padding(horizontal = 16.dp)
+                .padding(top = 8.dp, bottom = 12.dp)
+                .graphicsLayer { translationX = pantallaSacudida.value * density },
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(verticalAlignment = Alignment.Top) {
+                BotonRegresar(alSalir, Modifier.semantics { contentDescription = "Salir de la pelea" })
+                Box(Modifier.weight(1f))
+                MarcadorRound(combate.ronda, combate.config.roundsParaGanar * 2 - 1)
+            }
+            Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = 44.dp), contentAlignment = Alignment.Center) {
+                Box(Modifier.widthIn(max = 340.dp).aspectRatio(PROPORCION_RING)) {
+                    Arena(
+                        combate, cuadro, usuario, rival,
+                        rivalHerido = rivalHerido, jugadorHerido = jugadorHerido, rivalSacudida = rivalSacudida.value,
+                        mensajeRival = mensajeRival, mensajeJugador = mensajeJugador,
+                    )
+                    // Las barras van montadas sobre el ring: la del rival en las cuerdas, la tuya sobre el borde de la lona.
+                    BarraVidaLuchador(
+                        rival, vida(combate.rondasJugador, combate.config.roundsParaGanar), esRival = true,
+                        Modifier.align(Alignment.TopEnd).offset(y = 6.dp).semantics(mergeDescendants = true) {
+                            contentDescription = "${rival.nombre}: ganó ${combate.rondasRival} de ${combate.config.roundsParaGanar} rounds"
+                        },
+                    )
+                    Column(
+                        Modifier.align(Alignment.BottomStart).offset(y = 44.dp).semantics(mergeDescendants = true) {
+                            contentDescription = "Tú: ganaste ${combate.rondasJugador} de ${combate.config.roundsParaGanar} rounds. " +
+                                "Aguante: ${(combate.aguante / CombateBarrera.AGUANTE_MAXIMO * 100).toInt()} por ciento"
+                        },
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        BarraVidaLuchador(usuario, vida(combate.rondasRival, combate.config.roundsParaGanar), esRival = false)
+                        // El aguante limita golpear sin parar: va fino, bajo tu vida.
+                        BarraProgresoParalelogramo(
+                            (combate.aguante / CombateBarrera.AGUANTE_MAXIMO).toFloat(), ColoresTF.Amarillo,
+                            Modifier.padding(start = 66.dp).size(150.dp, 7.dp),
+                        )
+                    }
                 }
-                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { Ring(motor, ring) }
-                // En iOS: el "Pasar con medio premio" de `LuchaPerdidaView`.
-                if (motor.fase == Fase.DERROTA) {
-                    Text(
-                        "Pasar con medio premio",
-                        style = TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold, fontSize = 15.sp, textDecoration = TextDecoration.Underline),
-                        color = ColoresTF.Blanco,
-                        modifier = Modifier
-                            .defaultMinSize(minHeight = 44.dp)
-                            .clickable(role = Role.Button, onClick = alPasarConConsuelo)
-                            .wrapContentHeight(),
+            }
+            Controles(usuario, habilitados = combate.fase == Fase.PELEA, alMover = combate::mover, alGolpear = combate::golpear)
+            Crossfade(burla, label = "burla") {
+                Text(
+                    it, style = ArvoBold.copy(fontSize = 15.sp), color = ColoresTF.Blanco, textAlign = TextAlign.Center, maxLines = 2,
+                    modifier = Modifier.fillMaxWidth().semantics { contentDescription = "${rival.nombre} dice: $it" },
+                )
+            }
+        }
+
+        // Con las instrucciones abiertas la pelea aún no empieza: nada de cuenta detrás.
+        if (combate.fase == Fase.CUENTA_REGRESIVA && !instrucciones) {
+            val restante = combate.config.cuentaRegresiva - combate.t
+            CuentaRegresiva(if (restante > 0.4) ceil(restante - 0.4).toInt() else 0, combate.config.roundsParaGanar, desventaja)
+        }
+        AnimatedVisibility(
+            combate.fase == Fase.ENTRE_ROUNDS,
+            Modifier.align(Alignment.Center),
+            enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut(),
+        ) {
+            AnuncioRound(combate.ganoUltimoRound == true, combate.ronda + 1)
+        }
+        when (combate.fase) {
+            Fase.VICTORIA -> Victoria(alGanar)
+            Fase.DERROTA -> LuchaPerdida(
+                usuario.imagen, burla, puedeReintentar,
+                alPasar = alPasarConConsuelo, alReintentar = alReintentar, alSalir = alSalir,
+                alSonarKo = { alSonar(SonidoPelea.GOLPE_RECIBIDO) },
+            )
+            else -> Unit
+        }
+        if (instrucciones) {
+            Instrucciones(
+                usuario, rival, combate.config.roundsParaGanar,
+                alContinuar = { noVolver ->
+                    if (noVolver) alNoVolverAMostrar()
+                    instrucciones = false
+                },
+            )
+        }
+    }
+}
+
+/** Ancho entre alto del arte del ring (329 × 394). */
+private const val PROPORCION_RING = 329f / 394f
+
+/** Cada round que pierdes te quita un pedazo de vida; al perder los necesarios, llega a cero. */
+private fun vida(roundsPerdidos: Int, roundsParaGanar: Int) = (1 - roundsPerdidos.toDouble() / roundsParaGanar).coerceAtLeast(0.0)
+
+/** "ROUND 2" con los rounds posibles abajo. */
+@Composable
+private fun MarcadorRound(ronda: Int, roundsMaximos: Int) {
+    Column(
+        Modifier.rotate(-3f).semantics(mergeDescendants = true) { contentDescription = "Round $ronda" },
+        horizontalAlignment = Alignment.End,
+    ) {
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextoConSombra("ROUND", pirata(34), colorSombra = ColoresTF.AzulNoche, desplazamientoSombra = DpOffset(3.dp, 4.dp), grosor = 2.dp, modifier = Modifier.padding(bottom = 8.dp))
+            TextoConSombra("$ronda", pirata(64), colorSombra = ColoresTF.AzulNoche, desplazamientoSombra = DpOffset(3.dp, 4.dp), grosor = 2.5.dp)
+        }
+        Row(Modifier.offset(y = (-8).dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            repeat(roundsMaximos) { i ->
+                Box(Modifier.size(24.dp, 9.dp).background(if (i < ronda) ColoresTF.AzulNoche else ColoresTF.Blanco.copy(alpha = 0.3f), ParalelogramoShape(5.dp)))
+            }
+        }
+    }
+}
+
+/**
+ * El ring con los dos luchadores de frente, sus guantes y por dónde pasaría cada guante tuyo
+ * (amarilla la que va al centro de su cabeza).
+ */
+@Composable
+private fun Arena(
+    combate: CombateBarrera,
+    @Suppress("UNUSED_PARAMETER") cuadro: Long,
+    usuario: Luchador,
+    rival: Luchador,
+    rivalHerido: Boolean,
+    jugadorHerido: Boolean,
+    rivalSacudida: Float,
+    mensajeRival: Pair<MensajeCombate, Int>?,
+    mensajeJugador: Pair<MensajeCombate, Int>?,
+) {
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .semantics { contentDescription = descripcionArena(combate) },
+    ) {
+        val w = maxWidth
+        val h = maxHeight
+        val tamanoRival = minOf(w * 0.34f, h * 0.32f) * 1.15f
+        // Escala mundo → pantalla: el radio de la cabeza en el mundo mide lo que mide en el sprite.
+        val escala = tamanoRival * 0.35f / CombateBarrera.RADIO_CABEZA.toFloat()
+        val yRival = h * 0.33f
+        val yJugador = h * 0.79f
+        // Tus golpes salen de tu barbilla.
+        val yGuantesJugador = yJugador + tamanoRival * 1.15f * 0.4f
+        fun enX(x: Double): Dp = w / 2 + escala * x.toFloat()
+        val tonoRival = TonoPiel.para(rival.nombre)
+        val tonoUsuario = TonoPiel.para(usuario.nombre)
+        val cabezaFuera by animateFloatAsState(if (combate.fase == Fase.VICTORIA) 1f else 0f, tween(900), label = "cabezaFuera")
+        val caida by animateDpAsState(if (combate.fase == Fase.DERROTA) h * 0.35f else 0.dp, tween(600), label = "caida")
+
+        Image(painterResource(R.drawable.cuadrilatero), null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
+        Image(
+            painterResource(R.drawable.logo_ring), null, contentScale = ContentScale.FillBounds,
+            modifier = Modifier.size(w * 151f / 329f, h * 190f / 394f).centrarEn(w * 176.5f / 329f, h * 218f / 394f).alpha(0.1f),
+        )
+
+        // Guías: por dónde pasaría cada guante tuyo ahora mismo.
+        if (combate.fase == Fase.PELEA) {
+            val densidad = LocalDensity.current
+            Canvas(Modifier.fillMaxSize()) {
+                Lado.entries.forEach { lado ->
+                    val x = with(densidad) { enX(combate.xJugador + lado.signo * CombateBarrera.HOMBRO).toPx() }
+                    val color = when (combate.impactoPrevisto(lado)) {
+                        Impacto.ACIERTO -> ColoresTF.Amarillo
+                        Impacto.ROCE -> Color.White.copy(alpha = 0.55f)
+                        Impacto.FALLO -> Color.White.copy(alpha = 0.18f)
+                    }
+                    drawLine(
+                        color, Offset(x, yGuantesJugador.toPx()), Offset(x, yRival.toPx()),
+                        strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round,
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 10.dp.toPx())),
                     )
                 }
-                Controles(
-                    motor, joystick,
-                    alGolpear = {
-                        when (motor.fase) {
-                            Fase.VICTORIA -> alGanar()
-                            Fase.DERROTA -> motor.reiniciar(ahora())
-                            else -> motor.atacar(ahora())
-                        }
-                        sonar()
-                    },
-                )
             }
         }
-    }
-}
 
-/** El fondo de ligas casi invisible y dos manchas de color. */
-@Composable
-private fun FondoPelea() {
-    Box(Modifier.fillMaxSize()) {
-        Image(
-            painterResource(R.drawable.fondo_ligas), null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize().alpha(0.045f),
-        )
-        Canvas(Modifier.fillMaxSize()) {
-            fun mancha(color: Color, x: Float, y: Float, radio: Float) =
-                drawCircle(Brush.radialGradient(listOf(color, Color.Transparent), Offset(x, y), radio), radio, Offset(x, y))
-            mancha(ColoresTF.Rojo.copy(alpha = 0.16f), size.width * 0.9f, size.height * 0.25f, 200.dp.toPx())
-            mancha(ColoresTF.Celeste.copy(alpha = 0.2f), size.width * 0.08f, size.height * 0.78f, 190.dp.toPx())
-        }
-    }
-}
-
-@Composable
-private fun BotonCerrarPelea(alCerrar: () -> Unit) {
-    Box(
-        Modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .background(ColoresTF.Azul.copy(alpha = 0.82f))
-            .border(1.5.dp, Color.White.copy(alpha = 0.3f), CircleShape)
-            .clickable(role = Role.Button, onClickLabel = "Salir de la pelea", onClick = alCerrar),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text("✕", style = ArvoBold.copy(fontSize = 18.sp), color = Color.White)
-    }
-}
-
-@Composable
-@NonSkippableComposable
-private fun Vidas(motor: MotorMinijuego, modifier: Modifier) {
-    val forma = RoundedCornerShape(16.dp)
-    Column(
-        modifier
-            .background(ColoresTF.Azul.copy(alpha = 0.82f), forma)
-            .border(1.5.dp, Color.White.copy(alpha = 0.2f), forma)
-            .padding(10.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        BarraVida(motor.rival, motor.vidaRival, motor.vidaMaximaRival, motor.progresoVidaRival, ColoresTF.Rojo, invertir = false)
-        BarraVida(motor.usuario, motor.vidasJugador, motor.vidasMaximasJugador, motor.progresoVidaJugador, ColoresTF.Celeste, invertir = true)
-    }
-}
-
-@Composable
-private fun BarraVida(luchador: Luchador, vida: Int, maxima: Int, progreso: Float, color: Color, invertir: Boolean) {
-    Row(
-        Modifier.semantics(mergeDescendants = true) { contentDescription = "${luchador.nombre}: vida $vida de $maxima" },
-        horizontalArrangement = Arrangement.spacedBy(9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (!invertir) ImagenPixel(imagen(luchador), 30.dp)
-        Box(
+        // Rival de frente.
+        SpriteLuchador(
+            rival.imagen, tamanoRival,
             Modifier
-                .weight(1f)
-                .height(12.dp)
-                .clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.32f)),
-            contentAlignment = if (invertir) Alignment.CenterEnd else Alignment.CenterStart,
-        ) {
-            Box(
-                Modifier
-                    .fillMaxHeight()
-                    .fillMaxWidth(progreso)
-                    .clip(CircleShape)
-                    .background(Brush.horizontalGradient(if (invertir) listOf(color, color.copy(alpha = 0.78f)) else listOf(color.copy(alpha = 0.78f), color))),
+                .centrarEn(enX(combate.xRival) + rivalSacudida.dp, yRival)
+                .graphicsLayer {
+                    translationY = -h.toPx() * cabezaFuera
+                    rotationZ = 540f * cabezaFuera
+                },
+            herido = rivalHerido,
+        )
+        // Su guante viaja hacia ti y crece: esa es tu ventana para esquivar.
+        combate.golpeRival?.takeIf { cabezaFuera == 0f }?.let { golpe ->
+            val p = golpe.progreso(combate.t).toFloat()
+            val y0 = yRival + tamanoRival * 0.4f
+            val y = y0 + (h * 0.73f - y0) * p
+            val escalaGuante = 1 + 0.6f * p // ya sale del tamaño de su cara: crecer más taparía la pantalla
+            // Te mira de frente: su puño derecho queda a tu izquierda.
+            PunoLuchador(
+                tonoRival, esDerecho = golpe.lado == Lado.IZQUIERDO, tamano = tamanoRival,
+                modifier = Modifier.centrarEn(enX(golpe.x), y).graphicsLayer { scaleX = escalaGuante; scaleY = escalaGuante },
             )
         }
-        Text("$vida/$maxima", style = ArvoBold.copy(fontSize = 11.sp), color = Color.White, modifier = Modifier.widthIn(min = 32.dp))
-        if (invertir) ImagenPixel(imagen(luchador), 30.dp)
-    }
-}
 
-/** El cuadrilátero visto desde arriba, con los dos luchadores y los efectos de cada golpe. */
-@Composable
-@NonSkippableComposable
-private fun Ring(motor: MotorMinijuego, lado: Dp) {
-    val forma = RoundedCornerShape(22.dp)
-    val densidad = LocalDensity.current
-    val ladoPx = with(densidad) { lado.toPx() }
-    val t = ahora()
-    val reciente = t - motor.momentoResultado < 0.45
-    fun Modifier.en(p: Punto, ancho: Dp) = offset {
-        val medio = ancho.toPx() / 2
-        IntOffset((p.x * ladoPx - medio).roundToInt(), (p.y * ladoPx - medio).roundToInt())
-    }
-
-    Box(
-        Modifier
-            .size(lado)
-            .clip(forma)
-            .background(Brush.verticalGradient(listOf(RingArriba, RingAbajo)))
-            .border(2.dp, Color.White.copy(alpha = 0.35f), forma)
-            .drawBehind {
-                drawOval(
-                    Brush.radialGradient(listOf(ColoresTF.Celeste.copy(alpha = 0.18f), Color.Transparent)),
-                    Offset(size.width * 0.14f, size.height * 0.555f), Size(size.width * 0.72f, size.height * 0.25f),
-                )
-                // Las cuerdas: la de afuera fuerte y tres por dentro más tenues.
-                val margen = 12.dp.toPx() + size.minDimension * 0.075f
-                fun cuerda(extra: Float, ancho: Float, alpha: Float, radio: Float) = drawRoundRect(
-                    Color.White.copy(alpha = alpha), Offset(margen + extra, margen + extra),
-                    Size(size.width - 2 * (margen + extra), size.height - 2 * (margen + extra)),
-                    CornerRadius(radio), style = Stroke(ancho),
-                )
-                cuerda(0f, 4.dp.toPx(), 0.84f, 8.dp.toPx())
-                for (i in 1..3) cuerda(i * 7.dp.toPx(), 2.dp.toPx(), 0.26f, 6.dp.toPx())
-            },
-    ) {
-        if (motor.fase == Fase.ADVERTENCIA) {
-            val zona = lado * 0.43f
-            Box(Modifier.en(motor.posicionRival, zona).size(zona).background(ColoresTF.Rojo.copy(alpha = 0.14f), RoundedCornerShape(80.dp)))
-        }
-        val aturdido = motor.fase == Fase.RIVAL_ATURDIDO
-        LuchadorEnRing(motor.rival, Modifier.en(motor.posicionRival, 58.dp), aturdido = aturdido, golpeado = reciente && motor.resultadoAtaque.esGolpe)
-        Box(Modifier.en(motor.posicionJugador, 58.dp), contentAlignment = Alignment.Center) {
-            LuchadorEnRing(motor.usuario, Modifier, aturdido = false, golpeado = reciente && motor.resultadoAtaque == ResultadoAtaque.RECIBIDO)
-            if (motor.guardiaActiva) {
-                Box(Modifier.size(lado * 0.17f).border(3.dp, ColoresTF.Celeste.copy(alpha = 0.95f), CircleShape))
-            }
-        }
-        if (reciente) {
-            val (emoji, donde, tamano) = when (motor.resultadoAtaque) {
-                ResultadoAtaque.GOLPE -> Triple("💥", motor.posicionRival, 30.sp)
-                ResultadoAtaque.GOLPE_POTENTE -> Triple("💥", motor.posicionRival, 42.sp)
-                ResultadoAtaque.BLOQUEADO -> Triple("🛡️", motor.posicionRival, 30.sp)
-                ResultadoAtaque.FALLO -> Triple("💨", motor.posicionJugador, 26.sp)
-                ResultadoAtaque.ESQUIVADO -> Triple("💨", motor.posicionRival, 26.sp)
-                else -> Triple(null, motor.posicionRival, 0.sp)
-            }
-            emoji?.let { Text(it, fontSize = tamano, modifier = Modifier.en(donde, 48.dp).size(48.dp).padding(top = 4.dp), color = Color.White) }
-        }
-        if (motor.terminado) {
-            Text(
-                if (motor.fase == Fase.VICTORIA) "🏆" else "💔",
-                fontSize = 52.sp,
-                modifier = Modifier.align(Alignment.Center).aparecer(),
+        // Tu luchador, de cara a ti.
+        SpriteLuchador(
+            usuario.imagen, tamanoRival * 1.15f,
+            Modifier.centrarEn(enX(combate.xJugador), yJugador + caida),
+            herido = jugadorHerido,
+        )
+        combate.golpeJugador?.let { golpe ->
+            val p = golpe.progreso(combate.t).toFloat()
+            val y = yGuantesJugador + (yRival - yGuantesJugador) * p
+            val escalaGuante = 1 - 0.55f * p // se aleja hacia el rival
+            // Lo ves de espaldas: su puño derecho queda a tu derecha.
+            PunoLuchador(
+                tonoUsuario, esDerecho = golpe.lado == Lado.DERECHO, tamano = tamanoRival * 1.15f,
+                modifier = Modifier.centrarEn(enX(golpe.x), y).graphicsLayer { scaleX = escalaGuante; scaleY = escalaGuante },
             )
         }
+
+        MensajeFlotante(mensajeRival, Modifier.centrarEn(w * 0.7f, h * 0.2f))
+        MensajeFlotante(mensajeJugador, Modifier.centrarEn(w * 0.26f, h * 0.52f))
     }
 }
 
-private val ResultadoAtaque.esGolpe get() = this == ResultadoAtaque.GOLPE || this == ResultadoAtaque.GOLPE_POTENTE
+private fun descripcionArena(combate: CombateBarrera): String = when {
+    combate.golpeRival != null -> "¡El rival lanzó un golpe! Muévete para esquivarlo"
+    combate.impactoPrevisto(Lado.IZQUIERDO) == Impacto.ACIERTO -> "Tu izquierda apunta al centro de su cabeza"
+    combate.impactoPrevisto(Lado.DERECHO) == Impacto.ACIERTO -> "Tu derecha apunta al centro de su cabeza"
+    combate.xRival < combate.xJugador -> "El rival está a tu izquierda"
+    else -> "El rival está a tu derecha"
+}
 
 @Composable
-private fun LuchadorEnRing(luchador: Luchador, modifier: Modifier, aturdido: Boolean, golpeado: Boolean) {
-    Box(
-        modifier
-            .size(58.dp)
-            .graphicsLayer {
-                rotationZ = if (aturdido) 14f else 0f
-                val e = if (aturdido) 0.87f else 1f
-                scaleX = e
-                scaleY = e
-                alpha = if (golpeado) 0.65f else 1f
-            }
-            .drawBehind {
-                // Sombra en el piso; amarilla si está aturdido.
-                drawOval(
-                    if (aturdido) ColoresTF.Amarillo.copy(alpha = 0.6f) else Color.Black.copy(alpha = 0.45f),
-                    Offset(size.width * 0.15f, size.height * 0.82f), Size(size.width * 0.7f, size.height * 0.18f),
+private fun MensajeFlotante(mensaje: Pair<MensajeCombate, Int>?, modifier: Modifier) {
+    val ultimo = remember { mutableStateOf(mensaje) }
+    if (mensaje != null) ultimo.value = mensaje
+    AnimatedVisibility(mensaje != null, modifier, enter = scaleIn(spring(0.55f), initialScale = 0.4f) + fadeIn(), exit = fadeOut(tween(200))) {
+        val m = ultimo.value?.first ?: return@AnimatedVisibility
+        TextoConSombra(
+            m.texto, pirata(40), Modifier.rotate(if (m.deTuGolpe) -8f else -6f),
+            colorSombra = ColoresTF.AzulNoche, desplazamientoSombra = DpOffset(3.dp, 4.dp), grosor = 2.5.dp,
+        )
+    }
+}
+
+/**
+ * Avatar, nombre con contorno del color de su rareza y la barra de vida, que se vacía desde la
+ * punta lejana al avatar, como en los juegos de pelea. En iOS: `BarraVidaLuchador`.
+ */
+@Composable
+private fun BarraVidaLuchador(luchador: Luchador, vida: Double, esRival: Boolean, modifier: Modifier = Modifier) {
+    val relleno by animateFloatAsState(vida.toFloat(), spring(0.7f), label = "vida")
+    val avatar = @Composable { ImagenPixel(spriteDe(luchador.imagen), 64.dp) }
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((-12).dp)) {
+        if (!esRival) avatar()
+        Column(horizontalAlignment = if (esRival) Alignment.End else Alignment.Start, verticalArrangement = Arrangement.spacedBy((-4).dp)) {
+            TextoContorno(
+                luchador.nombre, ArvoBold.copy(fontSize = 16.sp), ColoresTF.Blanco, luchador.rareza.color, 2.dp,
+                Modifier.padding(horizontal = 24.dp).rotate(-2f), maxLineas = 1,
+            )
+            val forma = ParalelogramoShape(12.dp)
+            Box(Modifier.size(230.dp, 16.dp)) {
+                Box(Modifier.matchParentSize().offset(4.dp, 4.dp).background(ColoresTF.AzulNoche, forma))
+                Box(Modifier.matchParentSize().background(ColoresTF.Blanco, forma))
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .graphicsLayer {
+                            scaleX = relleno
+                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(if (esRival) 1f else 0f, 0.5f)
+                        }
+                        .background(colorVida(vida), forma),
                 )
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        ImagenPixel(imagen(luchador), 52.dp)
-    }
-}
-
-@Composable
-private fun Modifier.aparecer(): Modifier {
-    val escala = remember { Animatable(0.3f) }
-    LaunchedEffect(Unit) { escala.animateTo(1f, spring(dampingRatio = 0.5f)) }
-    return graphicsLayer {
-        scaleX = escala.value
-        scaleY = escala.value
-    }
-}
-
-@Composable
-@NonSkippableComposable
-private fun Controles(motor: MotorMinijuego, joystick: Dp, alGolpear: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Joystick(joystick, alMover = { motor.moverJoystick(it, ahora()) })
-        Spacer(Modifier.weight(1f))
-        val alto = minOf(62.dp, joystick * 0.44f)
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            BotonGolpe(motor, alto, alGolpear)
-            BotonGuardia(motor, alto)
+            }
         }
+        if (esRival) avatar()
     }
 }
 
-/** Arrastra la bolita; al soltarla regresa al centro. En iOS: `JoystickControl`. */
+/** La palanca y los dos botones de golpe. */
 @Composable
-private fun Joystick(tamano: Dp, alMover: (Punto) -> Unit) {
-    val desplazamiento = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
+private fun Controles(usuario: Luchador, habilitados: Boolean, alMover: (Double) -> Unit, alGolpear: (Lado) -> Unit) {
+    val tono = TonoPiel.para(usuario.nombre)
+    Row(Modifier.fillMaxWidth().height(96.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        PalancaHorizontal(habilitados, alMover, Modifier.weight(1f))
+        BotonGolpe(Lado.IZQUIERDO, tono, habilitados, { alGolpear(Lado.IZQUIERDO) }, Modifier.width(84.dp))
+        BotonGolpe(Lado.DERECHO, tono, habilitados, { alGolpear(Lado.DERECHO) }, Modifier.width(84.dp))
+    }
+}
+
+/** Palanca de lado a lado: arrastra la perilla y tu luchador se mueve; al soltar vuelve al centro. En iOS: `PalancaHorizontal`. */
+@Composable
+private fun PalancaHorizontal(habilitada: Boolean, alMover: (Double) -> Unit, modifier: Modifier = Modifier) {
+    val desplazamiento = remember { Animatable(0f) }
     val alcance = rememberCoroutineScope()
-    val radio = 42.dp
-    Box(
-        Modifier
-            .size(tamano)
-            .semantics { contentDescription = "Joystick para moverte dentro del cuadrilátero" }
-            .pointerInput(Unit) {
-                val radioPx = radio.toPx()
-                val centro = Offset(size.width / 2f, size.height / 2f)
-                fun mover(posicion: Offset) {
-                    var v = posicion - centro
-                    val d = hypot(v.x, v.y)
-                    if (d > radioPx) v *= radioPx / d
-                    alcance.launch { desplazamiento.snapTo(v) }
-                    alMover(Punto(v.x / radioPx.toDouble(), v.y / radioPx.toDouble()))
+    val forma = DiagonalShape(12.dp)
+    BoxWithConstraints(
+        modifier
+            .fillMaxSize()
+            .semantics {
+                contentDescription = "Palanca para moverte"
+                role = Role.Button
+            }
+            .pointerInput(habilitada) {
+                if (!habilitada) return@pointerInput
+                val recorrido = (size.width / 2f - 36.dp.toPx()).coerceAtLeast(1f)
+                fun ir(x: Float) {
+                    val d = (x - size.width / 2f).coerceIn(-recorrido, recorrido)
+                    alcance.launch { desplazamiento.snapTo(d) }
+                    alMover((d / recorrido).toDouble())
                 }
                 awaitEachGesture {
-                    val abajo = awaitFirstDown()
-                    mover(abajo.position)
+                    val dedo = awaitFirstDown()
+                    ir(dedo.position.x)
                     while (true) {
                         val evento = awaitPointerEvent()
-                        val dedo = evento.changes.firstOrNull { it.id == abajo.id } ?: break
-                        if (!dedo.pressed) break
-                        dedo.consume()
-                        mover(dedo.position)
+                        val cambio = evento.changes.firstOrNull { it.id == dedo.id } ?: break
+                        if (!cambio.pressed) break
+                        ir(cambio.position.x)
+                        cambio.consume()
                     }
-                    alMover(Punto.CERO)
-                    alcance.launch { desplazamiento.animateTo(Offset.Zero, spring(dampingRatio = 0.62f, stiffness = 500f)) }
+                    alMover(0.0)
+                    alcance.launch { desplazamiento.animateTo(0f, spring(0.6f)) }
                 }
             },
         contentAlignment = Alignment.Center,
     ) {
-        Canvas(Modifier.fillMaxSize()) {
-            drawCircle(Color.Black.copy(alpha = 0.36f))
-            drawCircle(Color.White.copy(alpha = 0.32f), style = Stroke(2.dp.toPx()))
-            drawCircle(
-                Color.White.copy(alpha = 0.18f), radio.toPx(),
-                style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 5.dp.toPx()))),
-            )
-        }
+        Box(Modifier.matchParentSize().offset(4.dp, 6.dp).background(ColoresTF.AzulNoche, forma))
         Box(
             Modifier
-                .offset { IntOffset(desplazamiento.value.x.roundToInt(), desplazamiento.value.y.roundToInt()) }
-                .size(56.dp)
-                .background(Brush.linearGradient(listOf(ColoresTF.Celeste, ColoresTF.Azul)), CircleShape)
-                .border(2.dp, Color.White.copy(alpha = 0.7f), CircleShape),
+                .matchParentSize()
+                .background(if (habilitada) ColoresTF.AzulTienda else ColoresTF.GrisInactivo, forma)
+                .border(3.dp, ColoresTF.AzulNoche, forma),
+        )
+        Box(Modifier.fillMaxWidth().padding(horizontal = 28.dp).height(10.dp).background(ColoresTF.AzulNoche.copy(alpha = 0.6f), RoundedCornerShape(5.dp)))
+        Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, null, tint = ColoresTF.Blanco.copy(alpha = 0.8f))
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = ColoresTF.Blanco.copy(alpha = 0.8f))
+        }
+        Image(
+            painterResource(R.drawable.palanca), null,
+            Modifier.size(58.dp).graphicsLayer { translationX = desplazamiento.value },
         )
     }
 }
 
+/** Botón de golpe: pega en cuanto lo tocas, sin esperar a soltar. En iOS: `BotonGolpe`. */
 @Composable
-@NonSkippableComposable
-private fun BotonGolpe(motor: MotorMinijuego, alto: Dp, alTocar: () -> Unit) {
-    val (icono, etiqueta) = when (motor.fase) {
-        Fase.VICTORIA -> "✔" to "Continuar"
-        Fase.DERROTA -> "↻" to "Reintentar"
-        else -> "👊" to "Golpear"
-    }
-    val activo = motor.terminado || motor.puedeAtacar(ahora())
-    val forma = RoundedCornerShape(19.dp)
+private fun BotonGolpe(lado: Lado, tono: TonoPiel, habilitado: Boolean, accion: () -> Unit, modifier: Modifier = Modifier) {
+    var presionado by remember { mutableStateOf(false) }
+    val bajada by animateDpAsState(if (presionado) 5.dp else 0.dp, tween(60), label = "golpe")
+    val forma = DiagonalShape(10.dp)
+    val nombre = if (lado == Lado.IZQUIERDO) "Golpe izquierdo" else "Golpe derecho"
     Box(
-        Modifier
-            .size(82.dp, alto)
-            .alpha(if (activo) 1f else 0.55f)
-            .clip(forma)
-            .background(Brush.linearGradient(listOf(ColoresTF.Rojo, ColoresTF.Naranja)))
-            .drawBehind {
-                // El enfriamiento se llena de abajo hacia arriba.
-                if (!motor.terminado && motor.progresoEnfriamiento < 1) {
-                    drawRect(Color.Black.copy(alpha = 0.25f), size = Size(size.width, size.height * (1 - motor.progresoEnfriamiento.toFloat())))
-                }
+        modifier
+            .fillMaxSize()
+            .semantics {
+                contentDescription = nombre
+                role = Role.Button
+                onClick { accion(); true }
             }
-            .border(1.5.dp, Color.White.copy(alpha = 0.48f), forma)
-            .clickable(enabled = activo, role = Role.Button, onClickLabel = etiqueta, onClick = alTocar)
-            .semantics { contentDescription = etiqueta },
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(icono, fontSize = 26.sp, color = Color.White, style = ArvoBold)
-    }
-}
-
-/** Se cubre mientras lo mantienes presionado. */
-@Composable
-@NonSkippableComposable
-private fun BotonGuardia(motor: MotorMinijuego, alto: Dp) {
-    val activa = motor.guardiaActiva
-    val forma = RoundedCornerShape(19.dp)
-    val haptics = LocalHaptics.current
-    Box(
-        Modifier
-            .size(82.dp, alto)
-            .background(if (activa) ColoresTF.Celeste.copy(alpha = 0.88f) else ColoresTF.Azul.copy(alpha = 0.94f), forma)
-            .border(1.5.dp, if (activa) ColoresTF.Amarillo else Color.White.copy(alpha = 0.34f), forma)
-            .semantics { contentDescription = "Cubrirse y parar el golpe (mantén presionado)" }
-            .pointerInput(Unit) {
+            .pointerInput(habilitado) {
+                if (!habilitado) return@pointerInput
                 awaitEachGesture {
                     awaitFirstDown()
-                    motor.cambiarGuardia(true, ahora())
-                    haptics.seleccion()
-                    do {
-                        val evento = awaitPointerEvent()
-                    } while (evento.changes.any { it.pressed })
-                    motor.cambiarGuardia(false, ahora())
+                    presionado = true
+                    accion()
+                    waitForUpOrCancellation()
+                    presionado = false
                 }
             },
-        contentAlignment = Alignment.Center,
     ) {
-        Text("🛡️", fontSize = 26.sp, color = if (activa) ColoresTF.Amarillo else Color.White)
+        Box(Modifier.matchParentSize().offset(4.dp, 6.dp).background(ColoresTF.AzulNoche, forma))
+        Column(
+            Modifier
+                .matchParentSize()
+                .offset(y = bajada)
+                .background(if (habilitado) ColoresTF.AzulTienda else ColoresTF.GrisInactivo, forma)
+                .border(3.dp, ColoresTF.AzulNoche, forma),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            // El dibujo deja margen transparente en su cuadro.
+            PunoLuchador(tono, esDerecho = lado == Lado.DERECHO, tamano = 60.dp, modifier = Modifier.offset(y = 6.dp))
+            TextoContorno(if (lado == Lado.IZQUIERDO) "IZQ." else "DER.", ArvoBold.copy(fontSize = 16.sp), ColoresTF.Blanco, ColoresTF.AzulNoche, 1.5.dp)
+        }
     }
 }
 
-@Preview(heightDp = 800)
+/** Fondo oscurecido y todo al centro: la ventaja o desventaja de tipo debe leerse antes de pelear. */
 @Composable
-private fun MinijuegoPreview() = TiempoFueraTheme {
-    val nivel = DatosPreview.ligas.first().niveles().first { it.id == 50 }
-    MinijuegoBarrera(nivel, DatosPreview.luchadorSeleccionado, DatosPreview.luchadores[2], {}, {}, {}, {})
+private fun CuentaRegresiva(cuenta: Int, roundsParaGanar: Int, desventaja: Boolean) {
+    Box(Modifier.fillMaxSize().background(ColoresTF.AzulNoche.copy(alpha = 0.75f)), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Crossfade(cuenta, label = "cuenta") { c ->
+                TextoContorno(
+                    if (c > 0) "$c" else "¡PELEA!", pirata(if (c > 0) 120 else 84),
+                    ColoresTF.Amarillo, ColoresTF.AzulNoche, 3.5.dp,
+                )
+            }
+            val forma = DiagonalShape(16.dp)
+            Box(Modifier.padding(horizontal = 24.dp).rotate(-1f)) {
+                Box(Modifier.matchParentSize().offset(0.dp, 8.dp).background(Color.Black, forma))
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .offset(x = (-8).dp)
+                        .background(ColoresTF.AzulTienda, forma)
+                        .border(4.dp, Color.Black, forma)
+                        .padding(horizontal = 28.dp, vertical = 22.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text("¡¡Instrucciones!!", style = ArvoBold.copy(fontSize = 20.sp), color = ColoresTF.Blanco)
+                    Text(
+                        "Muévete con la palanca y pega al centro de la cabeza.",
+                        style = TextStyle(fontFamily = Arvo, fontSize = 16.sp), color = ColoresTF.Blanco, textAlign = TextAlign.Center,
+                    )
+                    TextoContorno("Gana $roundsParaGanar rounds", pirata(36), ColoresTF.Blanco, ColoresTF.AzulNoche, 2.5.dp, Modifier.padding(top = 4.dp))
+                    if (desventaja) {
+                        Text("¡Cuidado! Su tipo te gana: es más rápido.", style = ArvoBold.copy(fontSize = 14.sp), color = ColoresTF.Amarillo, textAlign = TextAlign.Center)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AnuncioRound(ganado: Boolean, siguiente: Int) {
+    Column(Modifier.rotate(-4f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        TextoContorno(if (ganado) "¡EN LA CABEZA!" else "¡TE DIERON!", pirata(56), if (ganado) ColoresTF.Amarillo else ColoresTF.Rojo, ColoresTF.AzulNoche, 3.dp)
+        TextoContorno("ROUND $siguiente", pirata(40), ColoresTF.Blanco, ColoresTF.AzulNoche, 2.5.dp)
+    }
+}
+
+@Composable
+private fun Victoria(alReclamar: () -> Unit) {
+    Box(Modifier.fillMaxSize().background(ColoresTF.AzulNoche.copy(alpha = 0.55f)), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            TextoContorno("¡CABEZA FUERA!", pirata(56), ColoresTF.Amarillo, ColoresTF.AzulNoche, 3.dp, alineacion = TextAlign.Center)
+            BotonL(ColoresTF.Amarillo, "¡RECLAMAR PREMIO!", alTocar = alReclamar)
+        }
+    }
+}
+
+/** Sale antes de la primera cuenta regresiva hasta que el usuario pida no volver a verlo. */
+@Composable
+private fun Instrucciones(usuario: Luchador, rival: Luchador, roundsParaGanar: Int, alContinuar: (noVolverAMostrar: Boolean) -> Unit) {
+    var noVolver by remember { mutableStateOf(false) }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(ColoresTF.AzulNoche.copy(alpha = 0.7f))
+            .clickable(remember { MutableInteractionSource() }, indication = null) {}
+            .safeDrawingPadding(),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(Modifier.padding(top = 30.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Box(Modifier.padding(horizontal = 24.dp)) {
+                PanelIrregular(Modifier.fillMaxWidth()) {
+                    DemoPeleaVista(usuario.imagen, rival.imagen, Modifier.align(Alignment.Center).padding(top = 52.dp, bottom = 24.dp))
+                }
+                Titulo("¿CÓMO", "se pelea?", Modifier.align(Alignment.TopCenter).offset(y = (-40).dp).graphicsLayer { scaleX = 0.7f; scaleY = 0.7f })
+            }
+            Column(Modifier.padding(horizontal = 32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                TextoContorno(
+                    "Muévete con la palanca, pega al centro de su cabeza y esquiva sus golpes.",
+                    ArvoBold.copy(fontSize = 15.sp), ColoresTF.Blanco, ColoresTF.AzulNoche, 1.25.dp, alineacion = TextAlign.Center,
+                )
+                TextoContorno(
+                    "¡Gana $roundsParaGanar de ${roundsParaGanar * 2 - 1} rounds!", pirata(32),
+                    ColoresTF.Amarillo, ColoresTF.AzulNoche, 2.dp, Modifier.rotate(-3f),
+                )
+            }
+            Row(
+                Modifier
+                    .clickable(role = Role.Checkbox) { noVolver = !noVolver }
+                    .semantics(mergeDescendants = true) { selected = noVolver }
+                    .padding(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                BotonS(ColoresTF.Amarillo, if (noVolver) IconoBotonS.CHECK else IconoBotonS.VACIO, alTocar = { noVolver = !noVolver }, escala = 0.8f)
+                TextoContorno("No volver a mostrar", ArvoBold.copy(fontSize = 16.sp), ColoresTF.Blanco, ColoresTF.AzulNoche, 1.25.dp)
+            }
+            BotonL(ColoresTF.Amarillo, "CONTINUAR", alTocar = { alContinuar(noVolver) })
+        }
+    }
+}
+
+/**
+ * La pelea en chiquito y en bucle: alinear, pegar y esquivar, con una mano que enseña qué tocar.
+ * Se dibuja a 300 × 400 y se encoge al 72 %. En iOS: `DemoPeleaView`.
+ */
+@Composable
+internal fun DemoPeleaVista(usuario: String, rival: String, modifier: Modifier = Modifier) {
+    var t by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(Unit) {
+        val inicio = withFrameNanos { it }
+        while (true) withFrameNanos { t = ((it - inicio) / 1e9).toFloat() }
+    }
+    val f = DemoPelea.fotograma(t.toDouble())
+    val escala = 0.72f
+    Box(modifier.size(300.dp * escala, 400.dp * escala).clearAndSetSemantics {}) {
+        Box(
+            Modifier
+                // Se dibuja completa a 300 × 400 y luego se encoge: con `size` el padre la aplastaba.
+                .requiredSize(300.dp, 400.dp)
+                .graphicsLayer {
+                    scaleX = escala
+                    scaleY = escala
+                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin.Center
+                },
+        ) {
+            DemoRing(f, usuario, rival, Modifier.align(Alignment.TopCenter))
+            DemoControles(f, usuario, Modifier.align(Alignment.TopStart).offset(y = DEMO_RING_ALTO + 10.dp))
+            // El puño va a la perilla (siguiéndola) o al botón DER.
+            val yControles = DEMO_RING_ALTO + 10.dp + DEMO_ALTO_CONTROLES / 2
+            val xPerilla = DEMO_ANCHO_PALANCA / 2 + DEMO_RECORRIDO * f.palanca.toFloat()
+            val anchoBoton = (300.dp - DEMO_ANCHO_PALANCA - 20.dp) / 2
+            val xDerecho = DEMO_ANCHO_PALANCA + 20.dp + anchoBoton * 1.5f
+            PunoDemo(
+                f.acercamientoPuno, f.presionando,
+                Modifier.centrarEn((if (f.objetivoPuno == DemoPelea.ObjetivoPuno.PALANCA) xPerilla else xDerecho) + 18.dp, yControles - 2.dp),
+            )
+        }
+    }
+}
+
+private val DEMO_RING_ANCHO = 250.dp
+private val DEMO_RING_ALTO = 250.dp * 394f / 329f
+private val DEMO_Y_RIVAL = 98.dp
+private val DEMO_Y_JUGADOR = 238.dp
+private val DEMO_TAMANO_LUCHADOR = 80.dp
+private val DEMO_Y_GUANTES = DEMO_Y_JUGADOR + DEMO_TAMANO_LUCHADOR * 1.1f * 0.4f
+private val DEMO_ALTO_CONTROLES = 70.dp
+private val DEMO_ANCHO_PALANCA = 150.dp
+private val DEMO_RECORRIDO = 46.dp
+
+@Composable
+private fun DemoRing(f: DemoPelea.Fotograma, usuario: String, rival: String, modifier: Modifier) {
+    val centro = DEMO_RING_ANCHO / 2
+    val xJugador = centro + f.xJugador.toFloat().dp
+    Box(modifier.requiredSize(DEMO_RING_ANCHO, DEMO_RING_ALTO)) {
+        Image(painterResource(R.drawable.cuadrilatero), null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
+        // Guías de tus dos guantes: amarilla la que va al centro de su cabeza.
+        Canvas(Modifier.fillMaxSize()) {
+            listOf(-1f, 1f).forEach { signo ->
+                val x = xJugador + (signo * DemoPelea.HOMBRO).toFloat().dp
+                val acierto = kotlin.math.abs((x - centro).value) < 6
+                drawLine(
+                    if (acierto) ColoresTF.Amarillo else Color.White.copy(alpha = 0.25f),
+                    Offset(x.toPx(), DEMO_Y_GUANTES.toPx()), Offset(x.toPx(), DEMO_Y_RIVAL.toPx()),
+                    strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round,
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 8.dp.toPx())),
+                )
+            }
+        }
+        SpriteLuchador(rival, DEMO_TAMANO_LUCHADOR, Modifier.centrarEn(centro + if (f.rivalGolpeado) 5.dp else 0.dp, DEMO_Y_RIVAL), herido = f.rivalGolpeado)
+        // Su puño izquierdo (te mira de frente: a tu derecha); solo se ve mientras lo lanza.
+        f.golpeRival?.let { p ->
+            val salidaX = centro + (DemoPelea.HOMBRO * 0.7).toFloat().dp
+            val salidaY = DEMO_Y_RIVAL + DEMO_TAMANO_LUCHADOR * 0.4f
+            val destinoX = centro + DemoPelea.X_ALINEADO.toFloat().dp
+            val k = p.toFloat()
+            PunoLuchador(
+                TonoPiel.para(rival), esDerecho = false, tamano = DEMO_TAMANO_LUCHADOR,
+                modifier = Modifier
+                    .centrarEn(salidaX + (destinoX - salidaX) * k, salidaY + (DEMO_Y_JUGADOR - salidaY) * k)
+                    .graphicsLayer { scaleX = 1 + 0.6f * k; scaleY = 1 + 0.6f * k },
+            )
+        }
+        ImagenPixel(spriteDe(usuario), DEMO_TAMANO_LUCHADOR * 1.1f, Modifier.centrarEn(xJugador, DEMO_Y_JUGADOR))
+        f.golpeJugador?.let { p ->
+            val k = p.toFloat()
+            PunoLuchador(
+                TonoPiel.para(usuario), esDerecho = true, tamano = DEMO_TAMANO_LUCHADOR * 1.1f,
+                modifier = Modifier
+                    .centrarEn(xJugador + DemoPelea.HOMBRO.toFloat().dp, DEMO_Y_GUANTES + (DEMO_Y_RIVAL - DEMO_Y_GUANTES) * k)
+                    .graphicsLayer { scaleX = 1 - 0.5f * k; scaleY = 1 - 0.5f * k },
+            )
+        }
+        f.mensaje?.let { m ->
+            val golpe = m == DemoPelea.Mensaje.GOLPE
+            TextoConSombra(
+                if (golpe) "¡Golpe!" else "¡Esquivado!", pirata(34),
+                Modifier.centrarEn(DEMO_RING_ANCHO * if (golpe) 0.7f else 0.3f, if (golpe) 70.dp else 180.dp).rotate(-8f),
+                colorSombra = ColoresTF.AzulNoche, desplazamientoSombra = DpOffset(3.dp, 3.dp), grosor = 2.dp,
+            )
+        }
+        // La vida del rival, arriba a la derecha.
+        val forma = ParalelogramoShape(8.dp)
+        Box(Modifier.align(Alignment.TopEnd).offset(6.dp, 20.dp).size(150.dp, 12.dp)) {
+            Box(Modifier.matchParentSize().offset(3.dp, 3.dp).background(ColoresTF.AzulNoche, forma))
+            Box(Modifier.matchParentSize().background(ColoresTF.Blanco, forma))
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .graphicsLayer {
+                        scaleX = f.vidaRival.toFloat()
+                        transformOrigin = androidx.compose.ui.graphics.TransformOrigin(1f, 0.5f)
+                    }
+                    .background(colorVida(f.vidaRival), forma),
+            )
+        }
+    }
+}
+
+@Composable
+private fun DemoControles(f: DemoPelea.Fotograma, usuario: String, modifier: Modifier) {
+    val tono = TonoPiel.para(usuario)
+    Row(modifier.requiredSize(300.dp, DEMO_ALTO_CONTROLES), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        val forma = DiagonalShape(10.dp)
+        Box(Modifier.size(DEMO_ANCHO_PALANCA, DEMO_ALTO_CONTROLES), contentAlignment = Alignment.Center) {
+            Box(Modifier.matchParentSize().offset(3.dp, 5.dp).background(ColoresTF.AzulNoche, forma))
+            Box(Modifier.matchParentSize().background(ColoresTF.AzulTienda, forma).border(3.dp, ColoresTF.AzulNoche, forma))
+            Box(Modifier.size(DEMO_ANCHO_PALANCA - 40.dp, 8.dp).background(ColoresTF.AzulNoche.copy(alpha = 0.6f), RoundedCornerShape(4.dp)))
+            val perilla by animateDpAsState(DEMO_RECORRIDO * f.palanca.toFloat(), spring(0.6f), label = "perilla")
+            Image(painterResource(R.drawable.palanca), null, Modifier.size(44.dp).offset(x = perilla))
+        }
+        listOf(false to "IZQ.", true to "DER.").forEach { (derecho, titulo) ->
+            val hundido = derecho && f.presionando && f.objetivoPuno == DemoPelea.ObjetivoPuno.BOTON_DERECHO
+            val botonForma = DiagonalShape(8.dp)
+            Box(Modifier.weight(1f).height(DEMO_ALTO_CONTROLES)) {
+                Box(Modifier.matchParentSize().offset(3.dp, 5.dp).background(ColoresTF.AzulNoche, botonForma))
+                Column(
+                    Modifier
+                        .matchParentSize()
+                        .offset(y = if (hundido) 4.dp else 0.dp)
+                        .background(ColoresTF.AzulTienda, botonForma)
+                        .border(3.dp, ColoresTF.AzulNoche, botonForma),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    PunoLuchador(tono, esDerecho = derecho, tamano = 46.dp, modifier = Modifier.offset(y = 4.dp))
+                    TextoContorno(titulo, ArvoBold.copy(fontSize = 13.sp), ColoresTF.Blanco, ColoresTF.AzulNoche, 1.dp)
+                }
+            }
+        }
+    }
 }

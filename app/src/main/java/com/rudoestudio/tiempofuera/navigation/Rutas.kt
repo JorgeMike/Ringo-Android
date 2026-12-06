@@ -57,6 +57,10 @@ data class SelectorApps(val grupo: String)
 @Serializable
 data class MisionFlujo(val misionId: Int)
 
+/** Tipos de luchador (M15.7), con el tipo de tu luchador por su clave. En iOS: `TiposLuchadorView`, desde Inicio. */
+@Serializable
+data class TiposLuchador(val tipo: String)
+
 /** Días invicto: calendario y récords (M5.2). En iOS: `RachaStatsView`, desde Inicio. */
 @Serializable
 data object RachaStats

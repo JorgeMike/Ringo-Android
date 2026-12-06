@@ -9,6 +9,10 @@ import com.rudoestudio.tiempofuera.data.privacidad.ConsentimientosDataStore
 import com.rudoestudio.tiempofuera.domain.ligas.ExpDiariaLigaRepository
 import com.rudoestudio.tiempofuera.data.ligas.ExpDiariaLigaDataStore
 import com.rudoestudio.tiempofuera.data.ligas.LigasDesbloqueadasDataStore
+import com.rudoestudio.tiempofuera.data.ligas.IntentosBarreraDataStore
+import com.rudoestudio.tiempofuera.data.ligas.PreferenciasPeleaDataStore
+import com.rudoestudio.tiempofuera.domain.ligas.IntentosBarreraRepository
+import com.rudoestudio.tiempofuera.domain.ligas.PreferenciasPeleaRepository
 import com.rudoestudio.tiempofuera.domain.ligas.LigasDesbloqueadasRepository
 import com.rudoestudio.tiempofuera.domain.misiones.EsperaMisionesRepository
 import com.rudoestudio.tiempofuera.data.misiones.EsperaMisionesDataStore
@@ -113,6 +117,12 @@ abstract class RepositoriosModule {
 
     @Binds
     abstract fun ligasDesbloqueadas(impl: LigasDesbloqueadasDataStore): LigasDesbloqueadasRepository
+
+    @Binds
+    abstract fun intentosBarrera(impl: IntentosBarreraDataStore): IntentosBarreraRepository
+
+    @Binds
+    abstract fun preferenciasPelea(impl: PreferenciasPeleaDataStore): PreferenciasPeleaRepository
 
     @Binds
     abstract fun progresoMisionLiga(impl: ProgresoMisionLigaDataStore): ProgresoMisionLigaRepository

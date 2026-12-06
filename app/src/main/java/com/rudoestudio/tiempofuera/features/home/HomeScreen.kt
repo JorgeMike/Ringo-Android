@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.home
 
+import com.rudoestudio.tiempofuera.features.ligas.icono
+import com.rudoestudio.tiempofuera.domain.luchadores.TipoLuchador
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.IconoRacha
 import com.rudoestudio.tiempofuera.domain.perfil.EstadoRacha
 import androidx.compose.animation.AnimatedContent
@@ -98,6 +100,7 @@ private enum class SeccionInicio(val titulo: String) { METAS("Metas"), LIGAS("Li
 fun HomeScreen(
     alAbrirEstadisticas: () -> Unit,
     alAbrirRacha: () -> Unit,
+    alAbrirTipos: (TipoLuchador) -> Unit,
     alAbrirMision: (Mision) -> Unit,
     alAbrirLiga: (ligaId: Int) -> Unit,
     alAbrirTiendaMonedas: () -> Unit,
@@ -117,6 +120,7 @@ fun HomeScreen(
         estadoRacha = rachaUi.estado,
         alAbrirEstadisticas = alAbrirEstadisticas,
         alAbrirRacha = alAbrirRacha,
+        alAbrirTipos = alAbrirTipos,
         metas = { MisionesLista(alAbrirMision) },
         ligas = { LigasLista({ alAbrirLiga(it.id) }) },
         herramientas = if (BuildConfig.DEBUG) {
@@ -135,6 +139,7 @@ private fun ContenidoInicio(
     estadoRacha: EstadoRacha,
     alAbrirEstadisticas: () -> Unit,
     alAbrirRacha: () -> Unit,
+    alAbrirTipos: (TipoLuchador) -> Unit,
     metas: @Composable () -> Unit,
     ligas: @Composable () -> Unit,
     herramientas: (@Composable () -> Unit)?,
@@ -158,10 +163,17 @@ private fun ContenidoInicio(
                         IndicadorNivelLuchador(l.nivel, estado.progresoNivel, l.rareza.color, l.rareza.colorObscuro, nombre = l.nombre)
                     }
                     InsigniaRacha(estado.diasInvicto, estadoRacha, alAbrirRacha)
-                    // En iOS el tipo todavía es fijo (TipoRocaIcon), sin acción.
-                    Box(contentAlignment = Alignment.Center) {
+                    // El tipo de tu luchador; abre la guía de tipos (iOS 1.2).
+                    val tipo = estado.luchador?.tipo ?: TipoLuchador.PIEDRA
+                    Box(
+                        Modifier
+                            .clickable(onClickLabel = "Ver los tipos de luchador") { alAbrirTipos(tipo) }
+                            .semantics(mergeDescendants = true) { contentDescription = "Tipo ${tipo.clave}" },
+                        contentAlignment = Alignment.Center,
+                    ) {
                         Image(painterResource(R.drawable.placeholder_tipo), null)
-                        Image(painterResource(R.drawable.tipo_roca_icon), null, Modifier.offset(y = (-10).dp))
+                        // Caja fija: cada ícono de tipo trae un tamaño distinto.
+                        Image(painterResource(tipo.icono), null, Modifier.offset(y = (-10).dp).size(58.dp))
                     }
                 }
             }
@@ -298,6 +310,6 @@ private fun HerramientasDesarrollo(
 private fun InicioPreview() = TiempoFueraTheme {
     ContenidoInicio(
         EstadoInicio(DatosPreview.luchadorSeleccionado, 0.4f, 12, TiempoPantallaInicio.Uso(Duration.ofMinutes(95))),
-        EstadoRacha.EN_PELIGRO, {}, {}, metas = {}, ligas = {}, herramientas = null,
+        EstadoRacha.EN_PELIGRO, {}, {}, {}, metas = {}, ligas = {}, herramientas = null,
     )
 }

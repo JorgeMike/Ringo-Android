@@ -1,5 +1,8 @@
 package com.rudoestudio.tiempofuera.navigation
 
+import androidx.navigation.toRoute
+import com.rudoestudio.tiempofuera.domain.luchadores.TipoLuchador
+import com.rudoestudio.tiempofuera.features.luchadores.TiposLuchadorScreen
 import androidx.annotation.DrawableRes
 import com.rudoestudio.tiempofuera.R
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.BarraNavegacionRingo
@@ -129,6 +132,7 @@ fun MainScaffold(
                         alAbrirLaboratorio = { navController.navigate(LaboratorioApi) },
                         alAbrirEstadisticas = { navController.navigate(EstadisticasUso) },
                         alAbrirRacha = { navController.navigate(RachaStats) },
+                        alAbrirTipos = { navController.navigate(TiposLuchador(it.clave)) },
                         alAbrirMision = { navController.navigate(MisionFlujo(it.id)) },
                     )
                 }
@@ -179,6 +183,10 @@ fun MainScaffold(
                     alCerrar = { navController.popBackStack() },
                     alElegirApps = { grupo -> navController.navigate(SelectorApps(grupo.clave)) },
                 )
+            }
+            composable<TiposLuchador> { entrada ->
+                val tipo = TipoLuchador.desdeClave(entrada.toRoute<TiposLuchador>().tipo) ?: TipoLuchador.PIEDRA
+                TiposLuchadorScreen(tipo, alVolver = { navController.popBackStack() })
             }
             composable<RachaStats> {
                 RachaStatsScreen(alVolver = { navController.popBackStack() })

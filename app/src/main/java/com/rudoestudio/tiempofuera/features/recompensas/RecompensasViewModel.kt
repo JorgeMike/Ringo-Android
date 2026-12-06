@@ -80,5 +80,9 @@ class RecompensasViewModel @Inject constructor(
 
     fun campana() = audio.reproducirCampanaRingo()
 
+    fun fanfarriaLuchaGanada() = audio.reproducirLuchaGanada()
+
+    fun golpe() = audio.reproducirGolpe()
+
     fun cerrar() = presentador.cerrar()
 }

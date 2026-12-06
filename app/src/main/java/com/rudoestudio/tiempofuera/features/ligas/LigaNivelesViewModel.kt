@@ -17,7 +17,8 @@ import androidx.navigation.toRoute
 import com.rudoestudio.tiempofuera.core.logging.AppLogger
 import com.rudoestudio.tiempofuera.domain.ligas.EvaluadorProgresoLiga
 import com.rudoestudio.tiempofuera.domain.ligas.GuardarProgresoLigaUseCase
-import com.rudoestudio.tiempofuera.domain.ligas.MotorMinijuego
+import com.rudoestudio.tiempofuera.domain.ligas.IntentosBarreraUseCase
+import com.rudoestudio.tiempofuera.domain.ligas.PreferenciasPeleaRepository
 import com.rudoestudio.tiempofuera.domain.ligas.Liga
 import com.rudoestudio.tiempofuera.domain.ligas.NivelLiga
 import com.rudoestudio.tiempofuera.domain.ligas.ObtenerLigasUseCase
@@ -46,6 +47,20 @@ import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
 
+/** Una pelea de barrera abierta. En iOS: `nivelPresentacionPelea` + `nivelBarreraActivo`. */
+data class PeleaEnCurso(
+    val nivel: NivelLiga,
+    /** Tu luchador al entrar: si cambia a medio camino, la pelea sigue con el mismo. */
+    val luchador: Luchador,
+    val rival: Luchador,
+    /** Primero el cartel "VS"; al terminar, el minijuego. */
+    val enCartel: Boolean = true,
+    /** Cada reintento vuelve a crear el minijuego desde cero. */
+    val intento: Int = 0,
+    val intentosRestantes: Int,
+    val mostrarInstrucciones: Boolean,
+)
+
 data class EstadoLiga(
     val cargando: Boolean = true,
     val liga: Liga? = null,
@@ -66,6 +81,10 @@ data class EstadoLiga(
     val error: String? = null,
     /** Misión con reloj en curso: las demás de la bandeja se apagan. */
     val misionEnCurso: Int? = null,
+    /** La pelea de barrera abierta: primero el cartel "VS" y luego el minijuego (M15.7). */
+    val pelea: PeleaEnCurso? = null,
+    /** "Ya usaste tus 3 intentos de hoy en esta barrera…" */
+    val mensajeSinIntentos: String? = null,
 ) {
     val paleta: PaletaLiga get() = PaletaLiga.para(liga?.id ?: 1)
 
@@ -127,6 +146,8 @@ class LigaNivelesViewModel @Inject constructor(
     private val esperas: EsperaMisionesRepository,
     private val expDiaria: ExpDiariaLigaRepository,
     sesiones: SesionesMision,
+    private val intentos: IntentosBarreraUseCase,
+    private val preferenciasPelea: PreferenciasPeleaRepository,
     private val reloj: Clock,
 ) : ViewModel() {
     /** El festejo de cobrar la barrera con consuelo espera a que se cierre el aviso del pase. */
@@ -209,8 +230,69 @@ class LigaNivelesViewModel @Inject constructor(
         }
     }
 
+    /**
+     * "A PELEAR": entrar gasta un intento (salir a medias no lo devuelve) y abre el cartel "VS".
+     * En iOS: `iniciarMinijuego(para:)`.
+     */
+    fun iniciarPelea(nivel: NivelLiga) {
+        val e = _estado.value
+        if (nivel.tipo != TipoNivel.BARRERA || !e.puedePelear || e.pelea != null) return
+        val luchador = e.luchador ?: return
+        val rival = rival(nivel) ?: return
+        viewModelScope.launch {
+            try {
+                if (!intentos.consumir(ligaId, nivel.id)) {
+                    _estado.update { it.copy(mensajeSinIntentos = IntentosBarreraUseCase.MENSAJE_SIN_INTENTOS) }
+                    return@launch
+                }
+                val pelea = PeleaEnCurso(
+                    nivel, luchador, rival,
+                    intentosRestantes = intentos.restantes(ligaId, nivel.id),
+                    mostrarInstrucciones = !preferenciasPelea.ocultarInstrucciones(),
+                )
+                _estado.update { it.copy(pelea = pelea) }
+            } catch (ex: Exception) {
+                AppLogger.error(ex, "LigaNivelesViewModel")
+                _estado.update { it.copy(error = "No se pudo empezar la pelea. Intenta de nuevo.") }
+            }
+        }
+    }
+
+    /** Termina el cartel "VS" y abre el minijuego. En iOS: `empezarPelea`. */
+    fun empezarMinijuego() = _estado.update { it.copy(pelea = it.pelea?.copy(enCartel = false)) }
+
+    /** "Volver a intentar" tras perder: gasta otro intento. En iOS: `MinijuegoBarreraViewModel.reiniciar`. */
+    fun reintentarPelea() {
+        val pelea = _estado.value.pelea ?: return
+        viewModelScope.launch {
+            try {
+                val pudo = intentos.consumir(ligaId, pelea.nivel.id)
+                val restantes = intentos.restantes(ligaId, pelea.nivel.id)
+                _estado.update {
+                    it.copy(
+                        pelea = it.pelea?.let { p ->
+                            if (pudo) p.copy(intento = p.intento + 1, intentosRestantes = restantes, mostrarInstrucciones = false)
+                            else p.copy(intentosRestantes = restantes)
+                        },
+                    )
+                }
+            } catch (ex: Exception) {
+                AppLogger.error(ex, "LigaNivelesViewModel")
+            }
+        }
+    }
+
+    fun salirDePelea() = _estado.update { it.copy(pelea = null) }
+
+    fun noVolverAMostrarInstrucciones() {
+        viewModelScope.launch { runCatching { preferenciasPelea.guardarOcultarInstrucciones(true) } }
+    }
+
+    fun cerrarSinIntentos() = _estado.update { it.copy(mensajeSinIntentos = null) }
+
     /** Ganó la pelea de la barrera: se cobra y festeja con "¡Lucha ganada!". En iOS: `completarBarrera`. */
     fun ganarBarrera(nivel: NivelLiga) {
+        _estado.update { it.copy(pelea = null) }
         if (nivel.tipo != TipoNivel.BARRERA || !_estado.value.puedePelear) return
         cobrar(nivel, ganoLucha = true)
     }
@@ -220,6 +302,7 @@ class LigaNivelesViewModel @Inject constructor(
      * monedas, sin sobres ni protector). En iOS: `pasarBarreraConConsuelo`.
      */
     fun pasarConConsuelo(nivel: NivelLiga) {
+        _estado.update { it.copy(pelea = null) }
         if (nivel.tipo != TipoNivel.BARRERA || !_estado.value.puedePelear) return
         val consuelo = nivel.recompensa.consuelo
         cobrar(nivel.copy(recompensa = consuelo), ganoLucha = false) { flujo ->
@@ -243,9 +326,33 @@ class LigaNivelesViewModel @Inject constructor(
         flujoPendiente = null
     }
 
-    fun sonar(sonido: MotorMinijuego.Sonido) = when (sonido) {
-        MotorMinijuego.Sonido.GOLPE -> audio.reproducirGolpeBarrera()
-        MotorMinijuego.Sonido.FALLO -> audio.reproducirFalloBarrera()
+    fun sonar(sonido: SonidoPelea) = when (sonido) {
+        SonidoPelea.CAMPANA -> audio.reproducirCampanaRound()
+        SonidoPelea.GOLPE -> audio.reproducirGolpe()
+        SonidoPelea.GOLPE_RECIBIDO -> audio.reproducirGolpeRecibido()
+        SonidoPelea.COMBO -> audio.reproducirCombo()
+    }
+
+    fun sonarCartel(sonido: SonidoCartel) = when (sonido) {
+        SonidoCartel.CHOQUE -> audio.reproducirSubidaNivel()
+        SonidoCartel.LUCHADOR -> audio.reproducirGolpe()
+        SonidoCartel.VS -> audio.reproducirCombo()
+    }
+
+    /** Herramienta de prueba (solo debug): devuelve los intentos de hoy en las barreras de esta liga. */
+    fun reiniciarIntentosDePrueba() {
+        viewModelScope.launch {
+            _estado.value.niveles.filter { it.tipo == TipoNivel.BARRERA }.forEach { intentos.reiniciarDeHoy(ligaId, it.id) }
+        }
+    }
+
+    /** Herramienta de prueba (solo debug): marca los últimos 3 días como cumplidos para poder pelear. En iOS: `marcarConstanciaDePrueba`. */
+    fun marcarConstanciaDePrueba() {
+        viewModelScope.launch {
+            val hoy = LocalDate.now(reloj)
+            repeat(ConstanciaBarrera.DIAS) { atras -> expDiaria.sumar(1.0, ligaId, hoy.minusDays(atras.toLong())) }
+            refrescarMisiones()
+        }
     }
 
     /** Herramienta de prueba (solo debug), como la `TestingBarView` de iOS. */
