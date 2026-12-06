@@ -1,5 +1,8 @@
 package com.rudoestudio.tiempofuera.domain
 
+import com.rudoestudio.tiempofuera.domain.perfil.RachaReparable
+import com.rudoestudio.tiempofuera.domain.perfil.EventoRachaRepository
+import com.rudoestudio.tiempofuera.domain.perfil.EventoRacha
 import com.rudoestudio.tiempofuera.domain.ligas.ExpDiariaLigaRepository
 import com.rudoestudio.tiempofuera.domain.misiones.EsperaMisionesRepository
 import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_LUCHADORES
@@ -279,5 +282,30 @@ class ExpDiariaFake : ExpDiariaLigaRepository {
 
     override suspend fun sumar(exp: Double, ligaId: Int, dia: LocalDate) {
         dias[ligaId to dia] = ganado(ligaId, dia) + exp
+    }
+}
+
+class EventosRachaFake : EventoRachaRepository {
+    var evento: EventoRacha? = null
+    var reparable: RachaReparable? = null
+
+    override suspend fun pendiente() = evento
+
+    override suspend fun guardar(evento: EventoRacha) {
+        this.evento = evento
+    }
+
+    override suspend fun descartar() {
+        evento = null
+    }
+
+    override suspend fun reparable() = reparable
+
+    override suspend fun guardarReparable(reparable: RachaReparable) {
+        this.reparable = reparable
+    }
+
+    override suspend fun descartarReparable() {
+        reparable = null
     }
 }

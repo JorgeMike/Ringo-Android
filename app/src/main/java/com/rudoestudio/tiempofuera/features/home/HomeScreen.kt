@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.home
 
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.IconoRacha
+import com.rudoestudio.tiempofuera.domain.perfil.EstadoRacha
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -102,11 +104,17 @@ fun HomeScreen(
     alAbrirGaleria: () -> Unit,
     alAbrirLaboratorio: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
+    racha: RachaViewModel = hiltViewModel(),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refrescarUso() }
+    val rachaUi by racha.estado.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.refrescarUso()
+        racha.refrescar()
+    }
     ContenidoInicio(
         estado = estado,
+        estadoRacha = rachaUi.estado,
         alAbrirEstadisticas = alAbrirEstadisticas,
         alAbrirRacha = alAbrirRacha,
         metas = { MisionesLista(alAbrirMision) },
@@ -117,11 +125,14 @@ fun HomeScreen(
             null
         },
     )
+    // Al abrir la app se cuenta qué le pasó a la racha, una sola vez (iOS 1.2).
+    AvisoEventoRacha(rachaUi, alReparar = racha::repararRacha, alCerrar = racha::cerrarEvento)
 }
 
 @Composable
 private fun ContenidoInicio(
     estado: EstadoInicio,
+    estadoRacha: EstadoRacha,
     alAbrirEstadisticas: () -> Unit,
     alAbrirRacha: () -> Unit,
     metas: @Composable () -> Unit,
@@ -146,7 +157,7 @@ private fun ContenidoInicio(
                     estado.luchador?.let { l ->
                         IndicadorNivelLuchador(l.nivel, estado.progresoNivel, l.rareza.color, l.rareza.colorObscuro, nombre = l.nombre)
                     }
-                    InsigniaRacha(estado.diasInvicto, alAbrirRacha)
+                    InsigniaRacha(estado.diasInvicto, estadoRacha, alAbrirRacha)
                     // En iOS el tipo todavía es fijo (TipoRocaIcon), sin acción.
                     Box(contentAlignment = Alignment.Center) {
                         Image(painterResource(R.drawable.placeholder_tipo), null)
@@ -217,15 +228,15 @@ private fun LuchadorInicio(estado: EstadoInicio) {
 
 /** Días invicto sobre su placa; abre "Días invicto". */
 @Composable
-private fun InsigniaRacha(dias: Int, alTocar: () -> Unit) {
+private fun InsigniaRacha(dias: Int, estado: EstadoRacha, alTocar: () -> Unit) {
     Box(
         Modifier
             .clickable(onClick = alTocar)
-            .semantics(mergeDescendants = true) { contentDescription = "$dias días invicto. Toca para ver las estadísticas." },
+            .semantics(mergeDescendants = true) { contentDescription = "$dias días invicto, ${estado.textoAccesible}. Toca para ver las estadísticas." },
         contentAlignment = Alignment.Center,
     ) {
         Image(painterResource(R.drawable.placeholder_racha), null)
-        Image(painterResource(R.drawable.racha_icon), null, Modifier.offset(y = (-22).dp))
+        IconoRacha(estado, Modifier.offset(y = (-22).dp))
         TextoContorno(
             "$dias",
             TextStyle(fontFamily = PirataOne, fontSize = 28.sp),
@@ -287,6 +298,6 @@ private fun HerramientasDesarrollo(
 private fun InicioPreview() = TiempoFueraTheme {
     ContenidoInicio(
         EstadoInicio(DatosPreview.luchadorSeleccionado, 0.4f, 12, TiempoPantallaInicio.Uso(Duration.ofMinutes(95))),
-        {}, {}, metas = {}, ligas = {}, herramientas = null,
+        EstadoRacha.EN_PELIGRO, {}, {}, metas = {}, ligas = {}, herramientas = null,
     )
 }

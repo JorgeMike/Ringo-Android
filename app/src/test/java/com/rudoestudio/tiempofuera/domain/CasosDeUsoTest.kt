@@ -1,5 +1,10 @@
 package com.rudoestudio.tiempofuera.domain
 
+import com.rudoestudio.tiempofuera.domain.perfil.OfertaReparacionRacha
+import com.rudoestudio.tiempofuera.domain.perfil.RepararRachaUseCase
+import com.rudoestudio.tiempofuera.domain.perfil.RachaReparable
+import com.rudoestudio.tiempofuera.domain.perfil.EventoRacha
+import com.rudoestudio.tiempofuera.domain.perfil.EstadoRacha
 import com.rudoestudio.tiempofuera.domain.ligas.ExpDiariaLigaRepository
 import com.rudoestudio.tiempofuera.domain.misiones.esperaTrasCompletar
 import com.rudoestudio.tiempofuera.domain.misiones.TipoMision
@@ -72,35 +77,108 @@ class CasosDeUsoTest {
 
     private fun activarRacha() = ActivarRachaUseCase(historico, perfiles, notificaciones, reloj(hoy))
 
-    private fun finDeDia(sueno: SuenoFake = SuenoFake()) = ProcesarFinDeDiaUseCase(perfiles, historico, api, sueno, reloj(hoy))
+    private val eventosRacha = EventosRachaFake()
+
+    private fun finDeDia(sueno: SuenoFake = SuenoFake()) = ProcesarFinDeDiaUseCase(perfiles, historico, api, sueno, eventosRacha, reloj(hoy))
 
     private fun instante(hora: Int, minuto: Int = 0) = reloj(hoy, hora, minuto).instant()
 
-    private fun recordatorios(hora: Int) = ProgramarRecordatoriosRachaUseCase(historico, notificaciones, reloj(hoy, hora))
+    private fun recordatorios(hora: Int) = ProgramarRecordatoriosRachaUseCase(historico, notificaciones, perfiles, SuenoFake(), reloj(hoy, hora))
 
     @Test
-    fun `los recordatorios cubren la semana sin los que ya pasaron`() = runTest {
+    fun `iOS 1_2 - los avisos de racha cubren la semana a la hora de dormir`() = runTest {
+        // Sin racha: "hoy arranca" (21:00, 2 h antes de las 23:00) y la última llamada (22:30); la mañana no aplica.
         recordatorios(hora = 15)()
-        val ids = notificaciones.programadas.keys
-        // Hoy solo queda el de las 18; los otros 6 días llevan los 3.
-        assertEquals(1 + 6 * 3, ids.size)
-        assertTrue(RecordatorioRacha.identificador(hoy, 18) in ids)
-        assertFalse(RecordatorioRacha.identificador(hoy, 14) in ids)
+        assertEquals(7 * 2, notificaciones.programadas.size)
+        assertEquals(instante(21), notificaciones.programadas[RecordatorioRacha.identificador(hoy, RecordatorioRacha.Tipo.PELIGRO)])
+        assertEquals(instante(22, 30), notificaciones.programadas[RecordatorioRacha.identificador(hoy, RecordatorioRacha.Tipo.ULTIMA_LLAMADA)])
         // Volver a programar no duplica.
         recordatorios(hora = 15)()
-        assertEquals(19, notificaciones.programadas.size)
+        assertEquals(14, notificaciones.programadas.size)
+
+        // Con racha viva también avisa a la mañana siguiente (7:30, media hora después de despertar).
+        perfiles.actual = perfiles.actual.copy(diasRacha = 5, lastActivityDate = instante(9).minusSeconds(86_400))
+        recordatorios(hora = 15)()
+        assertEquals(7 * 3, notificaciones.programadas.size)
+        assertEquals(
+            reloj(hoy.plusDays(1), 7, 30).instant(),
+            notificaciones.programadas[RecordatorioRacha.identificador(hoy, RecordatorioRacha.Tipo.MANANA)],
+        )
     }
 
     @Test
-    fun `con la racha activada hoy no hay recordatorios hoy, pero un dia protegido si`() = runTest {
+    fun `con la racha activada hoy no hay avisos hoy, pero un dia protegido si`() = runTest {
+        val peligroHoy = RecordatorioRacha.identificador(hoy, RecordatorioRacha.Tipo.PELIGRO)
         historico.guardarRegistro(HistoricoRacha.protegido(hoy))
         recordatorios(hora = 8)()
-        assertTrue(RecordatorioRacha.identificador(hoy, 10) in notificaciones.programadas)
+        assertTrue(peligroHoy in notificaciones.programadas)
 
         historico.guardarRegistro(HistoricoRacha.completado(hoy))
         recordatorios(hora = 8)()
-        assertFalse(RecordatorioRacha.horas.any { RecordatorioRacha.identificador(hoy, it) in notificaciones.programadas })
-        assertTrue(RecordatorioRacha.identificador(hoy.plusDays(1), 10) in notificaciones.programadas)
+        assertTrue(RecordatorioRacha.identificadores(hoy).none { it in notificaciones.programadas })
+        assertTrue(RecordatorioRacha.identificador(hoy.plusDays(1), RecordatorioRacha.Tipo.PELIGRO) in notificaciones.programadas)
+    }
+
+    @Test
+    fun `iOS 1_2 - textos de los avisos con el numero real de dias`() {
+        assertEquals("Tu racha de 12 días está contra las cuerdas 🥊", RecordatorioRacha.texto(RecordatorioRacha.Tipo.PELIGRO, 12, 0)!!.titulo)
+        assertEquals("Hoy arranca tu racha 🔥", RecordatorioRacha.texto(RecordatorioRacha.Tipo.PELIGRO, 0, 0)!!.titulo)
+        assertEquals("💔 Perdiste tu racha de 1 día", RecordatorioRacha.texto(RecordatorioRacha.Tipo.MANANA, 1, 0)!!.titulo)
+        assertEquals(
+            "Ayer no entrenaste, pero tu racha de 3 días sigue viva. Ya no te quedan protectores.",
+            RecordatorioRacha.texto(RecordatorioRacha.Tipo.MANANA, 3, 1)!!.cuerpo,
+        )
+        assertNull(RecordatorioRacha.texto(RecordatorioRacha.Tipo.MANANA, 0, 2))
+    }
+
+    @Test
+    fun `iOS 1_2 - estado de la racha y su peligro`() {
+        assertEquals(21 * 60, EstadoRacha.inicioPeligro(23 * 60))
+        assertEquals(22 * 60, EstadoRacha.inicioPeligro(1 * 60)) // duerme pasada la medianoche: a más tardar 22:00
+        val peligro = EstadoRacha.inicioPeligro(23 * 60)
+        assertEquals(EstadoRacha.ACTIVA, EstadoRacha.calcular(hoy, peligro, hoy.atTime(22, 0)))
+        assertEquals(EstadoRacha.PENDIENTE, EstadoRacha.calcular(hoy.minusDays(1), peligro, hoy.atTime(20, 59)))
+        assertEquals(EstadoRacha.EN_PELIGRO, EstadoRacha.calcular(null, peligro, hoy.atTime(21, 0)))
+    }
+
+    @Test
+    fun `iOS 1_2 - perder la racha deja el evento y la oferta de reparacion`() = runTest {
+        perfiles.actual = perfiles.actual.copy(diasRacha = 6, protectoresRacha = 0)
+        historico.guardarRegistro(HistoricoRacha.completado(hoy.minusDays(3)))
+        finDeDia()(instante(9))
+        assertEquals(EventoRacha.Perdida(6), eventosRacha.evento)
+        assertEquals(RachaReparable(6, hoy.minusDays(2), hoy.minusDays(1), hoy), eventosRacha.reparable)
+    }
+
+    @Test
+    fun `iOS 1_2 - un protector que salva la racha deja el evento salvada`() = runTest {
+        perfiles.actual = perfiles.actual.copy(diasRacha = 6, protectoresRacha = 2)
+        historico.guardarRegistro(HistoricoRacha.completado(hoy.minusDays(2)))
+        finDeDia()(instante(9))
+        assertEquals(EventoRacha.Salvada(dias = 6, protectoresUsados = 1, protectoresRestantes = 1), eventosRacha.evento)
+        assertNull(eventosRacha.reparable)
+    }
+
+    @Test
+    fun `iOS 1_2 - reparar la racha cuesta 50 por dia y solo vale hoy`() = runTest {
+        val reparar = RepararRachaUseCase(eventosRacha, historico, perfiles)
+        assertEquals(200, RepararRachaUseCase.precio(2))
+        assertEquals(1_500, RepararRachaUseCase.precio(90))
+        perfiles.actual = perfiles.actual.copy(diasRacha = 0, monedas = 500)
+        eventosRacha.reparable = RachaReparable(6, hoy.minusDays(2), hoy.minusDays(1), hoy)
+
+        assertEquals(OfertaReparacionRacha(6, 300, 500), reparar.oferta(hoy))
+        assertEquals(6, reparar.reparar(hoy.atTime(9, 0), ZONA))
+        assertEquals(200, perfiles.actual.monedas)
+        assertEquals(6, perfiles.actual.diasRacha)
+        assertTrue(historico.obtenerRegistro(hoy.minusDays(2))!!.usoProtectorRacha)
+        assertTrue(historico.obtenerRegistro(hoy.minusDays(1))!!.usoProtectorRacha)
+        assertNull(reparar.oferta(hoy)) // ya se usó
+
+        // Al día siguiente la oferta vence sola.
+        eventosRacha.reparable = RachaReparable(4, hoy.minusDays(2), hoy.minusDays(1), hoy)
+        assertNull(reparar.oferta(hoy.plusDays(1)))
+        assertNull(eventosRacha.reparable)
     }
 
     // region Racha
@@ -108,7 +186,7 @@ class CasosDeUsoTest {
     @Test
     fun `iOS - activar la racha cancela los recordatorios del dia`() = runTest {
         activarRacha()()
-        assertEquals(RecordatorioRacha.horas.map { RecordatorioRacha.identificador(hoy, it) }.toSet(), notificaciones.canceladas.toSet())
+        assertEquals(RecordatorioRacha.identificadores(hoy).toSet(), notificaciones.canceladas.toSet())
     }
 
     @Test

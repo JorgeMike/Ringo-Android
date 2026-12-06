@@ -24,6 +24,11 @@ class RachaStatsViewModel @Inject constructor(
     val error: StateFlow<String?> = _error.asStateFlow()
 
     init {
+        cargar()
+    }
+
+    /** También tras reparar la racha: los días invicto cambian. */
+    fun cargar() {
         viewModelScope.launch {
             try {
                 _estadisticas.value = obtener()

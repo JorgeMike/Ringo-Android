@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.di
 
+import com.rudoestudio.tiempofuera.domain.perfil.EventoRachaRepository
+import com.rudoestudio.tiempofuera.data.racha.EventoRachaDataStore
 import com.rudoestudio.tiempofuera.domain.perfil.BorradorDatosLocales
 import com.rudoestudio.tiempofuera.domain.privacidad.ConsentimientosRepository
 import com.rudoestudio.tiempofuera.data.privacidad.BorradorDatosAndroid
@@ -118,6 +120,9 @@ abstract class RepositoriosModule {
 
     @Binds
     abstract fun historicoRacha(impl: HistoricoRachaRepositoryRoom): HistoricoRachaRepository
+
+    @Binds
+    abstract fun eventoRacha(impl: EventoRachaDataStore): EventoRachaRepository
 
     @Binds
     abstract fun estadisticasEjercicio(impl: EstadisticasEjercicioDataStore): EstadisticasEjercicioRepository

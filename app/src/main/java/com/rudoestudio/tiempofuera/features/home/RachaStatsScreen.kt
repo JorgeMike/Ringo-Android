@@ -1,5 +1,12 @@
 package com.rudoestudio.tiempofuera.features.home
 
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.Lifecycle
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonL
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.IconoRacha
+import com.rudoestudio.tiempofuera.domain.perfil.OfertaReparacionRacha
+import com.rudoestudio.tiempofuera.domain.perfil.EstadoRacha
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -80,14 +87,46 @@ private fun pirata(tamano: TextUnit) = TextStyle(fontFamily = PirataOne, fontSiz
  * es pantalla completa con botón de regresar, como "Tiempo en pantalla".
  */
 @Composable
-fun RachaStatsScreen(alVolver: () -> Unit, viewModel: RachaStatsViewModel = hiltViewModel()) {
+fun RachaStatsScreen(alVolver: () -> Unit, viewModel: RachaStatsViewModel = hiltViewModel(), racha: RachaViewModel = hiltViewModel()) {
     val estadisticas by viewModel.estadisticas.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
-    ContenidoRacha(estadisticas, error, alVolver)
+    val rachaUi by racha.estado.collectAsStateWithLifecycle()
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { racha.refrescar() }
+    // Tras reparar, los días invicto cambian.
+    LaunchedEffect(rachaUi.reparando) { if (!rachaUi.reparando) viewModel.cargar() }
+    ContenidoRacha(
+        estadisticas, error, alVolver,
+        estadoRacha = rachaUi.estado,
+        reparacion = {
+            // La racha perdida hoy todavía se puede reparar (iOS 1.2).
+            rachaUi.oferta?.let { OfertaReparacion(it, rachaUi.reparando, racha::repararRacha) }
+        },
+    )
 }
 
 @Composable
-private fun ContenidoRacha(estadisticas: EstadisticasRacha?, error: String?, alVolver: () -> Unit, hoy: LocalDate = LocalDate.now()) {
+private fun OfertaReparacion(oferta: OfertaReparacionRacha, reparando: Boolean, alReparar: () -> Unit) {
+    Column(Modifier.tarjeta(0.6f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            "Perdiste tu racha de ${oferta.dias} ${if (oferta.dias == 1) "día" else "días"}. Solo hoy puedes repararla.",
+            style = arvo(15), color = ColoresTF.Blanco, textAlign = TextAlign.Center,
+        )
+        BotonL(ColoresTF.Amarillo, if (reparando) "REPARANDO…" else "REPARAR POR ${oferta.precio}", alTocar = alReparar, habilitado = oferta.alcanza && !reparando)
+        if (!oferta.alcanza) {
+            Text("Tienes ${oferta.monedas} monedas: te faltan ${oferta.precio - oferta.monedas}", style = arvo(13), color = ColoresTF.Amarillo)
+        }
+    }
+}
+
+@Composable
+private fun ContenidoRacha(
+    estadisticas: EstadisticasRacha?,
+    error: String?,
+    alVolver: () -> Unit,
+    hoy: LocalDate = LocalDate.now(),
+    estadoRacha: EstadoRacha = EstadoRacha.ACTIVA,
+    reparacion: @Composable () -> Unit = {},
+) {
     Column(
         Modifier
             .fillMaxSize()
@@ -102,8 +141,9 @@ private fun ContenidoRacha(estadisticas: EstadisticasRacha?, error: String?, alV
             TextoConSombra("Días invicto", pirata(34.sp), colorSombra = Color.Black)
         }
         BannerError(error)
+        reparacion()
         if (estadisticas != null) {
-            Resumen(estadisticas)
+            Resumen(estadisticas, estadoRacha)
             Calendario(estadisticas.diasActivados, hoy)
             TextoConSombra("Récords de entrenamiento", pirata(27.sp), colorSombra = Color.Black)
             Records("Top 3 carreras", "Completa una carrera para registrar tu primer resultado.", estadisticas.topCarreras.map { textoCarrera(it) })
@@ -118,9 +158,9 @@ private fun Modifier.tarjeta(alpha: Float = 0.55f) =
     fillMaxWidth().background(ColoresTF.Azul.copy(alpha = alpha), formaTarjeta).padding(14.dp)
 
 @Composable
-private fun Resumen(e: EstadisticasRacha) {
+private fun Resumen(e: EstadisticasRacha, estado: EstadoRacha) {
     Row(Modifier.tarjeta(0.6f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Image(painterResource(R.drawable.racha_icon), null, Modifier.size(42.dp))
+        IconoRacha(estado, imagenModifier = Modifier.size(42.dp), altoAviso = 26.dp)
         Column(Modifier.weight(1f)) {
             Text("Días invicto", style = arvo(15), color = ColoresTF.Blanco)
             TextoConSombra("${e.diasInvicto}", pirata(28.sp), colorSombra = Color.Black)

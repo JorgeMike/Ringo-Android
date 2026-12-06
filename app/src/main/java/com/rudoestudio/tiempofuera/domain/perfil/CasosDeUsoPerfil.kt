@@ -97,36 +97,45 @@ class ActivarRachaUseCase @Inject constructor(
     }
 
     private fun cancelarRecordatorios(fecha: LocalDate) {
-        RecordatorioRacha.horas.forEach { notificaciones.cancelarNotificacion(RecordatorioRacha.identificador(fecha, it)) }
+        RecordatorioRacha.identificadores(fecha).forEach(notificaciones::cancelarNotificacion)
     }
 }
 
 /**
- * Recordatorios para activar la racha (M12.2): a las 10, 14 y 18 h, una semana adelante.
- * Hoy no hay si la racha ya se activó (un día protegido no cuenta). Se vuelve a programar
- * todo cada vez, así que llamarlo seguido no duplica nada. En iOS:
- * `ProgramarRecordatoriosRachaUseCase`.
+ * Avisos de la racha (M12.2, iOS 1.2): 2 h y 30 min antes de dormir y a la mañana siguiente,
+ * con el número real de días, una semana adelante. Hoy no hay si la racha ya se activó (un día
+ * protegido no cuenta). Se vuelve a programar todo cada vez, así que llamarlo seguido no
+ * duplica nada. En iOS: `ProgramarRecordatoriosRachaUseCase`.
  */
 class ProgramarRecordatoriosRachaUseCase @Inject constructor(
     private val historico: HistoricoRachaRepository,
     private val notificaciones: NotificationService,
+    private val perfiles: UserProfileRepository,
+    private val sueno: ConfiguracionHabitoSuenoRepository,
     private val reloj: Clock,
 ) {
     suspend operator fun invoke() {
         val ahora = reloj.instant()
         val hoy = LocalDate.now(reloj)
         val activadaHoy = historico.obtenerRegistro(hoy)?.let { !it.usoProtectorRacha } ?: false
+        val perfil = runCatching { perfiles.obtenerPerfil() }.getOrNull()
+        val horario = HorarioDia.de(perfil, runCatching { sueno.obtenerConfiguracionHabitoSueno() }.getOrNull())
+        val diasHoy = perfil?.let { RachaVigencia.diasVigentes(it.diasRacha, it.lastActivityDate, ahora, reloj.zone) } ?: 0
+        val protectores = perfil?.protectoresRacha ?: 0
         for (desplazamiento in 0 until RecordatorioRacha.DIAS_PROGRAMADOS) {
             val dia = hoy.plusDays(desplazamiento.toLong())
-            RecordatorioRacha.horas.forEach { notificaciones.cancelarNotificacion(RecordatorioRacha.identificador(dia, it)) }
+            RecordatorioRacha.identificadores(dia).forEach(notificaciones::cancelarNotificacion)
             if (desplazamiento == 0 && activadaHoy) continue
-            for (hora in RecordatorioRacha.horas) {
-                val fecha = RecordatorioRacha.fecha(dia, hora).atZone(reloj.zone).toInstant()
+            // Los días que vienen suponen que mantienes la racha hasta entonces: al abrir la app se recalcula.
+            val dias = if (diasHoy > 0) diasHoy + desplazamiento else 0
+            for (tipo in RecordatorioRacha.Tipo.entries) {
+                val texto = RecordatorioRacha.texto(tipo, dias, protectores) ?: continue
+                val fecha = RecordatorioRacha.fecha(tipo, dia, horario).atZone(reloj.zone).toInstant()
                 if (!fecha.isAfter(ahora)) continue
                 notificaciones.programarNotificacion(
-                    id = RecordatorioRacha.identificador(dia, hora),
-                    titulo = RecordatorioRacha.TITULO,
-                    cuerpo = RecordatorioRacha.cuerpo(hora),
+                    id = RecordatorioRacha.identificador(dia, tipo),
+                    titulo = texto.titulo,
+                    cuerpo = texto.cuerpo,
                     fecha = fecha,
                 )
             }
@@ -145,6 +154,7 @@ class ProcesarFinDeDiaUseCase @Inject constructor(
     private val historico: HistoricoRachaRepository,
     private val api: UserApiRepository,
     private val sueno: ConfiguracionHabitoSuenoRepository,
+    private val eventos: EventoRachaRepository,
     private val reloj: Clock,
 ) {
     suspend operator fun invoke(fechaActual: Instant = reloj.instant()): UserProfile {
@@ -157,23 +167,37 @@ class ProcesarFinDeDiaUseCase @Inject constructor(
             val ultimaFechaConocida = historico.obtenerTodosLosRegistros().maxOfOrNull { it.fecha }
                 ?: perfil.lastActivityDate?.atZone(zona)?.toLocalDate()
             if (ultimaFechaConocida == null) {
+                eventos.guardar(EventoRacha.Perdida(perfil.diasRacha))
                 perfil = perfil.copy(diasRacha = 0)
                 perfiles.guardarPerfil(perfil)
             } else {
                 var fechaPerdida = ultimaFechaConocida.plusDays(1)
+                val primerDiaPerdido = fechaPerdida
+                val diasAntes = perfil.diasRacha
+                var protectoresUsados = 0
                 var cambio = false
                 while (!fechaPerdida.isAfter(ayer) && perfil.diasRacha > 0) {
                     val protegido = perfil.usarProtectorRacha(fechaActual)
                     if (protegido != null) {
                         perfil = protegido
                         historico.guardarRegistro(HistoricoRacha.protegido(fechaPerdida))
+                        protectoresUsados++
                     } else {
                         perfil = perfil.copy(diasRacha = 0)
                     }
                     cambio = true
                     fechaPerdida = fechaPerdida.plusDays(1)
                 }
-                if (cambio) perfiles.guardarPerfil(perfil)
+                if (cambio) {
+                    perfiles.guardarPerfil(perfil)
+                    // Un solo evento con el resultado final, aunque se hayan cruzado varios días (iOS 1.2).
+                    eventos.guardar(
+                        if (perfil.diasRacha == 0) EventoRacha.Perdida(diasAntes)
+                        else EventoRacha.Salvada(perfil.diasRacha, protectoresUsados, perfil.protectoresRacha),
+                    )
+                    // Los protectores ya gastados no se devuelven: la reparación cubre todos los días sin activar.
+                    if (perfil.diasRacha == 0) eventos.guardarReparable(RachaReparable(diasAntes, primerDiaPerdido, ayer, hoy))
+                }
             }
         }
 
