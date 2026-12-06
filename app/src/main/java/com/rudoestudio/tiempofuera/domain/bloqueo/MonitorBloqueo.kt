@@ -1,6 +1,8 @@
 package com.rudoestudio.tiempofuera.domain.bloqueo
 
 import com.rudoestudio.tiempofuera.domain.configuracion.TipoGrupoApps
+import com.rudoestudio.tiempofuera.domain.ligas.LigasDesbloqueadasRepository
+import com.rudoestudio.tiempofuera.domain.ligas.estaDesbloqueada
 import com.rudoestudio.tiempofuera.domain.servicios.CanalNotificacion
 import com.rudoestudio.tiempofuera.domain.servicios.NotificationService
 import kotlinx.coroutines.sync.Mutex
@@ -26,6 +28,7 @@ class MonitorBloqueo @Inject constructor(
     private val progreso: ProgresoSeguimientoRepository,
     private val historial: HistorialUsoRepository,
     private val notificaciones: NotificationService,
+    private val ligasDesbloqueadas: LigasDesbloqueadasRepository,
     private val reloj: Clock,
 ) {
     private val candado = Mutex()
@@ -55,6 +58,9 @@ class MonitorBloqueo @Inject constructor(
     /** Un aviso por hito nuevo; si se juntaron varios (p. ej. tras reiniciar), solo el último. */
     private suspend fun avisarHito(estado: EstadoBloqueo, grupoId: String, segundos: Long, ultimoAvisado: Long) {
         val config = estado.configuraciones[grupoId] ?: return
+        // Los avisos de apps educativas llevan a "Rastreo educativo" (La llave del Saber): sin esa
+        // liga abierta no se mandan (iOS 1.2). Tampoco se marca el hito: al abrirla, avisa el siguiente.
+        if (config.tipo == TipoGrupoApps.EDUCATIVAS && !ligasDesbloqueadas.estaDesbloqueada(LIGA_EDUCATIVAS)) return
         val intervalo = HitosUso.intervalo(config) ?: return
         val hitos = minOf(segundos / intervalo, HitosUso.tope(config.tipo))
         val segundosHito = hitos * intervalo
@@ -69,5 +75,10 @@ class MonitorBloqueo @Inject constructor(
             deepLink = HitosUso.DEEP_LINK_EDUCATIVAS.takeIf { config.tipo == TipoGrupoApps.EDUCATIVAS },
         )
         progreso.registrarHitoAvisado(grupoId, segundosHito)
+    }
+
+    private companion object {
+        /** La llave del Saber, donde vive "Rastreo educativo" (misión 102). */
+        const val LIGA_EDUCATIVAS = 1
     }
 }

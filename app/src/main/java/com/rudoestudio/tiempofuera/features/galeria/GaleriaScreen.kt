@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.fondoPanel
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.fondoFranja
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.desvanecidoInferior
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.saturacion
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.TituloGrande
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.PopupRingo
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.PestanaBarra
@@ -327,6 +328,16 @@ fun GaleriaScreen(alVolver: () -> Unit) {
             ) {
                 repeat(12) { Text("Renglón ${it + 1}", style = MaterialTheme.typography.titleMedium, color = ColoresTF.Blanco) }
             }
+        }
+
+        Seccion("Saturación · M15.6") {
+            var saturacion by remember { mutableIntStateOf(0) }
+            val valores = listOf(1f, 0.2f, 0f)
+            BotonL(
+                ColoresTF.Verde, "Saturación: ${valores[saturacion]}",
+                alTocar = { saturacion = (saturacion + 1) % valores.size },
+                modifier = Modifier.saturacion(valores[saturacion]),
+            )
         }
 
         Seccion("Barra de navegación · M15.2") {

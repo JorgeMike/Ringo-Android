@@ -67,13 +67,19 @@ object EvaluadorProgresoLiga {
         return if (actualId != progreso.nivelActualId) progreso.copy(nivelActualId = actualId) else null
     }
 
-    /** Los niveles hasta la siguiente barrera sin vencer (en iOS: `LigaNivelesViewModel.nivelesVisibles`). */
+    /**
+     * Los niveles hasta la siguiente barrera sin vencer, más [NIVELES_DE_ADELANTO] del tramo
+     * siguiente (apagados) para que se vea que el camino sigue. En iOS:
+     * `LigaNivelesViewModel.nivelesVisibles` (iOS 1.2).
+     */
     fun nivelesVisibles(niveles: List<NivelLiga>, progreso: ProgresoUsuarioLiga): List<NivelLiga> {
         val ordenados = niveles.sortedBy { it.id }
         val barrera = ordenados.firstOrNull { it.tipo == TipoNivel.BARRERA && it.id !in progreso.nivelesDesbloqueados }
             ?: return ordenados
-        return ordenados.filter { it.id <= barrera.id }
+        return ordenados.filter { it.id <= barrera.id + NIVELES_DE_ADELANTO }
     }
+
+    const val NIVELES_DE_ADELANTO = 2
 
     /** Experiencia del siguiente nivel; `null` si ya no hay más. */
     fun expSiguienteNivel(niveles: List<NivelLiga>, progreso: ProgresoUsuarioLiga): Double? =

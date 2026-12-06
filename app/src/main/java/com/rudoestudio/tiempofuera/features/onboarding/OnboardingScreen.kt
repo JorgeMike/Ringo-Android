@@ -105,6 +105,7 @@ private fun CoordinadorOnboarding(
     val confPermisos: ConfPermisosViewModel = hiltViewModel()
     val confUsoMax: ConfUsoMaxViewModel = hiltViewModel()
     val confHabito: ConfHabitoViewModel = hiltViewModel()
+    val habitoInicial: HabitoInicialViewModel = hiltViewModel()
 
     BackHandler(enabled = estado.paso.puedeRegresar) { viewModel.anterior() }
 
@@ -140,7 +141,7 @@ private fun CoordinadorOnboarding(
                 }
                 PasoOnboarding.FIRMA -> FirmaPaso(viewModel::siguiente)
                 PasoOnboarding.RECOMPENSA -> RecompensaPaso(viewModel::siguiente)
-                PasoOnboarding.HABITO_INICIAL -> HabitoInicialPaso(viewModel::siguiente)
+                PasoOnboarding.HABITO_INICIAL -> HabitoInicialPaso(habitoInicial, b.divisionesSeleccionadas, viewModel::siguiente)
             }
         }
 

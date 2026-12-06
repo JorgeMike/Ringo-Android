@@ -87,7 +87,7 @@ class MonitorBloqueoTest {
     private fun monitor(reloj: Clock): MonitorBloqueo {
         tiempoBloqueado.zona = reloj.zone
         val estado = ObtenerEstadoBloqueoUseCase(selecciones, configuraciones, bloqueos, SuenoFake(), uso)
-        return MonitorBloqueo(estado, tiempoBloqueado, progreso, historial, notificaciones, reloj)
+        return MonitorBloqueo(estado, tiempoBloqueado, progreso, historial, notificaciones, com.rudoestudio.tiempofuera.domain.LigasDesbloqueadasFake(), reloj)
     }
 
     @Test

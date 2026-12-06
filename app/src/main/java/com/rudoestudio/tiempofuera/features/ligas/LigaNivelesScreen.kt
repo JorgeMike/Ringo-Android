@@ -1,5 +1,30 @@
 package com.rudoestudio.tiempofuera.features.ligas
 
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.style.TextAlign
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.CuadrilateroIrregular
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.saturacion
+import com.rudoestudio.tiempofuera.domain.ligas.PresentacionMisionLiga
+import com.rudoestudio.tiempofuera.domain.ligas.RecompensaNivel
+import com.rudoestudio.tiempofuera.domain.ligas.TramoLiga
+import com.rudoestudio.tiempofuera.domain.misiones.TipoMision
+import com.rudoestudio.tiempofuera.domain.misiones.esperaTrasCompletar
+import com.rudoestudio.tiempofuera.features.misiones.iconoDivision
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import kotlinx.coroutines.delay
@@ -9,9 +34,6 @@ import com.rudoestudio.tiempofuera.domain.misiones.minutosParaDisponible
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.recordarUltimo
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.AlertaRingo
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.AccionPopup
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -38,7 +60,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
@@ -49,7 +70,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -93,7 +113,6 @@ import com.rudoestudio.tiempofuera.domain.luchadores.EstadoNivel
 import com.rudoestudio.tiempofuera.domain.luchadores.Luchador
 import com.rudoestudio.tiempofuera.domain.misiones.Mision
 import com.rudoestudio.tiempofuera.domain.servicios.HapticService.EstiloImpacto
-import com.rudoestudio.tiempofuera.features.misiones.MisionCard
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -129,7 +148,7 @@ fun LigaNivelesScreen(
                 if (BuildConfig.DEBUG) BarraPruebas(viewModel::sumarExpDePrueba)
                 EncabezadoExp(estado)
                 Camino(estado, Modifier.weight(1f), alCobrar = viewModel::cobrar, alPelear = { barrera = it })
-                BandejaMisiones(estado.paleta, estado.misiones, estado.disponibleEn, alAbrirMision)
+                BandejaMisiones(estado.paleta, estado.misiones, estado.disponibleEn, estado.misionEnCurso, alAbrirMision)
             }
         }
     }
@@ -247,10 +266,20 @@ private fun Camino(estado: EstadoLiga, modifier: Modifier, alCobrar: (NivelLiga)
             estado.visibles.reversed().forEach { nivel ->
                 FilaNivel(
                     nivel, estado.estado(nivel), estado.luchador, estado.textoConstancia,
-                    Modifier.onGloballyPositioned { posiciones[nivel.id] = it.positionInParent().y to it.size.height },
+                    Modifier
+                        .onGloballyPositioned { posiciones[nivel.id] = it.positionInParent().y to it.size.height }
+                        // El adelanto del tramo siguiente se ve apagado (iOS 1.2).
+                        .alpha(if (estado.enTramoCerrado(nivel)) 0.45f else 1f),
                     alCobrar = { alCobrar(nivel) },
                     alPelear = { alPelear(nivel) },
                 )
+                // El cartel abre su tramo: va debajo de su primer nivel.
+                estado.tramoQueAbre(nivel)?.let { tramo ->
+                    CartelTramo(
+                        tramo, rival = estado.liga?.luchadorEstrella?.nombre.orEmpty(), fondo = estado.paleta.fondoOscuro,
+                        superado = estado.superado(tramo), cerrado = estado.cerrado(tramo),
+                    )
+                }
             }
         }
         // Bordes negros y la franja chueca de arriba, como en iOS.
@@ -321,6 +350,11 @@ private fun FilaNivel(
             }
         } else {
             PeleaBarrera(luchador, nivel, bloqueado = estado == EstadoNivel.BLOQUEADO, Modifier.padding(top = 4.dp))
+            // Lo que da vencerla, a la vista (iOS 1.2).
+            PremiosNivel(
+                nivel.recompensa, recolectada = estado == EstadoNivel.RECOMPENSA_RECOLECTADA,
+                Modifier.saturacion(if (estado == EstadoNivel.BLOQUEADO) 0.2f else 1f),
+            )
         }
         Box(Modifier.offset(y = (-14).dp).rotate(if (par) 3f else -3f).graphicsLayer { scaleX = 0.6f; scaleY = 0.6f }) {
             when (estado) {
@@ -350,18 +384,98 @@ private fun PlacaNivel(nivel: NivelLiga, estado: EstadoNivel, par: Boolean) {
                 TextoContorno("Nivel ${nivel.id}", pirata.copy(fontSize = if (par) 32.sp else 24.sp), ColoresTF.Blanco, Color.Black, 2.dp, maxLineas = 1)
                 TextoContorno("${nivel.expRequerida.toInt()} exp", pirata.copy(fontSize = if (par) 24.sp else 32.sp), ColoresTF.Blanco, Color.Black, 2.dp, maxLineas = 1)
             }
-            Row(Modifier.offset(x = if (par) 32.dp else (-46).dp, y = (-6).dp), verticalAlignment = Alignment.CenterVertically) {
-                if (nivel.recompensa.puntosPoder > 0) ValorPremio(R.drawable.puntos_poder_icon, nivel.recompensa.puntosPoder)
-                if (nivel.recompensa.monedas > 0) ValorPremio(R.drawable.moneda_icon, nivel.recompensa.monedas)
-            }
+            PremiosNivel(
+                nivel.recompensa, recolectada = estado == EstadoNivel.RECOMPENSA_RECOLECTADA,
+                Modifier.offset(x = if (par) 32.dp else (-46).dp, y = (-6).dp),
+            )
         }
     }
 }
 
+/**
+ * Lo que da un nivel: poder, monedas, sobres (cerrados hasta reclamarlos) y protector de racha.
+ * En iOS: `PremiosNivelView` (iOS 1.2).
+ */
 @Composable
-private fun ValorPremio(icono: Int, valor: Int) {
-    Image(painterResource(icono), null, Modifier.size(28.dp))
-    TextoContorno("$valor", TextStyle(fontFamily = PirataOne, fontSize = 22.sp), Color.Black, ColoresTF.Blanco, 3.dp, Modifier.padding(end = 6.dp))
+private fun PremiosNivel(recompensa: RecompensaNivel, recolectada: Boolean, modifier: Modifier = Modifier) {
+    val partes = buildList {
+        if (recompensa.puntosPoder > 0) add("${recompensa.puntosPoder} de poder")
+        if (recompensa.monedas > 0) add("${recompensa.monedas} monedas")
+        if (recompensa.sobres.isNotEmpty()) add(if (recompensa.sobres.size == 1) "1 sobre" else "${recompensa.sobres.size} sobres")
+        if (recompensa.protectorRacha) add("protector de racha")
+    }
+    Row(
+        modifier.semantics(mergeDescendants = true) { contentDescription = "Premio: " + partes.joinToString(", ") },
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (recompensa.puntosPoder > 0) ValorPremio(R.drawable.puntos_poder_icon, "${recompensa.puntosPoder}")
+        if (recompensa.monedas > 0) ValorPremio(R.drawable.moneda_icon, "${recompensa.monedas}")
+        if (recompensa.sobres.isNotEmpty()) {
+            ValorPremio(
+                if (recolectada) R.drawable.sobre_abierto_icon else R.drawable.sobre_cerrado_icon,
+                recompensa.sobres.size.takeIf { it > 1 }?.let { "x$it" },
+            )
+        }
+        if (recompensa.protectorRacha) ValorPremio(R.drawable.protector_racha_icon, null)
+    }
+}
+
+@Composable
+private fun ValorPremio(icono: Int, texto: String?) {
+    Row(horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Image(painterResource(icono), null, Modifier.size(28.dp))
+        texto?.let { TextoContorno(it, TextStyle(fontFamily = PirataOne, fontSize = 22.sp), Color.Black, ColoresTF.Blanco, 3.dp) }
+    }
+}
+
+/**
+ * Abre cada tramo del camino: su nombre, sus niveles y a quién hay que vencer para pasarlo.
+ * En iOS: `CartelTramoView` (iOS 1.2).
+ */
+@Composable
+private fun CartelTramo(tramo: TramoLiga, rival: String, fondo: Color, superado: Boolean, cerrado: Boolean) {
+    val forma = CuadrilateroIrregular.Franja
+    val niveles = "${tramo.niveles.first}–${tramo.niveles.last}"
+    Box(
+        Modifier
+            .padding(vertical = 8.dp)
+            .rotate(-2f)
+            .semantics(mergeDescendants = true) {
+                heading()
+                contentDescription = "${tramo.nombre}, niveles ${tramo.niveles.first} a ${tramo.niveles.last}. Vence a $rival" +
+                    if (superado) ". Superado" else if (cerrado) ". Bloqueado" else ""
+            },
+    ) {
+        Column(
+            Modifier
+                .widthIn(max = 320.dp)
+                .saturacion(if (cerrado) 0.2f else 1f)
+                .background(fondo, forma)
+                .border(3.dp, Color.Black, forma)
+                .padding(horizontal = 22.dp, vertical = 10.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (cerrado) Icon(Icons.Filled.Lock, null, tint = ColoresTF.Blanco, modifier = Modifier.size(18.dp))
+                TextoContorno(tramo.nombre, TextStyle(fontFamily = PirataOne, fontSize = 28.sp), ColoresTF.Blanco, Color.Black, 2.dp, maxLineas = 1)
+            }
+            Text("Niveles $niveles · Vence a $rival", style = ArvoBold.copy(fontSize = 12.sp), color = ColoresTF.Blanco, textAlign = TextAlign.Center)
+        }
+        if (superado) {
+            Text(
+                "SUPERADO",
+                style = ArvoBold.copy(fontSize = 11.sp), color = ColoresTF.AzulNoche,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 8.dp, y = (-10).dp)
+                    .rotate(8f)
+                    .background(ColoresTF.Amarillo, CuadrilateroIrregular.Etiqueta)
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+            )
+        }
+    }
 }
 
 /** Tu luchador contra el de la barrera. En iOS: `PeleaBarreraView`. */
@@ -386,12 +500,18 @@ private fun PeleaBarrera(luchador: Luchador?, nivel: NivelLiga, bloqueado: Boole
 }
 
 /**
- * Las misiones de la liga, en una bandeja que se abre. Se repiten las veces que quieras (como
- * en iOS 1.2); solo las rápidas se apagan mientras dura su hora de espera. En iOS:
- * `MisionesDiariasView` / `MisionesLigaView`.
+ * Las misiones fijas de la liga, siempre a la vista: una fila de mosaicos que dicen qué hacer.
+ * Se repiten las veces que quieras; las rápidas se apagan mientras dura su hora de espera y
+ * todas mientras otra misión con reloj está en curso. En iOS: `MisionesLigaView` (iOS 1.2).
  */
 @Composable
-private fun BandejaMisiones(paleta: PaletaLiga, misiones: List<Mision>, disponibleEn: Map<Int, Instant>, alAbrirMision: (Mision) -> Unit) {
+private fun BandejaMisiones(
+    paleta: PaletaLiga,
+    misiones: List<Mision>,
+    disponibleEn: Map<Int, Instant>,
+    misionEnCurso: Int?,
+    alAbrirMision: (Mision) -> Unit,
+) {
     // Se revisa cada 30 s para que la espera se libere sola, sin salir de la liga (como iOS).
     val ahora by produceState(Instant.now()) {
         while (true) {
@@ -399,32 +519,112 @@ private fun BandejaMisiones(paleta: PaletaLiga, misiones: List<Mision>, disponib
             value = Instant.now()
         }
     }
-    var abierta by rememberSaveable { mutableStateOf(false) }
-    val giro by animateFloatAsState(if (abierta) 180f else 0f, label = "flecha")
-    Column(
+    Row(
         Modifier
             .fillMaxWidth()
             .background(paleta.fondoOscuro, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp))
             .navigationBarsPadding()
-            .animateContentSize(),
+            .padding(start = 12.dp, end = 12.dp, top = 14.dp, bottom = 12.dp)
+            // Todos los mosaicos con el alto del más alto.
+            .height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(Modifier.fillMaxWidth().clickable { abierta = !abierta }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextoContorno("Misiones diarias", TextStyle(fontFamily = PirataOne, fontSize = 22.sp), Color.Black, ColoresTF.Blanco, 2.dp, Modifier.weight(1f))
-            Icon(Icons.Filled.KeyboardArrowUp, if (abierta) "Cerrar" else "Abrir", tint = ColoresTF.Blanco, modifier = Modifier.rotate(giro))
-        }
-        AnimatedVisibility(abierta) {
-            Column(
-                Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                misiones.forEach { m ->
-                    val enEspera = disponibleEn[m.id]?.takeIf { it.isAfter(ahora) }
-                    MisionCard(
-                        m, completada = false, bloqueada = enEspera != null, alSeleccionar = { alAbrirMision(m) },
-                        aviso = enEspera?.let { "Disponible en ${minutosParaDisponible(it, ahora)} min" },
-                    )
-                }
-            }
+        misiones.forEach { m ->
+            BotonMisionLiga(
+                m, paleta.acento,
+                disponibleEn = disponibleEn[m.id]?.takeIf { it.isAfter(ahora) },
+                ahora = ahora,
+                otraEnCurso = misionEnCurso != null && misionEnCurso != m.id,
+                alSeleccionar = { alAbrirMision(m) },
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+            )
         }
     }
+}
+
+/**
+ * Botón de una misión fija de liga: el ícono de su división, qué hacer ("LEE 5 MIN") y cuánta
+ * EXP paga. Mosaico chueco con borde azul noche y base que asoma abajo; se hunde al tocarlo.
+ * En iOS: `BotonMisionLiga` + `MosaicoMisionStyle` (iOS 1.2).
+ */
+@Composable
+private fun BotonMisionLiga(
+    mision: Mision,
+    relleno: Color,
+    /** Misión rápida en espera tras completarla: el botón se apaga y dice cuánto falta. */
+    disponibleEn: Instant?,
+    ahora: Instant,
+    otraEnCurso: Boolean,
+    alSeleccionar: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val presentacion = PresentacionMisionLiga.para(mision)
+    val bloqueada = disponibleEn != null || otraEnCurso
+    val textoPago = if (disponibleEn != null) {
+        "Disponible en ${minutosParaDisponible(disponibleEn, ahora)} min"
+    } else {
+        val pago = presentacion.pago(mision.recompensa.exp ?: 0, seCuentaSola = mision.tipoMision == TipoMision.TRACKING)
+        if (mision.esperaTrasCompletar == null) pago else "$pago · cada hora"
+    }
+    val interaccion = remember { MutableInteractionSource() }
+    val presionado by interaccion.collectIsPressedAsState()
+    val hundimiento = 4.dp
+    val bajada by animateDpAsState(if (presionado) hundimiento else 0.dp, tween(80), label = "hundir")
+    val forma = CuadrilateroIrregular.Panel
+    Box(
+        modifier
+            .saturacion(if (bloqueada) 0f else 1f)
+            .clickable(interaccion, indication = null, enabled = !bloqueada, onClickLabel = mision.descripcion, role = Role.Button, onClick = alSeleccionar)
+            .semantics(mergeDescendants = true) {},
+    ) {
+        // La base que asoma abajo.
+        Box(Modifier.matchParentSize().offset(y = hundimiento).background(ColoresTF.AzulNoche, forma))
+        Column(
+            Modifier
+                .fillMaxSize()
+                .offset(y = bajada)
+                .background(relleno, forma)
+                .border(3.dp, ColoresTF.AzulNoche, forma)
+                .padding(horizontal = 6.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Image(painterResource(iconoDivision(presentacion.division)), null, Modifier.size(30.dp))
+            TextoMosaico(presentacion.accion, 13, 1.5.dp)
+            // Con contorno: en blanco liso no se lee sobre los rellenos claros de las ligas.
+            TextoMosaico(textoPago, 10, 1.dp)
+        }
+    }
+}
+
+/**
+ * Texto de un mosaico en dos renglones como máximo: si no cabe, la letra se encoge hasta el 80 %
+ * antes de cortarse (en iOS: `.lineLimit(2).minimumScaleFactor(0.8)`). El ancho se lee en el
+ * layout y no con `BoxWithConstraints`: la fila de mosaicos usa `IntrinsicSize.Min`, que no
+ * admite subcomposición.
+ */
+@Composable
+private fun TextoMosaico(texto: String, tamano: Int, grosor: Dp) {
+    val medidor = rememberTextMeasurer()
+    val densidad = LocalDensity.current
+    var anchoDisponible by remember { mutableIntStateOf(0) }
+    val escala = remember(texto, anchoDisponible) {
+        val ancho = anchoDisponible - with(densidad) { (grosor * 2).roundToPx() }
+        if (ancho <= 0) return@remember 1f
+        listOf(1f, 0.95f, 0.9f, 0.85f, 0.8f).firstOrNull { e ->
+            // Una palabra que no cabe se parte y suma renglones: así también se detecta.
+            medidor.measure(texto, ArvoBold.copy(fontSize = (tamano * e).sp), constraints = Constraints(maxWidth = ancho)).lineCount <= 2
+        } ?: 0.8f
+    }
+    TextoContorno(
+        texto, ArvoBold.copy(fontSize = (tamano * escala).sp), ColoresTF.Blanco, Color.Black, grosor,
+        Modifier
+            .fillMaxWidth()
+            .layout { medible, restricciones ->
+                if (restricciones.hasBoundedWidth) anchoDisponible = restricciones.maxWidth
+                val p = medible.measure(restricciones)
+                layout(p.width, p.height) { p.place(0, 0) }
+            },
+        alineacion = TextAlign.Center, maxLineas = 2,
+    )
 }

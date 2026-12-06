@@ -1,5 +1,24 @@
 package com.rudoestudio.tiempofuera.features.ligas
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.stateDescription
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.AccionPopup
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.AlertaRingo
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.recordarUltimo
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.saturacion
+import com.rudoestudio.tiempofuera.core.hapticos.LocalHaptics
+import com.rudoestudio.tiempofuera.domain.servicios.HapticService.TipoNotificacion
+import com.rudoestudio.tiempofuera.domain.ligas.LigasDesbloqueadasRepository
+import com.rudoestudio.tiempofuera.domain.ligas.ProgresoLigaRepository
+import com.rudoestudio.tiempofuera.domain.ligas.cargarOMigrar
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.material3.Text
@@ -64,10 +83,16 @@ import javax.inject.Inject
 class LigasListaViewModel @Inject constructor(
     obtenerLigas: ObtenerLigasUseCase,
     private val expDiaria: ExpDiariaLigaRepository,
+    private val desbloqueadasRepo: LigasDesbloqueadasRepository,
+    private val progresos: ProgresoLigaRepository,
     private val reloj: Clock,
 ) : ViewModel() {
     private val _ligas = MutableStateFlow<List<Liga>>(emptyList())
     val ligas: StateFlow<List<Liga>> = _ligas.asStateFlow()
+
+    /** Las ligas que el usuario eligió formar; las demás se ven bloqueadas (iOS 1.2). */
+    private val _desbloqueadas = MutableStateFlow<Set<Int>?>(null)
+    val desbloqueadas: StateFlow<Set<Int>?> = _desbloqueadas.asStateFlow()
 
     /** Días seguidos cumpliendo cada liga (iOS 1.2). */
     private val _rachas = MutableStateFlow<Map<Int, Int>>(emptyMap())
@@ -81,7 +106,33 @@ class LigasListaViewModel @Inject constructor(
                 AppLogger.error(e, "LigasListaViewModel")
                 emptyList()
             }
-            refrescarRachas()
+            refrescar()
+        }
+    }
+
+    /** Al volver a Inicio: la racha pudo cambiar y el onboarding o la otra pantalla pudo abrir ligas. */
+    fun refrescar() {
+        refrescarRachas()
+        viewModelScope.launch {
+            _desbloqueadas.value = try {
+                desbloqueadasRepo.cargarOMigrar(_ligas.value, progresos)
+            } catch (e: Exception) {
+                AppLogger.error(e, "LigasListaViewModel")
+                _ligas.value.map { it.id }.toSet() // si no se puede leer, mejor todo abierto que todo cerrado
+            }
+        }
+    }
+
+    /** Abrir una liga es gratis y no se puede deshacer. */
+    fun desbloquear(liga: Liga) {
+        val nuevas = _desbloqueadas.value.orEmpty() + liga.id
+        _desbloqueadas.value = nuevas
+        viewModelScope.launch {
+            try {
+                desbloqueadasRepo.guardar(nuevas)
+            } catch (e: Exception) {
+                AppLogger.error(e, "LigasListaViewModel")
+            }
         }
     }
 
@@ -93,16 +144,44 @@ class LigasListaViewModel @Inject constructor(
     }
 }
 
-/** En iOS: `LigasListView`. */
+/**
+ * Las ligas: las que elegiste se abren; las demás se ven grises y con candado, y al tocarlas
+ * pregunta si quieres empezar ese hábito. En iOS: `LigasListView`.
+ */
 @Composable
 fun LigasLista(alAbrirLiga: (Liga) -> Unit, modifier: Modifier = Modifier, viewModel: LigasListaViewModel = hiltViewModel()) {
     val ligas by viewModel.ligas.collectAsStateWithLifecycle()
     val rachas by viewModel.rachas.collectAsStateWithLifecycle()
+    val desbloqueadas by viewModel.desbloqueadas.collectAsStateWithLifecycle()
+    var porDesbloquear by remember { mutableStateOf<Liga?>(null) }
+    val haptics = LocalHaptics.current
     // Al volver de una misión o de la liga, la racha puede haber cambiado.
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refrescarRachas() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refrescar() }
+    // Hasta saber cuáles están abiertas no se pinta nada, para no enseñar candados de más.
+    val abiertas = desbloqueadas ?: return
     Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy((-4).dp)) {
-        ligas.forEach { liga -> TarjetaLiga(liga, rachas[liga.id] ?: 0) { alAbrirLiga(liga) } }
+        ligas.forEach { liga ->
+            if (liga.id in abiertas) {
+                TarjetaLiga(liga, rachas[liga.id] ?: 0, bloqueada = false) { alAbrirLiga(liga) }
+            } else {
+                TarjetaLiga(liga, 0, bloqueada = true) { porDesbloquear = liga }
+            }
+        }
     }
+    val liga = recordarUltimo(porDesbloquear)
+    AlertaRingo(
+        visible = porDesbloquear != null,
+        titulo = "¿Empezar este hábito?",
+        mensaje = liga?.let { "Se abrirá ${it.nombre} y podrás hacer sus misiones." }.orEmpty(),
+        alCerrar = { porDesbloquear = null },
+        acciones = listOf(
+            AccionPopup("¡VAMOS!") {
+                liga?.let(viewModel::desbloquear)
+                haptics.notificacion(TipoNotificacion.EXITO)
+            },
+            AccionPopup("Ahora no", AccionPopup.Estilo.SECUNDARIO),
+        ),
+    )
 }
 
 /** Lo que dice cada liga debajo del nombre. En iOS: `LigaCardView.descripcionLiga`. */
@@ -129,15 +208,28 @@ private val AnchoDiseno = 432.dp
 private val AltoDiseno = 154.dp
 private val MargenLateral = 16.dp
 
-/** En iOS: `LigaCardView`. */
+/**
+ * En iOS: `LigaCardView`. [bloqueada]: un hábito que el usuario no ha elegido, gris y con
+ * candado. La usa también el onboarding ("¿Qué hábitos quieres formar?").
+ */
 @Composable
-private fun TarjetaLiga(liga: Liga, rachaDias: Int, alTocar: () -> Unit) {
-    BoxWithConstraints(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+internal fun TarjetaLiga(liga: Liga, rachaDias: Int, bloqueada: Boolean, modifier: Modifier = Modifier, alTocar: (() -> Unit)?) {
+    BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val escala = ((maxWidth - MargenLateral * 2) / AnchoDiseno).coerceAtMost(1f)
         Box(
             Modifier
                 .size(AnchoDiseno * escala, AltoDiseno * escala)
-                .clickable(role = Role.Button, onClickLabel = "Abrir ${liga.nombre}", onClick = alTocar),
+                .saturacion(if (bloqueada) 0f else 1f)
+                .alpha(if (bloqueada) 0.8f else 1f)
+                .then(
+                    if (alTocar == null) Modifier
+                    else Modifier.clickable(
+                        role = Role.Button,
+                        onClickLabel = if (bloqueada) "Empezar este hábito" else "Abrir ${liga.nombre}",
+                        onClick = alTocar,
+                    ),
+                )
+                .semantics { if (bloqueada) stateDescription = "Bloqueada" },
             contentAlignment = Alignment.Center,
         ) {
             Box(
@@ -153,7 +245,20 @@ private fun TarjetaLiga(liga: Liga, rachaDias: Int, alTocar: () -> Unit) {
                         TextoContorno(descripcion(liga.id), TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold, fontSize = 18.sp), ColoresTF.Blanco, Color.Black, 2.dp)
                     }
                     val estrella = liga.luchadorEstrella
-                    ImagenPixel(AssetsIos.imagen(estrella.imagen) ?: AssetsIos.imagen(estrella.nombre) ?: R.drawable.ringo, 100.dp, Modifier.rotate(4f))
+                    Box(contentAlignment = Alignment.Center) {
+                        ImagenPixel(AssetsIos.imagen(estrella.imagen) ?: AssetsIos.imagen(estrella.nombre) ?: R.drawable.ringo, 100.dp, Modifier.rotate(4f))
+                        if (bloqueada) {
+                            Icon(
+                                Icons.Filled.Lock, null, tint = ColoresTF.Blanco,
+                                modifier = Modifier
+                                    .offset(y = 10.dp)
+                                    .background(ColoresTF.AzulNoche, CircleShape)
+                                    .border(3.dp, ColoresTF.Blanco, CircleShape)
+                                    .padding(10.dp)
+                                    .size(24.dp),
+                            )
+                        }
+                    }
                 }
                 // La racha de la liga, en una etiqueta arriba a la izquierda (iOS 1.2).
                 if (rachaDias > 0) {

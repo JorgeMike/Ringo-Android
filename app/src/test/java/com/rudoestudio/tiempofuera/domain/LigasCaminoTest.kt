@@ -11,11 +11,11 @@ class LigasCaminoTest {
     private val niveles = DatosPreview.ligas.first().niveles(Random(1))
 
     @Test
-    fun `se ve hasta la siguiente barrera sin vencer`() {
+    fun `se ve hasta la siguiente barrera sin vencer y dos niveles mas`() {
         val inicio = ProgresoUsuarioLiga(1)
-        assertEquals(10, EvaluadorProgresoLiga.nivelesVisibles(niveles, inicio).last().id)
+        assertEquals(12, EvaluadorProgresoLiga.nivelesVisibles(niveles, inicio).last().id)
         val vencida = inicio.copy(nivelesDesbloqueados = setOf(10))
-        assertEquals(25, EvaluadorProgresoLiga.nivelesVisibles(niveles, vencida).last().id)
+        assertEquals(27, EvaluadorProgresoLiga.nivelesVisibles(niveles, vencida).last().id)
     }
 
     @Test

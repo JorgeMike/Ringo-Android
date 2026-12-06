@@ -50,7 +50,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.rudoestudio.tiempofuera.R
 import com.rudoestudio.tiempofuera.core.designsystem.ColoresTF
-import com.rudoestudio.tiempofuera.core.designsystem.PantallaPendiente
 import com.rudoestudio.tiempofuera.core.designsystem.TiempoFueraTheme
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonL
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.ImagenPixel
@@ -69,7 +68,7 @@ import kotlinx.coroutines.launch
 import kotlin.math.hypot
 import kotlin.math.min
 
-// Pasos 13 a 15 del onboarding: firmar, recompensa y primer hábito.
+// Pasos 13 y 14 del onboarding: firmar y recompensa. El 15 está en HabitoInicialPaso.kt.
 
 private const val DIAMETRO_BASE = 150f
 
@@ -198,14 +197,6 @@ fun RecompensaPaso(alContinuar: () -> Unit) {
             )
             BotonL(ColoresTF.Amarillo, "ABRIR SOBRE", alTocar = { abriendo = true }, modifier = Modifier.padding(top = 20.dp))
         }
-    }
-}
-
-/** Paso 15. En iOS también es provisional (`HabitoInicialView`: un texto y "Continuar"). */
-@Composable
-fun HabitoInicialPaso(alContinuar: () -> Unit) {
-    PantallaPendiente(titulo = "Tu primer hábito", tarea = "M4.16", fondo = ColoresTF.Celeste) {
-        BotonL(ColoresTF.Amarillo, "¡AL RING!", alTocar = alContinuar)
     }
 }
 

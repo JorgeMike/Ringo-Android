@@ -309,3 +309,11 @@ class EventosRachaFake : EventoRachaRepository {
         reparable = null
     }
 }
+
+class LigasDesbloqueadasFake(var ids: Set<Int>? = null) : com.rudoestudio.tiempofuera.domain.ligas.LigasDesbloqueadasRepository {
+    override suspend fun obtener() = ids
+
+    override suspend fun guardar(ids: Set<Int>) {
+        this.ids = ids
+    }
+}

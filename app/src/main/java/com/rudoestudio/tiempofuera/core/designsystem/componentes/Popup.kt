@@ -1,5 +1,9 @@
 package com.rudoestudio.tiempofuera.core.designsystem.componentes
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.platform.LocalDensity
+import com.rudoestudio.tiempofuera.core.designsystem.PirataOne
 import android.os.Build
 import android.view.WindowManager
 import androidx.compose.animation.AnimatedVisibility
@@ -114,8 +118,8 @@ fun PopupRingo(
                         )
                     }
                     // El centro del título va sobre el borde de arriba del panel.
-                    TituloGrande(
-                        titulo, 40,
+                    TituloPopup(
+                        titulo,
                         Modifier
                             .align(Alignment.TopCenter)
                             .padding(horizontal = 12.dp)
@@ -123,13 +127,32 @@ fun PopupRingo(
                                 val p = medible.measure(restricciones)
                                 layout(p.width, p.height) { p.place(0, -p.height / 2) }
                             },
-                        alineacion = TextAlign.Center,
                     )
                 }
             }
         }
     }
 }
+
+/**
+ * El título del popup en un solo renglón: si no cabe, la letra se encoge hasta el 60 % (en iOS:
+ * `.lineLimit(1).minimumScaleFactor(0.6)`). Sin esto, un título largo baja a dos renglones y se
+ * encima con el mensaje.
+ */
+@Composable
+private fun TituloPopup(titulo: String, modifier: Modifier) {
+    val medidor = rememberTextMeasurer()
+    val densidad = LocalDensity.current
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val ancho = remember(titulo) {
+            medidor.measure(titulo, TextStyle(fontFamily = PirataOne, fontSize = TAMANO_TITULO.sp), softWrap = false, maxLines = 1).size.width
+        } + with(densidad) { 10.dp.roundToPx() } // contorno y sombra
+        val escala = (constraints.maxWidth.toFloat() / ancho).coerceIn(0.6f, 1f)
+        TituloGrande(titulo, (TAMANO_TITULO * escala).toInt(), alineacion = TextAlign.Center)
+    }
+}
+
+private const val TAMANO_TITULO = 40
 
 /**
  * Una ventana encima de todo que ocupa la pantalla entera, barras del sistema y franja de la

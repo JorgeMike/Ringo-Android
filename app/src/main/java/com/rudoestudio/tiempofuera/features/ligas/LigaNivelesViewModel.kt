@@ -1,6 +1,8 @@
 package com.rudoestudio.tiempofuera.features.ligas
 
 import com.rudoestudio.tiempofuera.domain.ligas.racha
+import com.rudoestudio.tiempofuera.domain.ligas.TramoLiga
+import com.rudoestudio.tiempofuera.domain.misiones.SesionesMision
 import com.rudoestudio.tiempofuera.domain.ligas.diasCumplidos
 import com.rudoestudio.tiempofuera.domain.ligas.consuelo
 import com.rudoestudio.tiempofuera.domain.ligas.ExpDiariaLigaRepository
@@ -62,8 +64,22 @@ data class EstadoLiga(
     /** "Tu constancia te abrió el paso…" tras perder una pelea y pasar con medio premio. */
     val avisoPase: String? = null,
     val error: String? = null,
+    /** Misión con reloj en curso: las demás de la bandeja se apagan. */
+    val misionEnCurso: Int? = null,
 ) {
     val paleta: PaletaLiga get() = PaletaLiga.para(liga?.id ?: 1)
+
+    /** Los 5 tramos del camino (iOS 1.2). */
+    val tramos: List<TramoLiga> get() = TramoLiga.tramos(liga?.id ?: 1)
+
+    fun tramoQueAbre(nivel: NivelLiga): TramoLiga? = tramos.firstOrNull { it.niveles.first == nivel.id }
+
+    fun superado(tramo: TramoLiga): Boolean = progreso?.let { TramoLiga.superado(tramo, it) } ?: false
+
+    fun cerrado(tramo: TramoLiga): Boolean = progreso?.let { TramoLiga.cerrado(tramo, it) } ?: true
+
+    /** Los niveles de un tramo que no se ha abierto se ven apagados. */
+    fun enTramoCerrado(nivel: NivelLiga): Boolean = tramos.firstOrNull { nivel.id in it.niveles }?.let(::cerrado) ?: false
 
     val visibles: List<NivelLiga>
         get() = progreso?.let { EvaluadorProgresoLiga.nivelesVisibles(niveles, it) }.orEmpty()
@@ -110,6 +126,7 @@ class LigaNivelesViewModel @Inject constructor(
     eventos: MisionesEventos,
     private val esperas: EsperaMisionesRepository,
     private val expDiaria: ExpDiariaLigaRepository,
+    sesiones: SesionesMision,
     private val reloj: Clock,
 ) : ViewModel() {
     /** El festejo de cobrar la barrera con consuelo espera a que se cierre el aviso del pase. */
@@ -136,6 +153,9 @@ class LigaNivelesViewModel @Inject constructor(
         }
         viewModelScope.launch {
             perfiles.perfil.collect { p -> _estado.update { it.copy(luchador = p.luchadorSeleccionado) } }
+        }
+        viewModelScope.launch {
+            sesiones.sesion.collect { s -> _estado.update { it.copy(misionEnCurso = s?.misionId) } }
         }
         // Una misión de esta liga da experiencia: el camino avanza sin recargar.
         viewModelScope.launch {
