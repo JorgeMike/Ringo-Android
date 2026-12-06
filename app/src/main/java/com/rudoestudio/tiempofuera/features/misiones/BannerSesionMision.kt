@@ -1,15 +1,36 @@
 package com.rudoestudio.tiempofuera.features.misiones
 
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import com.rudoestudio.tiempofuera.R
+import com.rudoestudio.tiempofuera.core.designsystem.AssetsIos
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.ParalelogramoShape
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.TextoContorno
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.recordarUltimo
+import com.rudoestudio.tiempofuera.domain.perfil.UserProfileRepository
+import kotlinx.coroutines.flow.combine
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
@@ -26,7 +47,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
@@ -42,34 +62,51 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.time.Instant
 import javax.inject.Inject
 
 /** La misión en curso con su sesión, para el aviso de arriba. */
-data class MisionEnCurso(val mision: Mision, val sesion: SesionTiempo)
+data class MisionEnCurso(val mision: Mision, val sesion: SesionTiempo, @DrawableRes val luchador: Int)
 
 @HiltViewModel
 class BannerSesionViewModel @Inject constructor(
     sesiones: SesionesMision,
+    perfiles: UserProfileRepository,
     private val obtenerMision: ObtenerMisionPorIdUseCase,
 ) : ViewModel() {
-    val enCurso: StateFlow<MisionEnCurso?> = sesiones.sesion
-        .map { s -> s?.let { obtenerMision(it.misionId)?.let { m -> MisionEnCurso(m, it) } } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val enCurso: StateFlow<MisionEnCurso?> = combine(sesiones.sesion, perfiles.perfil) { s, perfil ->
+        s?.let {
+            obtenerMision(it.misionId)?.let { m ->
+                val l = perfil.luchadorSeleccionado
+                MisionEnCurso(m, it, AssetsIos.imagen(l.imagen) ?: AssetsIos.imagen(l.nombre) ?: R.drawable.ringo)
+            }
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }
 
 /**
- * Aviso arriba de las tabs mientras hay una misión con reloj (temporizador o meditación): muestra el tiempo y
- * regresa a la misión al tocarlo (M5.4). En iOS: `SesionMisionBannerView`.
+ * Franja arriba de las tabs mientras corre una misión de tiempo o meditación (M5.4, iOS 1.2):
+ * el luchador trotando, el estado en una etiqueta inclinada, el reloj en badges como en la
+ * misión y un toque para volver. En iOS: `SesionMisionBannerView`.
  */
 @Composable
 fun BannerSesionMision(alAbrir: (Mision) -> Unit, visible: Boolean, viewModel: BannerSesionViewModel = hiltViewModel()) {
     val enCurso by viewModel.enCurso.collectAsStateWithLifecycle()
-    AnimatedVisibility(visible && enCurso != null, enter = expandVertically(), exit = shrinkVertically()) {
-        enCurso?.let { BannerContenido(it, alAbrir) }
+    val ultimo = recordarUltimo(enCurso)
+    AnimatedVisibility(
+        visible && enCurso != null,
+        enter = slideInVertically { -it } + fadeIn(),
+        exit = slideOutVertically { -it } + fadeOut(),
+    ) {
+        ultimo?.let { BannerContenido(it, alAbrir) }
     }
+}
+
+private enum class FaseBanner(val texto: String, val color: Color) {
+    CORRIENDO("EN CURSO", ColoresTF.Verde),
+    EN_PAUSA("EN PAUSA", ColoresTF.Amarillo),
+    COMPLETADA("¡RECLAMA TU PREMIO!", ColoresTF.Amarillo),
 }
 
 @Composable
@@ -82,26 +119,64 @@ private fun BannerContenido(enCurso: MisionEnCurso, alAbrir: (Mision) -> Unit) {
         }
     }
     val (mision, sesion) = enCurso
-    val estado = RelojMision.textoEstado(mision, sesion, ahora)
+    val fase = when {
+        RelojMision.seAcabo(mision, sesion, ahora) -> FaseBanner.COMPLETADA
+        RelojMision.corriendo(mision, sesion, ahora) -> FaseBanner.CORRIENDO
+        else -> FaseBanner.EN_PAUSA
+    }
+    val reloj = RelojMision.formato(RelojMision.segundosEnPantalla(mision, sesion, ahora))
+    val interaccion = remember { MutableInteractionSource() }
+    val presionado by interaccion.collectIsPressedAsState()
 
     Row(
         Modifier
             .fillMaxWidth()
-            .background(ColoresTF.Azul)
-            .clickable { alAbrir(mision) }
+            .background(ColoresTF.AzulTienda)
+            .drawBehind { drawRect(ColoresTF.AzulNoche, Offset(0f, size.height - 4.dp.toPx()), Size(size.width, 4.dp.toPx())) }
+            .clickable(interaccion, indication = null) { alAbrir(mision) }
+            .graphicsLayer { alpha = if (presionado) 0.85f else 1f }
             .statusBarsPadding()
-            .heightIn(min = 44.dp)
-            .padding(16.dp)
-            .semantics(mergeDescendants = true) { contentDescription = "Volver a ${mision.titulo}, $estado" },
+            .padding(horizontal = 16.dp, vertical = 10.dp)
+            .semantics(mergeDescendants = true) {
+                contentDescription = "Volver a ${mision.titulo}, ${RelojMision.textoEstado(mision, sesion, ahora)}"
+            },
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text("⏱", style = arvo(18))
-        Column(Modifier.weight(1f)) {
-            Text(mision.titulo, style = arvo(14), color = ColoresTF.Blanco, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text("Volver a la misión", style = arvo(11), color = ColoresTF.Blanco.copy(alpha = 0.8f))
+        // Más alto que la franja: asoma por arriba sin agrandar el banner.
+        Box(Modifier.size(52.dp, 40.dp), contentAlignment = Alignment.BottomCenter) {
+            LuchadorTrotando(enCurso.luchador, fase == FaseBanner.CORRIENDO, altura = 56.dp, modifier = Modifier.wrapContentSize(unbounded = true))
         }
-        Text(estado, style = arvo(14), color = ColoresTF.Blanco)
+        EtiquetaFase(fase)
+        Box(Modifier.weight(1f))
+        // Al terminar, la etiqueta ya pide reclamar: el reloj sobra.
+        if (fase != FaseBanner.COMPLETADA) RelojMini(reloj, Modifier.alpha(if (fase == FaseBanner.EN_PAUSA) 0.6f else 1f))
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = ColoresTF.Blanco)
+    }
+}
+
+@Composable
+private fun EtiquetaFase(fase: FaseBanner) {
+    Box(Modifier.rotate(-3f)) {
+        Box(Modifier.matchParentSize().offset(3.dp, 3.dp).background(Color.Black, ParalelogramoShape(8.dp)))
+        Box(Modifier.matchParentSize().background(fase.color, ParalelogramoShape(8.dp)))
+        TextoContorno(fase.texto, pirata(20), ColoresTF.Blanco, Color.Black, 1.dp, Modifier.padding(horizontal = 14.dp), maxLineas = 1)
+    }
+}
+
+/** `TemporizadorBadges` a la medida del banner. En iOS: `RelojMini`. */
+@Composable
+private fun RelojMini(texto: String, modifier: Modifier = Modifier) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy((-2).dp), verticalAlignment = Alignment.CenterVertically) {
+        texto.forEach { c ->
+            Box(
+                Modifier
+                    .size(if (c.isDigit()) 22.dp else 8.dp, 34.dp)
+                    .then(if (c.isDigit()) Modifier.background(Color.Black, ParalelogramoShape(4.dp)) else Modifier),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(c.toString(), style = pirata(22), color = ColoresTF.Blanco)
+            }
+        }
     }
 }

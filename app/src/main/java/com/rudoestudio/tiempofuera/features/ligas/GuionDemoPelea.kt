@@ -120,18 +120,9 @@ object DemoPelea {
         return Fotograma(xJugador, palanca, golpeJugador, golpeRival, rivalGolpeado, vidaRival, mensaje, objetivo, acercamiento, presionando)
     }
 
-    /**
-     * El puño que enseña qué tocar: llega en [llegada], se queda [duracion] y se va en 0.3 s.
-     * En iOS: `PunoDemo.acercamiento(en:llegada:duracion:)`.
-     */
-    fun acercamientoPuno(t: Double, llegada: Double, duracion: Double): Double {
-        val salida = llegada + duracion
-        return when {
-            t < llegada -> max(t / llegada, 0.0)
-            t < salida -> 1.0
-            else -> max(1 - (t - salida) / 0.3, 0.0)
-        }
-    }
+    /** El puño que enseña qué tocar. En iOS: `PunoDemo.acercamiento(en:llegada:duracion:)`. */
+    fun acercamientoPuno(t: Double, llegada: Double, duracion: Double): Double =
+        com.rudoestudio.tiempofuera.features.misiones.RitmoDemo.acercamiento(t, llegada, duracion)
 
     private fun interpolar(a: Double, b: Double, k: Double) = a + (b - a) * k.coerceIn(0.0, 1.0)
 }

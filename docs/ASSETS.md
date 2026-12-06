@@ -69,6 +69,7 @@ equivalente de `Image("Nombre")` de iOS.
 | Imagenes/Tarjetas | `tarjetaEpica` | png | `R.drawable.tarjeta_epica` |
 | Imagenes/Tarjetas | `tarjetaLegendaria` | png | `R.drawable.tarjeta_legendaria` |
 | Imagenes/Tarjetas | `tarjetaRara` | png | `R.drawable.tarjeta_rara` |
+| Imagenes | `imagen-ejemplo` | jpg | `R.drawable.imagen_ejemplo` |
 | . | `Isotipo` | svg | `R.drawable.isotipo` |
 | . | `IsotipoConFondo` | svg | `R.drawable.isotipo_con_fondo` |
 | . | `Logotipo` | svg | `R.drawable.logotipo` |

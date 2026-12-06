@@ -15,6 +15,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -118,7 +119,8 @@ internal fun PunoDemo(acercamiento: Double, presionando: Boolean, modifier: Modi
         ImageBitmap.imageResource(if (presionando) R.drawable.mano_b else R.drawable.mano_a), null,
         contentScale = ContentScale.Fit, filterQuality = FilterQuality.None,
         modifier = modifier
-            .size(tamano)
+            // Siempre a su tamaño: va encima de botones más bajos que ella (en iOS, un overlay).
+            .requiredSize(tamano)
             .graphicsLayer {
                 rotationZ = -20f
                 translationX = ((1 - acercamiento) * 40).toFloat() * density

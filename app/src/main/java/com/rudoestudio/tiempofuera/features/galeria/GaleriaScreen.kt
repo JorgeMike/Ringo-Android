@@ -1,5 +1,9 @@
 package com.rudoestudio.tiempofuera.features.galeria
 
+import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_MISIONES_LIGA
+import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_MISIONES_DIARIAS
+import com.rudoestudio.tiempofuera.features.misiones.tieneDemo
+import com.rudoestudio.tiempofuera.features.misiones.DemoMision
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.runtime.mutableIntStateOf
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.fondoPanel
@@ -327,6 +331,23 @@ fun GaleriaScreen(alVolver: () -> Unit) {
                     .verticalScroll(scroll),
             ) {
                 repeat(12) { Text("Renglón ${it + 1}", style = MaterialTheme.typography.titleMedium, color = ColoresTF.Blanco) }
+            }
+        }
+
+        Seccion("Demos de misión · M15.4") {
+            // Una misión del catálogo de cada tipo que tiene demo.
+            val ejemplos = remember {
+                (CATALOGO_MISIONES_DIARIAS + CATALOGO_MISIONES_LIGA)
+                    .filter { tieneDemo(it.tipoMision) }
+                    .distinctBy { it.tipoMision }
+            }
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ejemplos.forEach { m ->
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(m.tipoMision?.name.orEmpty(), color = ColoresTF.Blanco)
+                        DemoMision(m, R.drawable.ringo)
+                    }
+                }
             }
         }
 

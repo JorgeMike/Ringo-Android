@@ -116,7 +116,7 @@ internal fun TomarFotoMision(mision: Mision, luchador: Int?, alReclamar: () -> U
         label = "borde",
     )
 
-    ColumnaMision(Modifier.padding(bottom = 24.dp), Arrangement.spacedBy(20.dp)) {
+    MisionLayout(espaciado = 20.dp, contenido = {
         Row(verticalAlignment = Alignment.CenterVertically) {
             TituloBuscaObjetos(Modifier.offset(x = 24.dp))
             ImagenPixel(luchador ?: R.drawable.ringo, 120.dp, Modifier.rotate(8f))
@@ -163,12 +163,13 @@ internal fun TomarFotoMision(mision: Mision, luchador: Int?, alReclamar: () -> U
             )
         }
         Spacer(Modifier.weight(1f))
+    }, acciones = {
         if (completado) {
-            BotonL(ColoresTF.Verde, "¡RECLAMAR!", alTocar = alReclamar)
+            BotonL(ColoresTF.Verde, "¡RECLAMAR RECOMPENSA!", alTocar = alReclamar)
         } else {
             BotonL(ColoresTF.Amarillo, if (foto == null) "¡TOMAR FOTO!" else "¡OTRA FOTO!", alTocar = ::abrirCamara, habilitado = !analizando)
         }
-    }
+    })
 }
 
 /** "34%" sobre el badge, abajo a la derecha de la foto. */

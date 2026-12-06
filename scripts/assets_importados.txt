@@ -62,6 +62,7 @@ drawable-nodpi/tarjeta_comun.png
 drawable-nodpi/tarjeta_epica.png
 drawable-nodpi/tarjeta_legendaria.png
 drawable-nodpi/tarjeta_rara.png
+drawable-nodpi/imagen_ejemplo.jpg
 drawable-xxxhdpi/isotipo.png
 drawable-xxxhdpi/isotipo_con_fondo.png
 drawable-xxxhdpi/logotipo.png

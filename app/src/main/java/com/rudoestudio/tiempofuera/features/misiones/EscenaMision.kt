@@ -72,8 +72,8 @@ private val STICKERS = listOf(
     R.drawable.sticker_6, R.drawable.sticker_7, R.drawable.sticker_8, R.drawable.sticker_9,
 )
 
-/** Los stickers se ven al 40 % de su tamaño (en iOS: `escalaSticker`). */
-private const val ESCALA_STICKER = 0.4f
+/** Los stickers se ven al 50 % de su tamaño (en iOS: `escalaSticker`, 0.5 desde iOS 1.2). */
+private const val ESCALA_STICKER = 0.5f
 
 /** En iOS: `EscenaViewModel.Estado`. */
 private enum class FaseEscena { MEMORIZANDO, COLOCANDO, VERIFICADO, COMPLETADO }
@@ -169,7 +169,11 @@ internal fun EscenaMision(mision: Mision, alReclamar: () -> Unit) {
     }
 
     Box(Modifier.fillMaxSize().onGloballyPositioned { raiz = it }) {
-        Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(
+            Modifier.fillMaxSize().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             Titulo("REACOMODA", "la escena")
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 MarcoEscena(Modifier.onGloballyPositioned { escena = it }) { ancho, alto ->
@@ -242,10 +246,10 @@ private fun Modifier.centradoEn(punto: PuntoEscena, ancho: Dp, alto: Dp): Modifi
     offset(ancho * punto.x.toFloat(), alto * punto.y.toFloat()).centrado()
 
 @Composable
-private fun Sticker(imagen: Int, modifier: Modifier = Modifier, escalaExtra: Float = 1f) {
+internal fun Sticker(imagen: Int, modifier: Modifier = Modifier, escalaExtra: Float = 1f, escala: Float = ESCALA_STICKER) {
     val pintor = painterResource(imagen)
     val tamano = with(LocalDensity.current) { DpSize(pintor.intrinsicSize.width.toDp(), pintor.intrinsicSize.height.toDp()) }
-    Image(pintor, null, modifier.size(tamano.width * ESCALA_STICKER * escalaExtra, tamano.height * ESCALA_STICKER * escalaExtra))
+    Image(pintor, null, modifier.size(tamano.width * escala * escalaExtra, tamano.height * escala * escalaExtra))
 }
 
 /** Los stickers que faltan por acomodar, sobre su placa chueca. */
@@ -324,7 +328,7 @@ private val AzulMarco = Color(0xFF0079BE)
  * `MarcoEscenaView`.
  */
 @Composable
-private fun MarcoEscena(modifier: Modifier, contenido: @Composable (ancho: Dp, alto: Dp) -> Unit) {
+internal fun MarcoEscena(modifier: Modifier, contenido: @Composable (ancho: Dp, alto: Dp) -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val relacion = MARCO_ANCHO / MARCO_ALTO
         val (ancho, alto) = if (maxWidth / maxHeight > relacion) maxHeight * relacion to maxHeight else maxWidth to maxWidth / relacion

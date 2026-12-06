@@ -15,6 +15,7 @@ recursos (no hace falta Inkscape): solo regenera la tabla y `AssetsIos.kt`.
           incrustadas y otros usan máscaras, que VectorDrawable no soporta; así todos
           quedan igual que en iOS. 1 pt de iOS = 1 dp de Android.
 - WAV  -> res/raw/
+- JPEG -> res/drawable-nodpi/ como .jpg, igual que los PNG (fotos de ejemplo de las demos).
 - Nombre del recurso = nombre del imageset/dataset en snake_case (Android solo acepta
   [a-z0-9_]). Ej.: "FondoTitulos2" -> fondo_titulos2, "sticker-1" -> sticker_1.
 """
@@ -71,6 +72,7 @@ def main() -> int:
 
     destinos = {
         "png": RES / "drawable-nodpi",
+        "jpg": RES / "drawable-nodpi",
         "svg": RES / "drawable-xxxhdpi",
         "wav": RES / "raw",
     }
@@ -93,10 +95,11 @@ def main() -> int:
         conteo[snake(s.stem)] = conteo.get(snake(s.stem), 0) + 1
     vistos: dict[str, Path] = {}
     for s in sets:
-        origen = archivo_de(s, ".svg") or archivo_de(s, ".png") or archivo_de(s, ".wav")
+        origen = (archivo_de(s, ".svg") or archivo_de(s, ".png") or archivo_de(s, ".wav")
+                  or archivo_de(s, ".jpeg") or archivo_de(s, ".jpg"))
         if origen is None:
             continue
-        tipo = origen.suffix.lower().lstrip(".")
+        tipo = origen.suffix.lower().lstrip(".").replace("jpeg", "jpg")
         nombre = snake(s.stem)
         if conteo[nombre] > 1:
             nombre = f"{snake(s.parent.name)}_{nombre}"
@@ -107,9 +110,9 @@ def main() -> int:
         vistos[nombre] = s
         carpeta = destinos[tipo]
         if solo_tablas:
-            destino = carpeta / f"{nombre}.{'wav' if tipo == 'wav' else 'png'}"
-        elif tipo == "png":
-            destino = carpeta / f"{nombre}.png"
+            destino = carpeta / f"{nombre}.{tipo if tipo in ('wav', 'jpg') else 'png'}"
+        elif tipo in ("png", "jpg"):
+            destino = carpeta / f"{nombre}.{tipo}"
             shutil.copyfile(origen, destino)
         elif tipo == "svg":
             destino = carpeta / f"{nombre}.png"

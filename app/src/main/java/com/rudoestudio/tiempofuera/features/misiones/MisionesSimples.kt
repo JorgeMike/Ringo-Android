@@ -78,8 +78,8 @@ import kotlin.math.sin
 // Las misiones que no usan sensores: temporizador (M6.2) y contador de acciones (M6.4).
 
 /** Dos botones en fila caben en el ancho de uno. En iOS: `TiempoView.Layout.anchoBotonFila`. */
-private val ESPACIO_BOTONES_FILA = 12.dp
-private val ANCHO_BOTON_FILA = (ANCHO_BOTON_L - ESPACIO_BOTONES_FILA) / 2
+internal val ESPACIO_BOTONES_FILA = 12.dp
+internal val ANCHO_BOTON_FILA = (ANCHO_BOTON_L - ESPACIO_BOTONES_FILA) / 2
 
 /**
  * Temporizador (M6.2): "Al ring contra el reloj". Bloquea las apps de distracción mientras
@@ -103,7 +103,7 @@ internal fun TiempoMision(mision: Mision, estado: EstadoFlujo, viewModel: Mision
     val vueltas = if (abierto && sesion != null) RelojMision.vueltas(mision, RelojMision.transcurrido(sesion, ahora)) else 0
     val progreso by animateFloatAsState(RelojMision.progreso(mision, sesion, ahora), tween(1_000, easing = LinearEasing), label = "reloj")
 
-    ColumnaMision(Modifier.padding(bottom = 32.dp)) {
+    MisionLayout(contenido = {
         Titulo("AL RING", "contra el reloj")
         TextoContorno(
             mision.descripcion, arvo(18), ColoresTF.Blanco, ColoresTF.Negro, 2.dp,
@@ -122,12 +122,13 @@ internal fun TiempoMision(mision: Mision, estado: EstadoFlujo, viewModel: Mision
                     style = Stroke(grosor, cap = StrokeCap.Round),
                 )
             }
-            LuchadorTrotando(estado.luchador ?: R.drawable.ringo, corriendo)
+            LuchadorTrotando(estado.luchador ?: R.drawable.ringo, corriendo, altura = 180.dp)
             GotasDeSudor(corriendo)
             if (abierto) RecompensaVueltas(mision, vueltas, Modifier.align(Alignment.TopEnd))
         }
         RelojEnBadges(segundos, Modifier.offset(y = (-32).dp))
         Spacer(Modifier.weight(1f))
+    }, acciones = {
         // iOS 1.2: ya empezada, PAUSAR/REANUDAR junto a un solo botón que es ME RINDO hasta
         // la primera vuelta y RECLAMAR después. ME RINDO sale de la misión.
         val iniciada = sesion != null && !terminada
@@ -161,7 +162,7 @@ internal fun TiempoMision(mision: Mision, estado: EstadoFlujo, viewModel: Mision
                 modifier = Modifier.padding(top = 8.dp, start = 32.dp, end = 32.dp),
             )
         }
-    }
+    })
 }
 
 /**
@@ -230,15 +231,6 @@ internal fun RelojEnBadges(segundos: Int, modifier: Modifier = Modifier) {
     }
 }
 
-@Composable
-private fun LineaDecorativa(espejada: Boolean) {
-    Image(
-        painterResource(R.drawable.linea_decor), null,
-        colorFilter = ColorFilter.tint(ColoresTF.Negro),
-        modifier = Modifier.graphicsLayer { scaleX = if (espejada) -1f else 1f },
-    )
-}
-
 /** Antes de empezar hay que tener apps que bloquear. En iOS: `solicitudSeleccion`. */
 @Composable
 private fun PedirApps(alElegir: () -> Unit) {
@@ -256,33 +248,12 @@ private fun PedirApps(alElegir: () -> Unit) {
     }
 }
 
-/** Salta y se balancea mientras corre el reloj. En iOS: `luchadorTrotando` (TimelineView). */
-@Composable
-private fun LuchadorTrotando(imagen: Int, corriendo: Boolean) {
-    val pasos = rememberInfiniteTransition(label = "trote")
-    // Un ciclo de seno son dos pasos: 2.8 pasos por segundo, como iOS.
-    val fase by pasos.animateFloat(0f, (2 * PI).toFloat(), infiniteRepeatable(tween(DURACION_PASO_DOBLE_MS, easing = LinearEasing)), label = "fase")
-    val salto = if (corriendo) abs(sin(fase)) else 0f
-    val balanceo = if (corriendo) sin(fase) else 0f
-    ImagenPixel(
-        imagen,
-        150.dp,
-        Modifier.graphicsLayer {
-            transformOrigin = TransformOrigin(0.5f, 1f)
-            scaleY = 1f - (1f - salto) * 0.06f + salto * 0.03f
-            rotationZ = (if (corriendo) 5f else 0f) + balanceo * 6f
-            translationX = (balanceo * 3).dp.toPx()
-            translationY = (-salto * 14).dp.toPx()
-        },
-    )
-}
-
 /**
  * Gotas que salen de la cabeza mientras corre. En iOS: `GotasDeSudor`; allá son el
  * símbolo "drop.fill", aquí una gota dibujada (celeste con borde blanco).
  */
 @Composable
-private fun GotasDeSudor(activo: Boolean) {
+internal fun GotasDeSudor(activo: Boolean) {
     if (!activo) return
     val tiempo = rememberInfiniteTransition(label = "gotas")
     val t by tiempo.animateFloat(0f, 1000f, infiniteRepeatable(tween(1_000_000, easing = LinearEasing)), label = "t")
@@ -305,7 +276,6 @@ private fun GotasDeSudor(activo: Boolean) {
     }
 }
 
-private const val DURACION_PASO_DOBLE_MS = 714
 private const val CANTIDAD_GOTAS = 6
 private const val DURACION_GOTA = 1.1f
 

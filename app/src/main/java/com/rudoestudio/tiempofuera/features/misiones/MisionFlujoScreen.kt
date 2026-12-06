@@ -1,5 +1,9 @@
 package com.rudoestudio.tiempofuera.features.misiones
 
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.PanelIrregular
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.layout.layout
+import androidx.compose.foundation.layout.ColumnScope
 import com.rudoestudio.tiempofuera.features.privacidad.AvisoConsentimiento
 import com.rudoestudio.tiempofuera.domain.privacidad.TratamientoSensible
 import com.rudoestudio.tiempofuera.features.privacidad.ConsentimientoViewModel
@@ -200,37 +204,85 @@ private fun instrucciones(tipo: TipoMision?) = when (tipo) {
     null -> "Sigue las instrucciones en pantalla para completar tu misión y reclamar tus recompensas."
 }
 
-/** "Tutorial de misión". En iOS: `MisionPreviaView`. */
+/**
+ * "Tutorial de misión". Con demo (iOS 1.2): de qué trata la misión arriba y abajo la misión en
+ * pequeño jugándose sola, en un panel con el título montado en su borde. Sin demo, las
+ * instrucciones en una tarjeta. "VAMOS" va fijo abajo. En iOS: `MisionPreviaView`.
+ */
 @Composable
 private fun MisionPrevia(mision: Mision, luchador: Int?, alComenzar: () -> Unit) {
-    val forma = remember { DiagonalShape(12.dp) }
+    MisionLayout(
+        Modifier.safeDrawingPadding().padding(top = 38.dp),
+        espaciado = 16.dp,
+        contenido = {
+            if (tieneDemo(mision.tipoMision)) ConDemo(mision, luchador ?: R.drawable.ringo) else ConInstrucciones(mision, luchador)
+        },
+        acciones = { BotonL(ColoresTF.Amarillo, "VAMOS", alTocar = alComenzar) },
+    )
+}
+
+@Composable
+private fun ColumnScope.ConDemo(mision: Mision, luchador: Int) {
     Column(
-        Modifier.fillMaxSize().safeDrawingPadding().padding(top = 38.dp).verticalScroll(rememberScrollState()),
+        Modifier.padding(horizontal = 32.dp).padding(top = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Titulo("TUTORIAL", "de misión", Modifier.padding(top = 24.dp))
-        Box(Modifier.padding(top = 24.dp), contentAlignment = Alignment.Center) {
-            ImagenPixel(luchador ?: R.drawable.ringo, 140.dp, Modifier.offset(x = (-8).dp).rotate(-6f))
-            ImagenPixel(R.drawable.i_5_kz_hover, 240.dp, Modifier.offset(8.dp, 10.dp).rotate(4f))
-        }
-        Box(Modifier.offset(y = (-68).dp).padding(horizontal = 24.dp)) {
-            Box(Modifier.matchParentSize().offset(12.dp, 12.dp).background(Color.Black, forma))
-            Box(Modifier.matchParentSize().background(ColoresTF.Celeste, forma))
-            Column(
-                Modifier.padding(horizontal = 20.dp, vertical = 16.dp).padding(bottom = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                TextoConSombra("¿Cómo jugar?", pirata(36), colorSombra = ColoresTF.Azul)
-                Text(instrucciones(mision.tipoMision), style = arvo(15), color = ColoresTF.Blanco.copy(alpha = 0.95f), textAlign = TextAlign.Center)
-            }
-            SeccionRecompensas(
-                mision.recompensa.puntosPoder, mision.recompensa.monedas, mision.recompensa.exp,
-                Modifier.align(Alignment.BottomEnd).offset(32.dp, 40.dp).graphicsLayer { scaleX = 0.75f; scaleY = 0.75f },
-            )
-        }
-        BotonL(ColoresTF.Amarillo, "VAMOS", alTocar = alComenzar, modifier = Modifier.padding(bottom = 24.dp))
+        TextoConSombra(mision.titulo, pirata(40), colorSombra = ColoresTF.Azul, alineacion = TextAlign.Center)
+        Text(mision.descripcion, style = arvo(16), color = ColoresTF.Blanco.copy(alpha = 0.95f), textAlign = TextAlign.Center)
+        SeccionRecompensas(mision.recompensa.puntosPoder, mision.recompensa.monedas, mision.recompensa.exp, Modifier.padding(top = 8.dp))
     }
+    Spacer(Modifier.weight(1f))
+    // El panel con la demo; "TUTORIAL de misión" va montado a la mitad sobre su borde de arriba.
+    Box(Modifier.padding(horizontal = 24.dp).padding(top = MITAD_TITULO_TUTORIAL)) {
+        PanelIrregular(Modifier.fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth().padding(top = MITAD_TITULO_TUTORIAL + 12.dp, bottom = 36.dp), contentAlignment = Alignment.Center) {
+                DemoMision(mision, luchador)
+            }
+        }
+        Titulo(
+            "TUTORIAL", "de misión",
+            Modifier
+                .align(Alignment.TopCenter)
+                .layout { medible, restricciones ->
+                    val p = medible.measure(restricciones)
+                    layout(p.width, p.height) { p.place(0, -p.height / 2) }
+                }
+                .graphicsLayer { scaleX = 0.75f; scaleY = 0.75f },
+        )
+    }
+    Spacer(Modifier.weight(1f))
+}
+
+/** Media altura visible del título "TUTORIAL" al 75 %. */
+private val MITAD_TITULO_TUTORIAL = 44.dp
+
+@Composable
+private fun ColumnScope.ConInstrucciones(mision: Mision, luchador: Int?) {
+    val forma = remember { DiagonalShape(12.dp) }
+    Titulo("TUTORIAL", "de misión", Modifier.padding(top = 24.dp))
+    Spacer(Modifier.weight(1f))
+    Box(Modifier.padding(top = 24.dp), contentAlignment = Alignment.Center) {
+        ImagenPixel(luchador ?: R.drawable.ringo, 140.dp, Modifier.offset(x = (-8).dp).rotate(-6f))
+        ImagenPixel(R.drawable.i_5_kz_hover, 240.dp, Modifier.offset(8.dp, 10.dp).rotate(4f))
+    }
+    Box(Modifier.offset(y = (-68).dp).padding(horizontal = 24.dp)) {
+        Box(Modifier.matchParentSize().offset(12.dp, 12.dp).background(Color.Black, forma))
+        Box(Modifier.matchParentSize().background(ColoresTF.Celeste, forma))
+        Column(
+            Modifier.padding(horizontal = 20.dp, vertical = 16.dp).padding(bottom = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            TextoConSombra("¿Cómo jugar?", pirata(36), colorSombra = ColoresTF.Azul)
+            Text(instrucciones(mision.tipoMision), style = arvo(15), color = ColoresTF.Blanco.copy(alpha = 0.95f), textAlign = TextAlign.Center)
+        }
+        SeccionRecompensas(
+            mision.recompensa.puntosPoder, mision.recompensa.monedas, mision.recompensa.exp,
+            Modifier.align(Alignment.BottomEnd).offset(32.dp, 40.dp).graphicsLayer { scaleX = 0.75f; scaleY = 0.75f },
+        )
+    }
+    Spacer(Modifier.weight(1f))
 }
 
 @Preview(heightDp = 860)

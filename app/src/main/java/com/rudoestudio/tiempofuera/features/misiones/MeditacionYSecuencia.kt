@@ -1,5 +1,11 @@
 package com.rudoestudio.tiempofuera.features.misiones
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -109,7 +115,7 @@ internal fun MeditacionMision(mision: Mision, estado: EstadoFlujo, viewModel: Mi
     val opacidadCirculo by animateFloatAsState(if (inhalando == true) 0.85f else 0.25f, respiracion, label = "opacidad")
     val escalaLuchador by animateFloatAsState(if (inhalando == true) 1.08f else 0.95f, respiracion, label = "luchador")
 
-    ColumnaMision(Modifier.padding(bottom = 32.dp), Arrangement.spacedBy(12.dp)) {
+    MisionLayout(espaciado = 12.dp, contenido = {
         Titulo("Medita", "un ratito")
         TextoContorno(mision.descripcion, arvo(18), ColoresTF.Blanco, ColoresTF.Negro, 2.dp, alineacion = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp))
         Spacer(Modifier.weight(1f))
@@ -118,7 +124,7 @@ internal fun MeditacionMision(mision: Mision, estado: EstadoFlujo, viewModel: Mi
                 drawCircle(ColoresTF.Blanco.copy(alpha = 0.3f), style = Stroke(3.dp.toPx()))
                 drawCircle(ColoresTF.Celeste.copy(alpha = opacidadCirculo), radius = size.minDimension / 2 * escalaCirculo)
             }
-            ImagenPixel(estado.luchador ?: R.drawable.ringo, 150.dp, Modifier.scale(escalaLuchador))
+            ImagenPixel(estado.luchador ?: R.drawable.ringo, 180.dp, Modifier.scale(escalaLuchador))
             if (abierto) RecompensaVueltas(mision, vueltas, Modifier.align(Alignment.TopEnd))
         }
         RelojEnBadges(RelojMision.segundosEnPantalla(mision, sesion, ahora), Modifier.offset(y = (-32).dp))
@@ -131,51 +137,35 @@ internal fun MeditacionMision(mision: Mision, estado: EstadoFlujo, viewModel: Mi
                 },
                 style = arvo(20), color = ColoresTF.Blanco,
             )
-            mision.configuracion.segundosParaRecompensa?.let { unidad ->
-                Text("$vueltas vueltas completadas", style = arvo(12), color = ColoresTF.Blanco)
-                Text("Cada vuelta: ${RelojMision.formato(unidad)}", style = arvo(12), color = ColoresTF.Blanco)
-            }
         }
         Spacer(Modifier.weight(1f))
+    }, acciones = {
+        // iOS 1.2: ya empezada, PAUSAR/REANUDAR junto a un solo botón que es ME RINDO hasta la
+        // primera vuelta y RECLAMAR después, como el temporizador.
+        val iniciada = sesion != null && !terminada
         if (terminada) {
             BotonL(ColoresTF.Amarillo, "RECLAMAR RECOMPENSA", alTocar = { viewModel.reclamar(if (abierto) vueltas else 1) })
-        } else {
-            BotonL(
-                if (corriendo) ColoresTF.Amarillo else ColoresTF.Verde,
-                when {
-                    corriendo -> "PAUSAR"
-                    sesion?.pausada == true -> "SEGUIR"
-                    else -> "INICIAR"
-                },
-                alTocar = {
-                    when {
-                        corriendo -> viewModel.pausar()
-                        sesion?.pausada == true -> viewModel.reanudar()
-                        else -> viewModel.iniciarTiempo()
-                    }
-                },
-                habilitado = !estado.otraEnCurso,
-            )
-            if (abierto) {
-                BotonL(ColoresTF.Amarillo, "TERMINAR Y RECLAMAR", alTocar = viewModel::terminarTiempo, habilitado = vueltas > 0)
+        } else if (iniciada) {
+            Row(horizontalArrangement = Arrangement.spacedBy(ESPACIO_BOTONES_FILA)) {
+                BotonL(
+                    if (corriendo) ColoresTF.Amarillo else ColoresTF.Verde, if (corriendo) "PAUSAR" else "REANUDAR",
+                    alTocar = if (corriendo) viewModel::pausar else viewModel::reanudar,
+                    ancho = ANCHO_BOTON_FILA,
+                )
+                if (abierto && vueltas > 0) {
+                    BotonL(ColoresTF.Amarillo, "RECLAMAR", alTocar = viewModel::terminarTiempo, ancho = ANCHO_BOTON_FILA)
+                } else {
+                    BotonL(ColoresTF.Rojo, "ME RINDO", alTocar = viewModel::rendirseYSalir, ancho = ANCHO_BOTON_FILA)
+                }
             }
-            if (sesion != null) BotonL(ColoresTF.Rojo, "ME RINDO", alTocar = viewModel::rendirse)
+        } else {
+            BotonL(ColoresTF.Verde, "INICIAR", alTocar = viewModel::iniciarTiempo, habilitado = !estado.otraEnCurso)
         }
-    }
-}
-
-/** En iOS: `SecuenciaViewModel.Estado`. */
-private enum class FaseSecuencia(val mensaje: String?) {
-    MOSTRANDO("Memoriza la secuencia..."),
-    TURNO("Tu turno, repite la secuencia"),
-    CORRECTO("¡CAMPEÓN!"),
-    INCORRECTO("Ups, intenta de nuevo"),
-    TIEMPO_AGOTADO("Se acabó el tiempo"),
-    COMPLETADO(null),
+    })
 }
 
 /** Colores de los tambores, en orden. */
-private val ColoresTambor = listOf(ColoresTF.Celeste, ColoresTF.Verde, ColoresTF.Rojo, ColoresTF.Amarillo, ColoresTF.Naranja, ColoresTF.Morado)
+internal val ColoresTambor = listOf(ColoresTF.Celeste, ColoresTF.Verde, ColoresTF.Rojo, ColoresTF.Amarillo, ColoresTF.Naranja, ColoresTF.Morado)
 
 /**
  * Memorizar secuencia (M6.6): los tambores se encienden en orden y hay que repetirlo antes
@@ -192,7 +182,7 @@ internal fun SecuenciaMision(mision: Mision, luchador: Int?, alReclamar: () -> U
     var ronda by remember { mutableIntStateOf(0) }
     /** Sube para volver a mostrar la ronda (después de un error). */
     var intento by remember { mutableIntStateOf(0) }
-    var fase by remember { mutableStateOf(FaseSecuencia.MOSTRANDO) }
+    var fase by remember { mutableStateOf(EstadoSecuencia.MOSTRANDO) }
     var paso by remember { mutableIntStateOf(0) }
     var encendido by remember { mutableStateOf<Int?>(null) }
     var restante by remember { mutableDoubleStateOf(0.0) }
@@ -207,7 +197,7 @@ internal fun SecuenciaMision(mision: Mision, luchador: Int?, alReclamar: () -> U
     }
 
     fun fallar(porTiempo: Boolean) {
-        fase = if (porTiempo) FaseSecuencia.TIEMPO_AGOTADO else FaseSecuencia.INCORRECTO
+        fase = if (porTiempo) EstadoSecuencia.TIEMPO_AGOTADO else EstadoSecuencia.INCORRECTO
         haptics.notificacion(TipoNotificacion.ERROR)
         alcance.launch {
             delay(1_000)
@@ -218,17 +208,17 @@ internal fun SecuenciaMision(mision: Mision, luchador: Int?, alReclamar: () -> U
     // Muestra la ronda y luego corre el tiempo del turno.
     LaunchedEffect(ronda, intento) {
         if (ronda >= rondas.size) return@LaunchedEffect
-        fase = FaseSecuencia.MOSTRANDO
+        fase = EstadoSecuencia.MOSTRANDO
         paso = 0
         delay(600)
         for (tambor in rondas[ronda]) {
             encender(tambor)
             delay(JuegoSecuencia.ENTRE_PASOS_MS)
         }
-        fase = FaseSecuencia.TURNO
+        fase = EstadoSecuencia.TURNO
         total = JuegoSecuencia.tiempoLimite(rondas[ronda].size, ronda)
         val fin = System.currentTimeMillis() + (total * 1000).toLong()
-        while (isActive && fase == FaseSecuencia.TURNO) {
+        while (isActive && fase == EstadoSecuencia.TURNO) {
             restante = (fin - System.currentTimeMillis()) / 1000.0
             if (restante <= 0) {
                 restante = 0.0
@@ -240,17 +230,17 @@ internal fun SecuenciaMision(mision: Mision, luchador: Int?, alReclamar: () -> U
     }
 
     fun tocar(tambor: Int) {
-        if (fase != FaseSecuencia.TURNO) return
+        if (fase != EstadoSecuencia.TURNO) return
         encender(tambor)
         if (tambor != rondas[ronda][paso]) return fallar(porTiempo = false)
         paso++
         if (paso < rondas[ronda].size) return
-        fase = FaseSecuencia.CORRECTO
+        fase = EstadoSecuencia.CORRECTO
         alcance.launch {
             delay(1_000)
             if (ronda + 1 >= rondas.size) {
                 ronda = rondas.size
-                fase = FaseSecuencia.COMPLETADO
+                fase = EstadoSecuencia.COMPLETADO
             } else {
                 ronda++
             }
@@ -258,61 +248,57 @@ internal fun SecuenciaMision(mision: Mision, luchador: Int?, alReclamar: () -> U
     }
 
     val fraccion = (restante / total).coerceIn(0.0, 1.0).toFloat()
-    ColumnaMision(Modifier.padding(bottom = 24.dp), Arrangement.spacedBy(20.dp)) {
+    // Con 3 filas (5–6 tambores) se achican un poco para que quepan la barra de tiempo y el botón.
+    val anchoTambor = if (tambores > 4) 110.dp else 140.dp
+    MisionLayout(espaciado = 20.dp, contenido = {
         Row(verticalAlignment = Alignment.CenterVertically) {
             ImagenPixel(luchador ?: R.drawable.ringo, 120.dp, Modifier.rotate(-12f))
             Titulo("¡Memoriza!", "la secuencia", Modifier.offset(x = (-40).dp))
         }
         Row(Modifier.fillMaxWidth().height(90.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                fase.mensaje?.let {
-                    val color = when (fase) {
-                        FaseSecuencia.CORRECTO -> ColoresTF.Verde
-                        FaseSecuencia.INCORRECTO, FaseSecuencia.TIEMPO_AGOTADO -> ColoresTF.RojoError
-                        else -> ColoresTF.Blanco
-                    }
-                    TextoContorno(it, pirata(28), color, Color.Black, 3.dp, alineacion = TextAlign.Center)
-                }
+            Box(Modifier.weight(1f).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+                AvisoMisionVista(AvisoMision.secuencia(fase))
             }
-            Box(Modifier.weight(1f).scale(0.7f), contentAlignment = Alignment.Center) {
-                Image(painterResource(R.drawable.badge_indicador), null)
-                TextoConSombra(
-                    "${minOf(ronda, rondas.size)} / ${rondas.size}", pirata(56),
-                    color = Color.Black, colorSombra = ColoresTF.Blanco,
-                    modifier = Modifier.rotate(8f).offset((-10).dp, (-10).dp),
-                )
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                BadgeIndicador("${minOf(ronda, rondas.size)} / ${rondas.size}", modifier = Modifier.scale(0.7f))
             }
         }
         Spacer(Modifier.weight(1f))
-        Column(Modifier.padding(horizontal = 40.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
             (0 until tambores).chunked(2).forEach { fila ->
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
                     fila.forEach { i ->
                         Tambor(
                             color = ColoresTambor[i % ColoresTambor.size],
                             encendido = encendido == i,
                             espejado = i % 2 == 1,
-                            habilitado = fase == FaseSecuencia.TURNO,
+                            habilitado = fase == EstadoSecuencia.TURNO,
                             alTocar = { tocar(i) },
-                            modifier = Modifier.weight(1f),
+                            modifier = Modifier.width(anchoTambor),
                         )
                     }
-                    if (fila.size == 1) Spacer(Modifier.weight(1f))
+                    if (fila.size == 1) Spacer(Modifier.width(anchoTambor))
                 }
             }
         }
         Spacer(Modifier.weight(1f))
-        IndicadorTiempo(
-            fraccion, ceil(restante).toInt(),
-            color = when {
-                fraccion < 0.25f -> ColoresTF.RojoError
-                fraccion < 0.5f -> ColoresTF.Amarillo
-                else -> ColoresTF.Verde
-            },
-            modifier = Modifier.alpha(if (fase == FaseSecuencia.TURNO) 1f else 0f),
-        )
-        if (fase == FaseSecuencia.COMPLETADO) BotonL(ColoresTF.Amarillo, "RECLAMAR", alTocar = alReclamar)
-    }
+        // Al completar ya no hace falta reservarle espacio: deja lugar a RECLAMAR.
+        if (fase != EstadoSecuencia.COMPLETADO) {
+            IndicadorTiempo(
+                fraccion, ceil(restante).toInt(),
+                color = when {
+                    fraccion < 0.25f -> ColoresTF.RojoError
+                    fraccion < 0.5f -> ColoresTF.Amarillo
+                    else -> ColoresTF.Verde
+                },
+                modifier = Modifier.alpha(if (fase == EstadoSecuencia.TURNO) 1f else 0f),
+            )
+        }
+    }, acciones = {
+        AnimatedVisibility(fase == EstadoSecuencia.COMPLETADO, enter = slideInVertically { it } + fadeIn()) {
+            BotonL(ColoresTF.Amarillo, "RECLAMAR", alTocar = alReclamar)
+        }
+    })
 }
 
 /** Lienzo del SVG del tambor (144x120). En iOS: `TamborBaseShape` y `TamborCaraShape`. */
@@ -351,23 +337,42 @@ private fun caraTambor(size: Size): Path {
     }
 }
 
-/** Apagado, en gris (en iOS: `.saturation(0)`); encendido, con su color y un poco más grande. */
+/** Base del tambor: #001A29. */
+private val BaseTambor = Color(0xFF001A29)
+
+/**
+ * El tambor dibujado. Apagado se ve a color pero opaco; encendido, más claro, brillando con su
+ * color y un poco más grande (iOS 1.2: `TamborView(color:encendido:)`). [espejado] lo voltea.
+ */
 @Composable
-private fun Tambor(color: Color, encendido: Boolean, espejado: Boolean, habilitado: Boolean, alTocar: () -> Unit, modifier: Modifier) {
-    val escala by animateFloatAsState(if (encendido) 1.05f else 1f, tween(200), label = "tambor")
-    val luminancia = 0.299f * color.red + 0.587f * color.green + 0.114f * color.blue
-    val relleno = if (encendido) color else Color(luminancia, luminancia, luminancia)
+internal fun TamborVista(color: Color, encendido: Boolean, espejado: Boolean, modifier: Modifier = Modifier) {
+    val escala by animateFloatAsState(if (encendido) 1.08f else 1f, tween(200), label = "tambor")
+    val cara = if (encendido) lerp(color, Color.White, 0.18f) else lerp(color, Color.Black, 0.16f).copy(alpha = 0.92f)
     Canvas(
         modifier
             .aspectRatio(TAMBOR_ANCHO / TAMBOR_ALTO)
             .graphicsLayer {
                 scaleX = if (espejado) -escala else escala
                 scaleY = escala
-            }
+            },
+    ) {
+        drawPath(baseTambor(size), BaseTambor)
+        val forma = caraTambor(size)
+        if (encendido) {
+            // El brillo: la cara con un halo de su color y uno blanco más pegado.
+            drawPath(forma, color.copy(alpha = 0.45f), style = Stroke(18.dp.toPx(), join = StrokeJoin.Round))
+            drawPath(forma, Color.White.copy(alpha = 0.6f), style = Stroke(6.dp.toPx(), join = StrokeJoin.Round))
+        }
+        drawPath(forma, cara)
+    }
+}
+
+@Composable
+private fun Tambor(color: Color, encendido: Boolean, espejado: Boolean, habilitado: Boolean, alTocar: () -> Unit, modifier: Modifier) {
+    TamborVista(
+        color, encendido, espejado,
+        modifier
             .clickable(remember { MutableInteractionSource() }, indication = null, enabled = habilitado, role = Role.Button, onClick = alTocar)
             .semantics { contentDescription = "Tambor" },
-    ) {
-        drawPath(baseTambor(size), ColoresTF.AzulNoche)
-        drawPath(caraTambor(size), relleno)
-    }
+    )
 }

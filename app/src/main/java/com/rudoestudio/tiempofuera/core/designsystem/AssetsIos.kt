@@ -76,6 +76,7 @@ object AssetsIos {
         "tarjetaEpica" to R.drawable.tarjeta_epica,
         "tarjetaLegendaria" to R.drawable.tarjeta_legendaria,
         "tarjetaRara" to R.drawable.tarjeta_rara,
+        "imagen-ejemplo" to R.drawable.imagen_ejemplo,
         "Isotipo" to R.drawable.isotipo,
         "IsotipoConFondo" to R.drawable.isotipo_con_fondo,
         "Logotipo" to R.drawable.logotipo,

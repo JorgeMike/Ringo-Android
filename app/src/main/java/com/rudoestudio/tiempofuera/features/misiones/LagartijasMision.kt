@@ -153,9 +153,9 @@ private fun Lagartijas(mision: Mision, luchador: Int?, alGuardarMarca: (Instant,
         label = "borde",
     )
 
-    ColumnaMision(Modifier.padding(bottom = 24.dp), Arrangement.spacedBy(20.dp)) {
+    MisionLayout(espaciado = 24.dp, contenido = {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            ImagenPixel(luchador ?: R.drawable.ringo, 120.dp, Modifier.rotate(-12f))
+            ImagenPixel(luchador ?: R.drawable.ringo, 140.dp, Modifier.rotate(-12f))
             Titulo("Ejercita", "ese cuerpo", Modifier.offset(x = (-40).dp))
         }
         Spacer(Modifier.weight(1f))
@@ -174,25 +174,17 @@ private fun Lagartijas(mision: Mision, luchador: Int?, alGuardarMarca: (Instant,
                     .clipToBounds()
                     .border(if (cerca) 5.dp else 3.dp, borde),
             )
-            ContadorBadge(sesion, Modifier.align(Alignment.BottomEnd).offset(32.dp, 48.dp))
+            ContadorLagartijas(sesion.repeticiones, sesion.objetivo, Modifier.align(Alignment.BottomEnd).offset(32.dp, 48.dp))
         }
         sesion.restante?.let { TextoConSombra(RelojMision.formato(it), arvo(24), colorSombra = ColoresTF.Amarillo) }
         if (sesion.conTiempo) {
             val r = mision.recompensa.multiplicada(sesion.unidadesRecompensa)
             SeccionRecompensas(r.puntosPoder, r.monedas, r.exp)
         }
-        sesion.mensaje?.let {
-            val color = when (sesion.estado) {
-                Estado.SUPERFICIE_INVALIDA -> ColoresTF.Rojo
-                Estado.LISTO -> ColoresTF.Verde
-                else -> ColoresTF.Blanco
-            }
-            TextoContorno(it, arvo(16), color, Color.Black, 2.dp, alineacion = TextAlign.Center, modifier = Modifier.padding(horizontal = 24.dp))
-        }
-        if (sesion.completado) {
-            TextoContorno(sesion.mensajeCompletado, arvo(18), ColoresTF.Verde, Color.Black, 2.dp, alineacion = TextAlign.Center, modifier = Modifier.padding(horizontal = 24.dp))
-        }
+        // El estado en una placa de color (iOS 1.2: `AvisoMision.lagartijas`).
+        AvisoMisionVista(AvisoMision.lagartijas(sesion.estado, sesion.conTiempo, sesion.repeticiones), Modifier.padding(horizontal = 24.dp))
         Spacer(Modifier.weight(1f))
+    }, acciones = {
         when (sesion.estado) {
             Estado.LISTO -> BotonL(ColoresTF.Verde, "COMENZAR", alTocar = {
                 contador.reiniciar()
@@ -200,23 +192,10 @@ private fun Lagartijas(mision: Mision, luchador: Int?, alGuardarMarca: (Instant,
                 inicio = Instant.now()
                 sesion = sesion.iniciar()
             })
-            Estado.COMPLETADO -> BotonL(ColoresTF.Amarillo, "RECLAMAR", alTocar = { alReclamar(sesion.unidadesRecompensa) })
+            Estado.COMPLETADO -> BotonL(ColoresTF.Amarillo, "RECLAMAR RECOMPENSA", alTocar = { alReclamar(sesion.unidadesRecompensa) })
             else -> Unit
         }
-    }
-}
-
-/** "7 / 15" (o solo "7" con tiempo) sobre el badge, abajo a la derecha de la cámara. */
-@Composable
-private fun ContadorBadge(sesion: SesionLagartijas, modifier: Modifier) {
-    val texto = sesion.objetivo?.let { "${sesion.repeticiones} / $it" } ?: "${sesion.repeticiones}"
-    Box(
-        modifier.semantics { contentDescription = "Repeticiones: $texto" },
-        contentAlignment = Alignment.Center,
-    ) {
-        Image(painterResource(R.drawable.badge_indicador), null)
-        TextoConSombra(texto, pirata(56), color = Color.Black, colorSombra = ColoresTF.Blanco, modifier = Modifier.rotate(8f).offset((-10).dp, (-6).dp))
-    }
+    })
 }
 
 /** Avisa si el teléfono está acostado boca arriba, con el sensor de gravedad. */
