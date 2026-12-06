@@ -94,6 +94,10 @@
         <receiver
             android:name=".core.notificaciones.ReceptorNotificacion"
             android:exported="false" />
+        <!-- Pausar o reanudar la misión desde su notificación fija (M15.5). -->
+        <receiver
+            android:name=".core.notificaciones.ReceptorAccionMision"
+            android:exported="false" />
 
         <!-- Bloqueo de apps (M3.5). -->
         <service

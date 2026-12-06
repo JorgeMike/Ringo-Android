@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.features.misiones
 
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.ANCHO_BOTON_L
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
@@ -76,6 +77,10 @@ import kotlin.math.sin
 
 // Las misiones que no usan sensores: temporizador (M6.2) y contador de acciones (M6.4).
 
+/** Dos botones en fila caben en el ancho de uno. En iOS: `TiempoView.Layout.anchoBotonFila`. */
+private val ESPACIO_BOTONES_FILA = 12.dp
+private val ANCHO_BOTON_FILA = (ANCHO_BOTON_L - ESPACIO_BOTONES_FILA) / 2
+
 /**
  * Temporizador (M6.2): "Al ring contra el reloj". Bloquea las apps de distracción mientras
  * corre. Si no hay apps elegidas, primero pide elegirlas. En iOS: `TiempoMisionFlowView` +
@@ -123,22 +128,31 @@ internal fun TiempoMision(mision: Mision, estado: EstadoFlujo, viewModel: Mision
         }
         RelojEnBadges(segundos, Modifier.offset(y = (-32).dp))
         Spacer(Modifier.weight(1f))
+        // iOS 1.2: ya empezada, PAUSAR/REANUDAR junto a un solo botón que es ME RINDO hasta
+        // la primera vuelta y RECLAMAR después. ME RINDO sale de la misión.
+        val iniciada = sesion != null && !terminada
         when {
             terminada -> BotonL(
                 ColoresTF.Amarillo, "RECLAMAR RECOMPENSA",
                 alTocar = { viewModel.reclamar(if (abierto) vueltas else 1) },
             )
-            !corriendo -> BotonL(
+            iniciada -> Row(horizontalArrangement = Arrangement.spacedBy(ESPACIO_BOTONES_FILA)) {
+                BotonL(
+                    if (corriendo) ColoresTF.Amarillo else ColoresTF.Verde, if (corriendo) "PAUSAR" else "REANUDAR",
+                    alTocar = if (corriendo) viewModel::pausar else viewModel::reanudar,
+                    ancho = ANCHO_BOTON_FILA,
+                )
+                if (abierto && vueltas > 0) {
+                    BotonL(ColoresTF.Amarillo, "RECLAMAR", alTocar = viewModel::terminarTiempo, ancho = ANCHO_BOTON_FILA)
+                } else {
+                    BotonL(ColoresTF.Rojo, "ME RINDO", alTocar = viewModel::rendirseYSalir, ancho = ANCHO_BOTON_FILA)
+                }
+            }
+            else -> BotonL(
                 ColoresTF.Verde, "INICIAR",
                 alTocar = viewModel::iniciarTiempo,
                 habilitado = !estado.otraEnCurso,
             )
-            else -> Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (abierto) {
-                    BotonL(ColoresTF.Amarillo, "TERMINAR Y RECLAMAR", alTocar = viewModel::terminarTiempo, habilitado = vueltas > 0)
-                }
-                BotonL(ColoresTF.Rojo, "ME RINDO", alTocar = viewModel::rendirse)
-            }
         }
         if (estado.otraEnCurso && sesion == null) {
             Text(

@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.core.notificaciones
 
+import com.rudoestudio.tiempofuera.domain.misiones.TipoMision
 import android.annotation.SuppressLint
 import android.content.Context
 import androidx.compose.ui.graphics.toArgb
@@ -54,7 +55,7 @@ class NotificacionMisionEnCurso @Inject constructor(
                     quitar()
                     return@collectLatest
                 }
-                mostrar(aviso)
+                mostrar(aviso, pausada = sesion?.pausada == true, conPausa = mision?.tipoMision in CON_PAUSA)
                 // Al acabarse el tiempo fijo se quita sola; avisa la de "¡Sesión completada!".
                 aviso.cuentaRegresivaHasta?.let {
                     delay(Duration.between(reloj.instant(), it).toMillis().coerceAtLeast(0))
@@ -65,7 +66,7 @@ class NotificacionMisionEnCurso @Inject constructor(
     }
 
     @SuppressLint("MissingPermission") // lo revisa puedePublicar
-    private fun mostrar(aviso: AvisoMision) {
+    private fun mostrar(aviso: AvisoMision, pausada: Boolean, conPausa: Boolean) {
         if (!NotificationServiceAndroid.puedePublicar(contexto)) return
         val constructor = NotificationCompat.Builder(contexto, NotificationServiceAndroid.idCanal(CanalNotificacion.MISION))
             .setSmallIcon(R.drawable.ic_notificacion)
@@ -79,6 +80,18 @@ class NotificacionMisionEnCurso @Inject constructor(
             .setSilent(true)
             .setCategory(NotificationCompat.CATEGORY_STOPWATCH)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+        // Pausar o reanudar sin abrir la app (en iOS, desde la Live Activity).
+        if (conPausa) {
+            constructor.addAction(
+                R.drawable.ic_notificacion,
+                if (pausada) "Reanudar" else "Pausar",
+                ReceptorAccionMision.intent(
+                    contexto,
+                    if (pausada) ReceptorAccionMision.ACCION_REANUDAR else ReceptorAccionMision.ACCION_PAUSAR,
+                    aviso.misionId,
+                ),
+            )
+        }
         when {
             aviso.cuentaRegresivaHasta != null -> constructor
                 .setUsesChronometer(true)
@@ -101,5 +114,8 @@ class NotificacionMisionEnCurso @Inject constructor(
 
     private companion object {
         const val ID = "mision.enCurso"
+
+        /** Las misiones con reloj que se pueden pausar. */
+        val CON_PAUSA = setOf(TipoMision.TIEMPO, TipoMision.MEDITACION)
     }
 }

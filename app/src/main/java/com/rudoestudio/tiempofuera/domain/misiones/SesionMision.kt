@@ -167,7 +167,7 @@ class SesionesMision @Inject constructor(
     /** Lanza la excepción del bloqueo si no se pudo (en iOS: "No se pudo bloquear las apps"). */
     suspend fun iniciar(mision: Mision) = correr(mision, SesionTiempo(mision.id, reloj.instant(), fin = null))
 
-    /** Solo la meditación: suelta las apps y congela el reloj. */
+    /** Temporizador y meditación: suelta las apps y congela el reloj. */
     suspend fun pausar(mision: Mision) {
         val sesion = repositorio.obtener()?.takeIf { it.misionId == mision.id && !it.pausada && !it.terminada } ?: return
         val ahora = reloj.instant()

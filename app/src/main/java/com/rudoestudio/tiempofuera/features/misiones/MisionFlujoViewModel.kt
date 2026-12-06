@@ -44,6 +44,8 @@ data class EstadoFlujo(
     val error: String? = null,
     /** Ya se reclamó: la pantalla se cierra. */
     val reclamada: Boolean = false,
+    /** Se rindió en el temporizador: sale de la misión (iOS 1.2). */
+    val abandonada: Boolean = false,
 )
 
 /**
@@ -107,7 +109,13 @@ class MisionFlujoViewModel @Inject constructor(
 
     fun rendirse() = conMision { sesiones.rendirse(it) }
 
-    /** Meditación: pausar suelta las apps; reanudar las vuelve a bloquear. */
+    /** Temporizador: "ME RINDO" suelta las apps y sale de la misión. En iOS: `TiempoView.botonRendirse`. */
+    fun rendirseYSalir() = conMision {
+        sesiones.rendirse(it)
+        _estado.update { e -> e.copy(abandonada = true) }
+    }
+
+    /** Temporizador y meditación: pausar suelta las apps; reanudar las vuelve a bloquear. */
     fun pausar() = conMision { sesiones.pausar(it) }
 
     fun reanudar() = conMision { mision ->

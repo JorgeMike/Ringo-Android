@@ -84,7 +84,7 @@ fun MisionFlujoScreen(
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val consentimiento: ConsentimientoViewModel = hiltViewModel()
-    LaunchedEffect(estado.reclamada) { if (estado.reclamada) alCerrar() }
+    LaunchedEffect(estado.reclamada, estado.abandonada) { if (estado.reclamada || estado.abandonada) alCerrar() }
     BackHandler(onBack = alCerrar)
 
     FondoMision {
