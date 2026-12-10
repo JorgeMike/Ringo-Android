@@ -1,5 +1,10 @@
 package com.rudoestudio.tiempofuera.servicios.bloqueo
 
+import kotlinx.coroutines.flow.catch
+import com.rudoestudio.tiempofuera.domain.perfil.UserProfileRepository
+import com.rudoestudio.tiempofuera.domain.bloqueo.TextosBloqueo
+import com.rudoestudio.tiempofuera.core.designsystem.AssetsIos
+import androidx.annotation.DrawableRes
 import android.accessibilityservice.AccessibilityService
 import android.content.Intent
 import android.graphics.Rect
@@ -65,12 +70,20 @@ class ServicioBloqueo : AccessibilityService() {
     @Inject
     lateinit var reloj: Clock
 
+    /** Para poner a tu luchador en la pantalla de bloqueo (M15.16). */
+    @Inject
+    lateinit var perfiles: UserProfileRepository
+
     /** Para lo que debe terminar aunque el servicio muera (p. ej. cobrar el apagado). */
     @Inject
     @AlcanceApp
     lateinit var alcanceApp: CoroutineScope
 
     private var ultimoLatido: Instant = Instant.EPOCH
+
+    /** El sprite del luchador equipado; se lee del perfil y se mantiene al día. */
+    @DrawableRes
+    private var luchador: Int? = null
 
     private val alcance = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var bloqueados: Map<String, GrupoBloqueado> = emptyMap()
@@ -82,6 +95,14 @@ class ServicioBloqueo : AccessibilityService() {
         super.onServiceConnected()
         AppLogger.info("Bloqueo: servicio conectado")
         alcance.launch { proteccion.registrarConexion(reloj.instant()) }
+        alcance.launch {
+            perfiles.perfil
+                .catch { AppLogger.error(it, "ServicioBloqueo.perfil") }
+                .collect { p ->
+                    val l = p.luchadorSeleccionado
+                    luchador = AssetsIos.imagen(l.imagen) ?: AssetsIos.imagen(l.nombre)
+                }
+        }
         alcance.launch {
             while (isActive) {
                 actualizar()
@@ -207,7 +228,7 @@ class ServicioBloqueo : AccessibilityService() {
     private fun mostrar(paquete: String, zona: Zona, flotante: Boolean, latenciaMs: Long?) {
         val grupo = bloqueados[paquete] ?: return
         val pantalla = PantallaBloqueo(this)
-        val ok = pantalla.mostrar(nombreDeApp(this, paquete), grupo.motivo, zona, flotante) {
+        val ok = pantalla.mostrar(TextosBloqueo.elegir(grupo.motivo), luchador, zona, flotante) {
             quitarTodas()
             performGlobalAction(GLOBAL_ACTION_HOME)
         }
