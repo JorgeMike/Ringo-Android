@@ -11,6 +11,9 @@ enum class CanalNotificacion {
 
     /** La misión en curso: notificación fija y sin sonido (M13.1). */
     MISION,
+
+    /** Hora difícil y resumen semanal (M15.11). */
+    HABITOS,
 }
 
 /**
@@ -22,7 +25,14 @@ interface NotificationService {
     fun mostrar(id: String, titulo: String, cuerpo: String, canal: CanalNotificacion, deepLink: String? = null)
 
     /** A la hora [fecha] (aproximada: Android la puede retrasar unos minutos para ahorrar batería). */
-    fun programarNotificacion(id: String, titulo: String, cuerpo: String, fecha: Instant)
+    fun programarNotificacion(
+        id: String,
+        titulo: String,
+        cuerpo: String,
+        fecha: Instant,
+        canal: CanalNotificacion = CanalNotificacion.RACHA,
+        deepLink: String? = null,
+    )
 
     fun cancelarNotificacion(id: String)
 }

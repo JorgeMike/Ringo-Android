@@ -84,10 +84,12 @@ class MonitorBloqueoTest {
         override suspend fun ultimosDias(hasta: LocalDate, dias: Int) = this.dias.toMap()
     }
 
+    private val habitos = com.rudoestudio.tiempofuera.domain.HistorialHabitosFake()
+
     private fun monitor(reloj: Clock): MonitorBloqueo {
         tiempoBloqueado.zona = reloj.zone
         val estado = ObtenerEstadoBloqueoUseCase(selecciones, configuraciones, bloqueos, SuenoFake(), uso)
-        return MonitorBloqueo(estado, tiempoBloqueado, progreso, historial, notificaciones, com.rudoestudio.tiempofuera.domain.LigasDesbloqueadasFake(), reloj)
+        return MonitorBloqueo(estado, tiempoBloqueado, progreso, historial, habitos, notificaciones, com.rudoestudio.tiempofuera.domain.LigasDesbloqueadasFake(), reloj)
     }
 
     @Test
@@ -109,6 +111,23 @@ class MonitorBloqueoTest {
         configuraciones.eliminar(distraccion)
         assertTrue(monitor(reloj(hoy, 12, 20)).evaluar().isEmpty())
         assertEquals(15 * 60L, tiempoBloqueado.tiempoBloqueadoHoy(reloj(hoy, 13).instant()))
+    }
+
+    @Test
+    fun `M15_11 - anota el uso de distraccion en el historial de habitos, con su hora y el limite`() = runTest {
+        configuraciones.guardar(ConfiguracionGrupoApps(TipoGrupoApps.DISTRACCION, tiempoMaximoDiario = 3600), distraccion)
+        uso.minutos = 0
+        monitor(reloj(hoy, 8)).evaluar()
+        assertEquals(0L, habitos.monitor[hoy]?.segundosUso) // día medido aunque no haya uso
+
+        uso.minutos = 20
+        monitor(reloj(hoy, 22, 5)).evaluar()
+        uso.minutos = 60
+        monitor(reloj(hoy, 22, 40)).evaluar()
+        val dia = habitos.monitor[hoy]!!
+        assertEquals(3600L, dia.segundosUso)
+        assertEquals(2, dia.avisosPorHora[22])
+        assertTrue(dia.limiteAlcanzado)
     }
 
     @Test

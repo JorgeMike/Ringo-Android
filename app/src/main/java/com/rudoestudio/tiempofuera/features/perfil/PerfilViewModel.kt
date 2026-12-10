@@ -15,6 +15,7 @@ import com.rudoestudio.tiempofuera.domain.perfil.UserProfile
 import com.rudoestudio.tiempofuera.domain.perfil.UserProfileRepository
 import com.rudoestudio.tiempofuera.domain.sincronizacion.ErrorApi
 import com.rudoestudio.tiempofuera.domain.sincronizacion.SincronizarProgresoUseCase
+import com.rudoestudio.tiempofuera.domain.habitos.GestionarSugerenciasUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,6 +41,8 @@ data class EstadoPerfil(
     /** El servidor ya borró la cuenta: falta borrar lo local (cierra la app). */
     val cuentaBorrada: Boolean = false,
     val error: String? = null,
+    /** La hora del aviso de "tu hora difícil", si está prendido (M15.11). */
+    val horaDificil: Int? = null,
 ) {
     /** Los grupos que tienen algo que configurar (salud no). */
     val gruposConfigurables: List<TipoGrupoApps> get() = TipoGrupoApps.entries.filter { it.camposConfigurables.isNotEmpty() }
@@ -57,6 +60,7 @@ class PerfilViewModel @Inject constructor(
     private val configuraciones: ConfiguracionGrupoAppsRepository,
     private val sincronizarProgreso: SincronizarProgresoUseCase,
     private val borrarCuenta: BorrarCuentaUseCase,
+    private val sugerencias: GestionarSugerenciasUseCase,
     private val reloj: Clock,
 ) : ViewModel() {
     private val _estado = MutableStateFlow(EstadoPerfil())
@@ -79,14 +83,28 @@ class PerfilViewModel @Inject constructor(
             try {
                 val todas = configuraciones.obtenerTodas()
                 val grupos = TipoGrupoApps.entries.filter { it != TipoGrupoApps.SALUD }
+                val horaDificil = sugerencias.horaDificilActiva()
                 _estado.update { e ->
                     e.copy(
+                        horaDificil = horaDificil,
                         appsElegidas = grupos.associateWith { seleccion(it)?.paquetes?.size ?: 0 },
                         configuraciones = TipoGrupoApps.entries.mapNotNull { g -> todas[g.clave]?.let { g to it } }.toMap(),
                     )
                 }
             } catch (ex: Exception) {
                 falla(ex, "No se pudieron leer tus grupos de apps.")
+            }
+        }
+    }
+
+    /** Apaga el aviso diario de la hora difícil (M15.11). En iOS: `UserProfileViewModel.desactivarHoraDificil`. */
+    fun desactivarHoraDificil() {
+        viewModelScope.launch {
+            try {
+                sugerencias.desactivarHoraDificil()
+                _estado.update { it.copy(horaDificil = null) }
+            } catch (ex: Exception) {
+                falla(ex, "No se pudo apagar el aviso. Intenta de nuevo.")
             }
         }
     }

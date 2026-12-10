@@ -12,11 +12,18 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.rudoestudio.tiempofuera.core.designsystem.TiempoFueraTheme
 import com.rudoestudio.tiempofuera.core.hapticos.LocalHaptics
+import com.rudoestudio.tiempofuera.core.logging.AppLogger
+import com.rudoestudio.tiempofuera.domain.habitos.BonoHoraDificilUseCase
+import com.rudoestudio.tiempofuera.domain.habitos.ProgramarAvisosHabitosUseCase
+import com.rudoestudio.tiempofuera.domain.habitos.RegistrarAperturaAppUseCase
+import com.rudoestudio.tiempofuera.domain.servicios.AlcanceApp
 import com.rudoestudio.tiempofuera.domain.servicios.HapticService
 import com.rudoestudio.tiempofuera.navigation.DeepLink
 import com.rudoestudio.tiempofuera.navigation.RootScreen
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -26,6 +33,16 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var haptics: HapticService
+
+    @Inject
+    lateinit var bonoHoraDificil: BonoHoraDificilUseCase
+
+    @Inject
+    lateinit var registrarApertura: RegistrarAperturaAppUseCase
+
+    @Inject
+    @AlcanceApp
+    lateinit var alcance: CoroutineScope
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,6 +66,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Señal de retención del historial de hábitos (M15.11); en iOS, al pasar a primer plano. */
+    override fun onStart() {
+        super.onStart()
+        alcance.launch { runCatching { registrarApertura() }.onFailure { AppLogger.error(it, "MainActivity") } }
+    }
+
     // launchMode="singleTask": un enlace con la app abierta llega aquí, no a onCreate.
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -56,6 +79,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun recibir(intent: Intent?) {
-        DeepLink.desde(intent?.dataString)?.let { deepLinkPendiente.value = it }
+        val link = DeepLink.desde(intent?.dataString) ?: return
+        // Desde el aviso de la hora difícil: esa misión paga +50 % de monedas hoy (en iOS: `MainTabView`).
+        if (link is DeepLink.IdMision && link.origen == ProgramarAvisosHabitosUseCase.ORIGEN_HORA_DIFICIL) {
+            alcance.launch { runCatching { bonoHoraDificil.activar(link.id) }.onFailure { AppLogger.error(it, "MainActivity") } }
+        }
+        deepLinkPendiente.value = link
     }
 }

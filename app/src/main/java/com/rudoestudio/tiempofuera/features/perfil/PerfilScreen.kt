@@ -100,6 +100,7 @@ fun PerfilScreen(
         alSincronizar = viewModel::sincronizar,
         alGuardarEstadisticas = viewModel::guardarEstadisticas,
         alEliminarCuenta = viewModel::eliminarCuenta,
+        alApagarHoraDificil = viewModel::desactivarHoraDificil,
     )
     // Al borrar la cuenta, se avisa unos segundos y se borra todo lo local (la app se cierra).
     if (estado.cuentaBorrada) LaunchedEffect(Unit) {
@@ -125,6 +126,7 @@ private fun ContenidoPerfil(
     alSincronizar: () -> Unit,
     alGuardarEstadisticas: (EstadisticasEditables) -> Unit,
     alEliminarCuenta: () -> Unit,
+    alApagarHoraDificil: () -> Unit = {},
 ) {
     var confirmandoBorrado by remember { mutableStateOf(false) }
     Column(
@@ -151,6 +153,16 @@ private fun ContenidoPerfil(
         Tarjeta {
             estado.gruposConfigurables.forEach { g ->
                 FilaNavegable(g.nombreVisible, EdicionGrupoApps.resumen(g, estado.configuraciones[g])) { alEditarGrupo(g) }
+            }
+        }
+
+        estado.horaDificil?.let { hora ->
+            Titulo("Tu hora difícil")
+            Tarjeta {
+                Nota("Te avisamos todos los días a las ${(hora + 23) % 24}:50, antes de las $hora:00, con una misión que da +50 % de monedas.")
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    BotonL(ColoresTF.Rojo, "APAGAR AVISO", alTocar = alApagarHoraDificil)
+                }
             }
         }
 

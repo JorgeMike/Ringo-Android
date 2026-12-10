@@ -1,5 +1,8 @@
 package com.rudoestudio.tiempofuera.domain.misiones
 
+import com.rudoestudio.tiempofuera.domain.habitos.BonoHoraDificilUseCase
+import com.rudoestudio.tiempofuera.domain.habitos.HabitosAppDia
+import com.rudoestudio.tiempofuera.domain.habitos.HistorialHabitosRepository
 import com.rudoestudio.tiempofuera.domain.ligas.RendimientoDiario
 import com.rudoestudio.tiempofuera.domain.ligas.ExpDiariaLigaRepository
 import com.rudoestudio.tiempofuera.core.logging.AppLogger
@@ -51,6 +54,7 @@ class ObtenerMisionesUseCase @Inject constructor(
     private val progresoDiario: ProgresoDiarioRepository,
     private val misionesDiarias: MisionesDiariasRepository,
     private val perfiles: UserProfileRepository,
+    private val historial: HistorialHabitosRepository,
     private val reloj: Clock,
     private val azar: Random,
 ) {
@@ -68,7 +72,7 @@ class ObtenerMisionesUseCase @Inject constructor(
         }
 
         val frecuencia = MotorDeMisiones.calcularFrecuenciaPorDivision(progresoDiario.obtenerHistorico(), catalogo)
-        val pesos = MotorDeMisiones.calcularPesos(perfiles.obtenerPerfil(), frecuencia)
+        val pesos = MotorDeMisiones.calcularPesos(perfiles.obtenerPerfil(), frecuencia, historial.ultimosDias(DIAS_APRENDIZAJE, hoy))
         val disponibles = catalogo.filter { it.id !in completadasHoy }
         val seleccionadas = MotorDeMisiones.seleccionarMisionesDiarias(
             pool = disponibles.filter { it.tipoMision != TipoMision.TRACKING },
@@ -88,6 +92,9 @@ class ObtenerMisionesUseCase @Inject constructor(
 
     companion object {
         const val CANTIDAD_MISIONES_VARIABLES = 5
+
+        /** Días del historial de hábitos con los que aprende de los abandonos. */
+        const val DIAS_APRENDIZAJE = 14
     }
 }
 
@@ -106,6 +113,8 @@ class CompletarMisionUseCase @Inject constructor(
     private val eventos: MisionesEventos,
     private val esperas: EsperaMisionesRepository,
     private val expDiaria: ExpDiariaLigaRepository,
+    private val historial: HistorialHabitosRepository,
+    private val bonoHoraDificil: BonoHoraDificilUseCase,
     private val reloj: Clock,
     private val azar: Random,
 ) {
@@ -123,10 +132,13 @@ class CompletarMisionUseCase @Inject constructor(
         if (mision.tipoMision != TipoMision.TRACKING && !progresoHoy.estaCompletada(mision.id)) {
             progresoHoy = progresoHoy.copy(misiones = progresoHoy.misiones + mision.id)
             progresoDiario.guardarProgreso(progresoHoy)
+            val division = HabitosAppDia.clave(mision)
+            historial.actualizarApp(hoy) { it.copy(misionesCompletadas = it.misionesCompletadas + (division to (it.misionesCompletadas[division] ?: 0) + 1)) }
         }
 
         val racha = activarRacha()
-        var recompensa = mision.recompensa.multiplicada(unidades)
+        // +50 % de monedas si se abrió desde el aviso de la hora difícil (M15.11).
+        var recompensa = bonoHoraDificil.aplicar(mision.recompensa.multiplicada(unidades), mision)
 
         // De liga: la experiencia va a la liga y la misión no se sustituye.
         mision.ligaId?.let { ligaId ->
@@ -168,7 +180,7 @@ class CompletarMisionUseCase @Inject constructor(
         val restantes = catalogo.filter { it.id in enPantalla && it.id != mision.id }
 
         val frecuencia = MotorDeMisiones.calcularFrecuenciaPorDivision(progresoDiario.obtenerHistorico(), catalogo)
-        val pesos = MotorDeMisiones.calcularPesos(perfil, frecuencia)
+        val pesos = MotorDeMisiones.calcularPesos(perfil, frecuencia, historial.ultimosDias(ObtenerMisionesUseCase.DIAS_APRENDIZAJE, hoy))
         // Evita repetir la división que se acaba de completar.
         val division = MotorDeMisiones.sortearDivisiones(pesos - setOfNotNull(mision.division), 1, azar).firstOrNull()
             ?: MotorDeMisiones.sortearDivisiones(pesos, 1, azar).firstOrNull()

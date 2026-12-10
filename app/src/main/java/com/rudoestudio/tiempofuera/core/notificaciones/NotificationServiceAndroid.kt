@@ -41,12 +41,21 @@ class NotificationServiceAndroid @Inject constructor(
     override fun mostrar(id: String, titulo: String, cuerpo: String, canal: CanalNotificacion, deepLink: String?) =
         publicar(contexto, id, titulo, cuerpo, canal, deepLink)
 
-    override fun programarNotificacion(id: String, titulo: String, cuerpo: String, fecha: Instant) {
+    override fun programarNotificacion(
+        id: String,
+        titulo: String,
+        cuerpo: String,
+        fecha: Instant,
+        canal: CanalNotificacion,
+        deepLink: String?,
+    ) {
         if (!fecha.isAfter(Instant.now())) return
         val alarma = Intent(contexto, ReceptorNotificacion::class.java)
             .putExtra(EXTRA_ID, id)
             .putExtra(EXTRA_TITULO, titulo)
             .putExtra(EXTRA_CUERPO, cuerpo)
+            .putExtra(EXTRA_CANAL, canal.name)
+            .putExtra(EXTRA_DEEP_LINK, deepLink)
         val pendiente = PendingIntent.getBroadcast(contexto, id.hashCode(), alarma, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         contexto.getSystemService(AlarmManager::class.java).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, fecha.toEpochMilli(), pendiente)
     }
@@ -62,6 +71,8 @@ class NotificationServiceAndroid @Inject constructor(
         internal const val EXTRA_ID = "id"
         internal const val EXTRA_TITULO = "titulo"
         internal const val EXTRA_CUERPO = "cuerpo"
+        internal const val EXTRA_CANAL = "canal"
+        internal const val EXTRA_DEEP_LINK = "deepLink"
 
         internal fun idCanal(canal: CanalNotificacion) = canal.name.lowercase()
 
@@ -76,6 +87,8 @@ class NotificationServiceAndroid @Inject constructor(
                     .apply { description = "Recordatorios para no perder tu racha." },
                 NotificationChannel(idCanal(CanalNotificacion.MISION), "Misión en curso", NotificationManager.IMPORTANCE_LOW)
                     .apply { description = "El reloj de la misión que estás haciendo." },
+                NotificationChannel(idCanal(CanalNotificacion.HABITOS), "Tus hábitos", NotificationManager.IMPORTANCE_DEFAULT)
+                    .apply { description = "El aviso antes de tu hora difícil y tu resumen de la semana." },
             ).forEach(gestor::createNotificationChannel)
         }
 
@@ -119,8 +132,11 @@ class ReceptorNotificacion : BroadcastReceiver() {
             id,
             intent.getStringExtra(NotificationServiceAndroid.EXTRA_TITULO).orEmpty(),
             intent.getStringExtra(NotificationServiceAndroid.EXTRA_CUERPO).orEmpty(),
-            CanalNotificacion.RACHA,
-            deepLink = null,
+            // Las programadas antes de M15.11 no traen canal: eran todas de racha.
+            intent.getStringExtra(NotificationServiceAndroid.EXTRA_CANAL)
+                ?.let { nombre -> CanalNotificacion.entries.firstOrNull { it.name == nombre } }
+                ?: CanalNotificacion.RACHA,
+            deepLink = intent.getStringExtra(NotificationServiceAndroid.EXTRA_DEEP_LINK),
         )
     }
 }

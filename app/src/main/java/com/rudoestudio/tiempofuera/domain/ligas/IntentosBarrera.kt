@@ -1,6 +1,6 @@
 package com.rudoestudio.tiempofuera.domain.ligas
 
-import com.rudoestudio.tiempofuera.domain.perfil.ProgresoDiarioRepository
+import com.rudoestudio.tiempofuera.domain.habitos.HistorialHabitosRepository
 import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
@@ -17,17 +17,17 @@ interface IntentosBarreraRepository {
 
 /**
  * Entrar a pelear una barrera gasta un intento: 3 al día por barrera, +1 si hoy completaste una
- * misión (iOS 1.2). Salir a medias no lo devuelve. En iOS: `IntentosBarreraUseCase`, que sabe de
- * la misión del día por el historial de hábitos (M15.11); aquí, por el progreso diario.
+ * misión (iOS 1.2). Salir a medias no lo devuelve. La misión del día sale del historial de hábitos
+ * (M15.11). En iOS: `IntentosBarreraUseCase`.
  */
 class IntentosBarreraUseCase @Inject constructor(
     private val repositorio: IntentosBarreraRepository,
-    private val progresoDiario: ProgresoDiarioRepository,
+    private val historial: HistorialHabitosRepository,
     private val reloj: Clock,
 ) {
     suspend fun restantes(ligaId: Int, nivelId: Int): Int {
         val hoy = LocalDate.now(reloj)
-        val completoMisionHoy = progresoDiario.obtenerProgreso(hoy)?.misiones.orEmpty().isNotEmpty()
+        val completoMisionHoy = historial.ultimosDias(1, hoy).firstOrNull()?.app?.misionesCompletadas.orEmpty().values.sum() > 0
         val maximo = INTENTOS_POR_DIA + if (completoMisionHoy) 1 else 0
         return (maximo - repositorio.intentosUsados(ligaId, nivelId, hoy)).coerceAtLeast(0)
     }

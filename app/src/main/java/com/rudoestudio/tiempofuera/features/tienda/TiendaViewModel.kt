@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rudoestudio.tiempofuera.core.logging.AppLogger
 import com.rudoestudio.tiempofuera.domain.bloqueo.ProgresoSeguimientoRepository
+import com.rudoestudio.tiempofuera.domain.habitos.RegistrarResistenciaUseCase
 import com.rudoestudio.tiempofuera.domain.perfil.UserProfileRepository
 import com.rudoestudio.tiempofuera.domain.recompensas.FlujoRecompensa
 import com.rudoestudio.tiempofuera.domain.tienda.CatalogoTienda
@@ -21,6 +22,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Clock
+import java.time.Duration
+import java.time.Instant
 import javax.inject.Inject
 
 /** Antes de comprar tiempo extra se avisa qué le pasa a la racha. */
@@ -44,6 +48,8 @@ data class EstadoTienda(
     val error: String? = null,
     val confirmacion: ConfirmacionTiempoExtra? = null,
     val resultadoTiempoExtra: ResultadoCompraTiempoExtra? = null,
+    /** "¡Resististe!": la visita anterior saliste bloqueado sin comprar tiempo extra (M15.11). */
+    val avisoResistencia: Boolean = false,
 ) {
     val sobres: List<SobreTienda> get() = CatalogoTienda.sobres
     val pinata: PinataTienda get() = CatalogoTienda.pinata
@@ -52,6 +58,9 @@ data class EstadoTienda(
 
     fun puedeComprar(precio: Int): Boolean = !comprando && monedas >= precio
     fun puedeComprar(opcion: TiempoExtra): Boolean = !tiempoExtraActivo && puedeComprar(opcion.precioEnergia)
+
+    /** Bloqueado de verdad: llegaste a tu límite y no traes tiempo extra (para el premio por resistir). */
+    val estaBloqueado: Boolean get() = grupoBloqueadoId != null && !tiempoExtraActivo
 }
 
 /**
@@ -65,9 +74,15 @@ class TiendaViewModel @Inject constructor(
     private val comprar: ComprarItemTiendaUseCase,
     private val progreso: ProgresoSeguimientoRepository,
     private val presentador: PresentadorRecompensas,
+    private val resistencia: RegistrarResistenciaUseCase,
+    private val reloj: Clock,
 ) : ViewModel() {
     private val _estado = MutableStateFlow(EstadoTienda())
     val estado: StateFlow<EstadoTienda> = _estado.asStateFlow()
+
+    /** Cuándo se entró a la tienda bloqueado, para el premio por resistir. */
+    private var entradaConBloqueo: Instant? = null
+    private var comproTiempoExtraEnVisita = false
 
     init {
         viewModelScope.launch {
@@ -83,16 +98,45 @@ class TiendaViewModel @Inject constructor(
 
     /** Al volver a la app: pudo llegar al límite o acabarse el tiempo extra. */
     fun actualizarGrupoBloqueado() {
-        viewModelScope.launch {
-            try {
-                val grupo = progreso.gruposConLimiteAlcanzado().firstOrNull()
-                val activo = grupo != null && comprar.hayTiempoExtraActivo(grupo)
-                _estado.update { it.copy(grupoBloqueadoId = grupo, tiempoExtraActivo = activo) }
-            } catch (e: Exception) {
-                AppLogger.error(e, "TiendaViewModel")
-            }
+        viewModelScope.launch { leerBloqueo() }
+    }
+
+    private suspend fun leerBloqueo() {
+        try {
+            val grupo = progreso.gruposConLimiteAlcanzado().firstOrNull()
+            val activo = grupo != null && comprar.hayTiempoExtraActivo(grupo)
+            _estado.update { it.copy(grupoBloqueadoId = grupo, tiempoExtraActivo = activo) }
+        } catch (e: Exception) {
+            AppLogger.error(e, "TiendaViewModel")
         }
     }
+
+    /** Al entrar a la tienda. En iOS: `TiendaViewModel.alAparecer`. */
+    fun alAparecer() {
+        comproTiempoExtraEnVisita = false
+        entradaConBloqueo = null
+        viewModelScope.launch {
+            leerBloqueo()
+            if (_estado.value.estaBloqueado) entradaConBloqueo = reloj.instant()
+            val aviso = runCatching { resistencia.tomarAvisoPendiente() }.onFailure { AppLogger.error(it, "TiendaViewModel") }.getOrDefault(false)
+            if (aviso) _estado.update { it.copy(avisoResistencia = true) }
+        }
+    }
+
+    /** Salir bloqueado sin comprar tiempo extra es resistir la tentación: 150 monedas, una vez al día. */
+    fun alDesaparecer() {
+        val entrada = entradaConBloqueo ?: return
+        entradaConBloqueo = null
+        if (comproTiempoExtraEnVisita) return
+        if (Duration.between(entrada, reloj.instant()).seconds < RegistrarResistenciaUseCase.SEGUNDOS_MINIMOS) return
+        viewModelScope.launch {
+            leerBloqueo()
+            if (!_estado.value.estaBloqueado) return@launch
+            runCatching { resistencia.premiar() }.onFailure { AppLogger.error(it, "TiendaViewModel") }
+        }
+    }
+
+    fun cerrarAvisoResistencia() = _estado.update { it.copy(avisoResistencia = false) }
 
     fun comprarSobre(sobre: SobreTienda) = compra(sobre.precioEnergia) {
         comprar.comprarSobre(sobre.rareza, sobre.precioEnergia)
@@ -129,6 +173,7 @@ class TiendaViewModel @Inject constructor(
         _estado.update { it.copy(confirmacion = null) }
         if (!e.puedeComprar(opcion)) return
         compra(opcion.precioEnergia) {
+            comproTiempoExtraEnVisita = true
             val resultado = comprar.comprarTiempoExtra(grupo, opcion.segundos, opcion.precioEnergia)
             _estado.update { it.copy(resultadoTiempoExtra = resultado, tiempoExtraActivo = true) }
         }

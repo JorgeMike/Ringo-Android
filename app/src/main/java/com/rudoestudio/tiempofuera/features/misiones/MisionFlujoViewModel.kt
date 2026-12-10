@@ -8,19 +8,23 @@ import com.rudoestudio.tiempofuera.core.designsystem.AssetsIos
 import com.rudoestudio.tiempofuera.core.logging.AppLogger
 import com.rudoestudio.tiempofuera.domain.bloqueo.ErrorBloqueo
 import com.rudoestudio.tiempofuera.domain.bloqueo.ObtenerSeleccionAppsUseCase
+import com.rudoestudio.tiempofuera.domain.habitos.RegistrarAbandonoMisionUseCase
 import com.rudoestudio.tiempofuera.domain.misiones.CompletarMisionUseCase
 import com.rudoestudio.tiempofuera.domain.misiones.Mision
 import com.rudoestudio.tiempofuera.domain.misiones.ObtenerMisionPorIdUseCase
 import com.rudoestudio.tiempofuera.domain.misiones.RelojMision
 import com.rudoestudio.tiempofuera.domain.misiones.SesionTiempo
 import com.rudoestudio.tiempofuera.domain.misiones.SesionesMision
+import com.rudoestudio.tiempofuera.domain.misiones.TipoMision
 import com.rudoestudio.tiempofuera.domain.perfil.EstadisticasEjercicioRepository
 import com.rudoestudio.tiempofuera.domain.perfil.RegistroLagartijas
 import com.rudoestudio.tiempofuera.domain.perfil.UserProfileRepository
 import com.rudoestudio.tiempofuera.domain.recompensas.FlujoRecompensa
+import com.rudoestudio.tiempofuera.domain.servicios.AlcanceApp
 import com.rudoestudio.tiempofuera.features.recompensas.PresentadorRecompensas
 import com.rudoestudio.tiempofuera.navigation.MisionFlujo
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -63,6 +67,8 @@ class MisionFlujoViewModel @Inject constructor(
     private val obtenerSeleccion: ObtenerSeleccionAppsUseCase,
     private val presentador: PresentadorRecompensas,
     private val ejercicio: EstadisticasEjercicioRepository,
+    private val registrarAbandono: RegistrarAbandonoMisionUseCase,
+    @AlcanceApp private val alcance: CoroutineScope,
 ) : ViewModel() {
     private val misionId = estadoGuardado.toRoute<MisionFlujo>().misionId
 
@@ -107,12 +113,19 @@ class MisionFlujoViewModel @Inject constructor(
         }
     }
 
-    fun rendirse() = conMision { sesiones.rendirse(it) }
+    fun rendirse() = conMision { rendirseDe(it) }
 
     /** Temporizador: "ME RINDO" suelta las apps y sale de la misión. En iOS: `TiempoView.botonRendirse`. */
     fun rendirseYSalir() = conMision {
-        sesiones.rendirse(it)
+        rendirseDe(it)
         _estado.update { e -> e.copy(abandonada = true) }
+    }
+
+    /** Rendirse en una misión con reloj que ya empezó es un abandono (M15.11). */
+    private suspend fun rendirseDe(mision: Mision) {
+        val iniciada = _estado.value.sesion != null
+        sesiones.rendirse(mision)
+        if (iniciada) registrarAbandono(mision)
     }
 
     /** Temporizador y meditación: pausar suelta las apps; reanudar las vuelve a bloquear. */
@@ -170,8 +183,27 @@ class MisionFlujoViewModel @Inject constructor(
 
     fun limpiarError() = _estado.update { it.copy(error = null) }
 
+    /**
+     * Salir después del tutorial sin reclamar cuenta como abandono (M15.11). Temporizador y
+     * meditación siguen corriendo al salir: su abandono es "ME RINDO". En iOS:
+     * `MisionFlowContainerView.registrarAbandonoSiAplica`.
+     */
+    override fun onCleared() {
+        val e = _estado.value
+        val mision = e.mision ?: return
+        if (e.tutorialVisto && !e.reclamada && mision.tipoMision in ABANDONO_AL_SALIR) {
+            // viewModelScope ya se canceló: se registra en el alcance de la app.
+            alcance.launch { runCatching { registrarAbandono(mision) }.onFailure { AppLogger.error(it, "MisionFlujoViewModel") } }
+        }
+    }
+
     private fun conMision(bloque: suspend (Mision) -> Unit) {
         val mision = _estado.value.mision ?: return
         viewModelScope.launch { bloque(mision) }
+    }
+
+    private companion object {
+        /** Los tipos que ya tienen pantalla y no siguen corriendo al salir (seguimiento, lecturas y carrera aún no). */
+        val ABANDONO_AL_SALIR = setOf(TipoMision.ACCIONES, TipoMision.SECUENCIA, TipoMision.ESCENA, TipoMision.TOMAR_FOTO, TipoMision.LAGARTIJAS)
     }
 }

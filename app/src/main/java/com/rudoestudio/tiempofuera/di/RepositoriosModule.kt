@@ -74,6 +74,10 @@ import com.rudoestudio.tiempofuera.domain.tienda.TiempoExtraApps
 import com.rudoestudio.tiempofuera.servicios.bloqueo.PermisosBloqueo
 import dagger.Binds
 import dagger.Module
+import com.rudoestudio.tiempofuera.data.habitos.EstadoEngagementDataStore
+import com.rudoestudio.tiempofuera.data.habitos.HistorialHabitosDataStore
+import com.rudoestudio.tiempofuera.domain.habitos.EstadoEngagementRepository
+import com.rudoestudio.tiempofuera.domain.habitos.HistorialHabitosRepository
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 
@@ -189,4 +193,10 @@ abstract class RepositoriosModule {
 
     @Binds
     abstract fun historialUso(impl: HistorialUsoDataStore): HistorialUsoRepository
+
+    @Binds
+    abstract fun historialHabitos(impl: HistorialHabitosDataStore): HistorialHabitosRepository
+
+    @Binds
+    abstract fun estadoEngagement(impl: EstadoEngagementDataStore): EstadoEngagementRepository
 }

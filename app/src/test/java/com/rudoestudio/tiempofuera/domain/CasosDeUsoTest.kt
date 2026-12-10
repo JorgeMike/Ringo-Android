@@ -73,6 +73,8 @@ class CasosDeUsoTest {
     private val misionesDiarias = MisionesDiariasFake()
     private val esperas = EsperasFake()
     private val expDiaria = ExpDiariaFake()
+    private val historialHabitos = HistorialHabitosFake()
+    private val estadoEngagement = EstadoEngagementFake()
     private val calculador = NivelPoderCalculator()
 
     private fun activarRacha() = ActivarRachaUseCase(historico, perfiles, notificaciones, reloj(hoy))
@@ -305,7 +307,7 @@ class CasosDeUsoTest {
     fun `iOS - comprar tiempo extra consume el protector y registra el dia como protegido`() = runTest {
         perfiles.actual = perfiles.actual.copy(diasRacha = 7, protectoresRacha = 1, monedas = 100)
         val tiempoExtra = TiempoExtraFake()
-        val resultado = ComprarItemTiendaUseCase(perfiles, historico, tiempoExtra, reloj(hoy)).comprarTiempoExtra("distraccion", 15 * 60, 30)
+        val resultado = ComprarItemTiendaUseCase(perfiles, historico, tiempoExtra, historialHabitos, reloj(hoy)).comprarTiempoExtra("distraccion", 15 * 60, 30)
         assertEquals(ResultadoCompraTiempoExtra.PROTECTOR_CONSUMIDO, resultado)
         assertEquals(0, perfiles.actual.protectoresRacha)
         assertEquals(7, perfiles.actual.diasRacha)
@@ -317,7 +319,7 @@ class CasosDeUsoTest {
     @Test
     fun `iOS - comprar tiempo extra sin protector rompe la racha aunque no se haya activado hoy`() = runTest {
         perfiles.actual = perfiles.actual.copy(diasRacha = 7, protectoresRacha = 0, monedas = 100)
-        val resultado = ComprarItemTiendaUseCase(perfiles, historico, TiempoExtraFake(), reloj(hoy)).comprarTiempoExtra("distraccion", 15 * 60, 30)
+        val resultado = ComprarItemTiendaUseCase(perfiles, historico, TiempoExtraFake(), historialHabitos, reloj(hoy)).comprarTiempoExtra("distraccion", 15 * 60, 30)
         assertEquals(ResultadoCompraTiempoExtra.RACHA_PERDIDA, resultado)
         assertEquals(0, perfiles.actual.diasRacha)
         assertNull(historico.obtenerRegistro(hoy))
@@ -326,7 +328,7 @@ class CasosDeUsoTest {
     @Test
     fun `sin monedas o con tiempo extra activo no se compra nada`() = runTest {
         perfiles.actual = perfiles.actual.copy(monedas = 10)
-        val tienda = ComprarItemTiendaUseCase(perfiles, historico, TiempoExtraFake(activo = true), reloj(hoy))
+        val tienda = ComprarItemTiendaUseCase(perfiles, historico, TiempoExtraFake(activo = true), historialHabitos, reloj(hoy))
         try {
             tienda.comprarPinata(9955)
             fail()
@@ -347,10 +349,11 @@ class CasosDeUsoTest {
     // region Misiones
 
     private fun obtenerMisiones() =
-        ObtenerMisionesUseCase(MisionRepositoryCatalogo(), progresoDiario, misionesDiarias, perfiles, reloj(hoy), Random(7))
+        ObtenerMisionesUseCase(MisionRepositoryCatalogo(), progresoDiario, misionesDiarias, perfiles, historialHabitos, reloj(hoy), Random(7))
 
     private fun completarMision(hora: Int = 12, minuto: Int = 0) = CompletarMisionUseCase(
         perfiles, progresoDiario, progresoLigas, MisionRepositoryCatalogo(), misionesDiarias, activarRacha(), MisionesEventos(), esperas, expDiaria,
+        historialHabitos, com.rudoestudio.tiempofuera.domain.habitos.BonoHoraDificilUseCase(estadoEngagement, reloj(hoy, hora, minuto)),
         reloj(hoy, hora, minuto), Random(7),
     )
 

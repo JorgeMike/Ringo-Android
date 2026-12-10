@@ -1,5 +1,15 @@
 package com.rudoestudio.tiempofuera.features.galeria
 
+import java.time.LocalDate
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.recordarUltimo
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.DialogoPantallaCompleta
+import com.rudoestudio.tiempofuera.features.home.titulo
+import com.rudoestudio.tiempofuera.features.home.ResumenSemanalPantalla
+import com.rudoestudio.tiempofuera.features.home.SugerenciaTarjeta
+import com.rudoestudio.tiempofuera.domain.perfil.TipoPersonalidad
+import com.rudoestudio.tiempofuera.domain.habitos.ResumenSemanal
+import com.rudoestudio.tiempofuera.domain.habitos.TipoSugerencia
+import com.rudoestudio.tiempofuera.domain.habitos.Sugerencia
 import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_MISIONES_LIGA
 import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_MISIONES_DIARIAS
 import com.rudoestudio.tiempofuera.features.misiones.tieneDemo
@@ -374,6 +384,31 @@ fun GaleriaScreen(alVolver: () -> Unit) {
             }
             Box(Modifier.fillMaxWidth().background(ColoresTF.AzulNoche).padding(top = 24.dp)) {
                 BarraNavegacionRingo(pestanas, pestana, { pestana = it }, fundida = true)
+            }
+        }
+        Seccion("Hábitos · M15.11") {
+            var sugerencia by remember { mutableStateOf<Sugerencia?>(null) }
+            var resumen by remember { mutableStateOf(false) }
+            listOf(
+                Sugerencia(TipoSugerencia.BAJAR_LIMITE, nuevoLimiteMinutos = 105, otorgaSobre = true),
+                Sugerencia(TipoSugerencia.SUBIR_LIMITE, nuevoLimiteMinutos = 135),
+                Sugerencia(TipoSugerencia.ADELANTAR_SUENO),
+                Sugerencia(TipoSugerencia.HORA_DIFICIL, hora = 22),
+            ).forEach { s -> BotonLCompacto(ColoresTF.Celeste, s.titulo.uppercase(), escala = 0.8f, alTocar = { sugerencia = s }) }
+            BotonLCompacto(ColoresTF.Amarillo, "RESUMEN SEMANAL", escala = 0.8f, alTocar = { resumen = true })
+            val actual = recordarUltimo(sugerencia)
+            PopupRingo(sugerencia != null, actual?.titulo.orEmpty(), alCerrar = { sugerencia = null }) {
+                actual?.let {
+                    SugerenciaTarjeta(it, TipoPersonalidad.EXPLORADOR, null, null, false, alAceptar = { sugerencia = null }, alRechazar = { sugerencia = null })
+                }
+            }
+            if (resumen) {
+                DialogoPantallaCompleta(alAtras = { resumen = false }) {
+                    ResumenSemanalPantalla(
+                        ResumenSemanal(LocalDate.now(), 640, 790, diasSinLimite = 5, diasConDatos = 7, mejorDia = LocalDate.now().minusDays(3), diasRacha = 6),
+                        luchador = null, nombreLuchador = "Ringo", alCerrar = { resumen = false },
+                    )
+                }
             }
         }
         Spacer(Modifier.height(32.dp))

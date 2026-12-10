@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.domain.tienda
 
+import com.rudoestudio.tiempofuera.domain.habitos.HistorialHabitosRepository
 import com.rudoestudio.tiempofuera.domain.luchadores.Rareza
 import com.rudoestudio.tiempofuera.domain.perfil.HistoricoRacha
 import com.rudoestudio.tiempofuera.domain.perfil.HistoricoRachaRepository
@@ -32,6 +33,7 @@ class ComprarItemTiendaUseCase @Inject constructor(
     private val perfiles: UserProfileRepository,
     private val historico: HistoricoRachaRepository,
     private val tiempoExtra: TiempoExtraApps,
+    private val historial: HistorialHabitosRepository,
     private val reloj: Clock,
 ) {
     /** El luchador del sobre lo sortea `SorteoLuchadorUseCase`; [rareza] no se usa aquí, como en iOS. */
@@ -40,7 +42,11 @@ class ComprarItemTiendaUseCase @Inject constructor(
 
     suspend fun comprarPinata(precio: Int) = descontarMonedas(precio)
 
-    suspend fun comprarTiempoExtra(grupoId: String, segundos: Int, precio: Int): ResultadoCompraTiempoExtra {
+    /**
+     * [esHorarioSueno]: si se compra para usar el celular en el horario de sueño. En Android la
+     * tienda todavía no lo vende (llega con el rediseño de la tienda, M15.15); el historial ya lo cuenta.
+     */
+    suspend fun comprarTiempoExtra(grupoId: String, segundos: Int, precio: Int, esHorarioSueno: Boolean = false): ResultadoCompraTiempoExtra {
         if (tiempoExtra.tieneTiempoExtraActivo(grupoId)) throw ErrorTienda.TiempoExtraYaActivo()
         val ahora = reloj.instant()
         var perfil = perfiles.obtenerPerfil()
@@ -59,6 +65,12 @@ class ComprarItemTiendaUseCase @Inject constructor(
         }
         perfiles.guardarPerfil(perfil)
         tiempoExtra.otorgarTiempoExtra(grupoId, segundos)
+        // De madrugada sigue siendo la noche de ayer: una sola noche no debe contar como dos.
+        val ahoraLocal = ahora.atZone(reloj.zone)
+        val dia = ahoraLocal.toLocalDate().let { if (esHorarioSueno && ahoraLocal.hour < 12) it.minusDays(1) else it }
+        historial.actualizarApp(dia) {
+            it.copy(comprasTiempoExtra = it.comprasTiempoExtra + 1, comprasEnSueno = it.comprasEnSueno + if (esHorarioSueno) 1 else 0)
+        }
         return resultado
     }
 

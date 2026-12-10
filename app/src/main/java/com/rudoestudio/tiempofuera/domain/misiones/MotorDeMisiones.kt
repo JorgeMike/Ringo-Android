@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.domain.misiones
 
+import com.rudoestudio.tiempofuera.domain.habitos.ResumenDiarioHabitos
 import com.rudoestudio.tiempofuera.domain.perfil.ProgresoDiario
 import com.rudoestudio.tiempofuera.domain.perfil.PropositoUsuario
 import com.rudoestudio.tiempofuera.domain.perfil.TipoPersonalidad
@@ -40,8 +41,15 @@ object MotorDeMisiones {
     private const val BOOST_DIVISION_SELECCIONADA = 2.0
     private const val PENALIZACION_DIVISION_NO_SELECCIONADA = 0.5
 
-    /** Peso final de cada división para el usuario, con decaimiento por lo que ya le tocó. */
-    fun calcularPesos(perfil: UserProfile, frecuenciaPorDivision: Map<DivisionMision, Int> = emptyMap()): Map<DivisionMision, Double> {
+    /**
+     * Peso final de cada división para el usuario, con decaimiento por lo que ya le tocó y lo que
+     * aprende de sus abandonos en el [historial] de hábitos (iOS 1.2).
+     */
+    fun calcularPesos(
+        perfil: UserProfile,
+        frecuenciaPorDivision: Map<DivisionMision, Int> = emptyMap(),
+        historial: List<ResumenDiarioHabitos> = emptyList(),
+    ): Map<DivisionMision, Double> {
         val base = pesoBasePorProposito[perfil.proposito].orEmpty()
         val personalidad = modificadorPorPersonalidad[perfil.personalidadId].orEmpty()
         val pesos = DivisionMision.entries.associateWith { division ->
@@ -58,7 +66,29 @@ object MotorDeMisiones {
                 pesos[division] = actual * maxOf(factor, 0.3)
             }
         }
+
+        // Aprende de los abandonos: lo que siempre se abandona sale menos, lo que se completa, un poco más.
+        for ((division, factor) in factorExitoPorDivision(historial)) {
+            pesos[division] = (pesos[division] ?: 1.0) * factor
+        }
         return pesos
+    }
+
+    const val INTENTOS_MINIMOS_PARA_APRENDER = 3
+
+    /** Factor entre 0.5 (siempre se rinde) y 1.2 (siempre completa) por división, con 3 o más intentos. */
+    fun factorExitoPorDivision(historial: List<ResumenDiarioHabitos>): Map<DivisionMision, Double> {
+        val completadas = mutableMapOf<String, Int>()
+        val rendidas = mutableMapOf<String, Int>()
+        for (dia in historial.mapNotNull { it.app }) {
+            dia.misionesCompletadas.forEach { (k, v) -> completadas.merge(k, v, Int::plus) }
+            dia.misionesRendidas.forEach { (k, v) -> rendidas.merge(k, v, Int::plus) }
+        }
+        return DivisionMision.entries.mapNotNull { division ->
+            val exitos = completadas[division.clave] ?: 0
+            val intentos = exitos + (rendidas[division.clave] ?: 0)
+            if (intentos < INTENTOS_MINIMOS_PARA_APRENDER) null else division to 0.5 + 0.7 * exitos / intentos
+        }.toMap()
     }
 
     /** Sortea [cantidad] divisiones distintas, proporcional a su peso. */

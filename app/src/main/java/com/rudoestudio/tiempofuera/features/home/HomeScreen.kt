@@ -108,12 +108,15 @@ fun HomeScreen(
     alAbrirLaboratorio: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
     racha: RachaViewModel = hiltViewModel(),
+    habitos: HabitosInicioViewModel = hiltViewModel(),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val rachaUi by racha.estado.collectAsStateWithLifecycle()
+    val habitosUi by habitos.estado.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         viewModel.refrescarUso()
         racha.refrescar()
+        habitos.refrescar()
     }
     ContenidoInicio(
         estado = estado,
@@ -131,6 +134,8 @@ fun HomeScreen(
     )
     // Al abrir la app se cuenta qué le pasó a la racha, una sola vez (iOS 1.2).
     AvisoEventoRacha(rachaUi, alReparar = racha::repararRacha, alCerrar = racha::cerrarEvento)
+    // Después, el resumen de la semana y la sugerencia del día (M15.11), uno a la vez.
+    AvisosHabitosInicio(habitosUi, hayOtroAviso = rachaUi.evento != null, viewModel = habitos)
 }
 
 @Composable

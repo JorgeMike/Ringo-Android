@@ -1,5 +1,9 @@
 package com.rudoestudio.tiempofuera.features.tienda
 
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonLCompacto
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.PopupRingo
+import com.rudoestudio.tiempofuera.domain.habitos.RegistrarResistenciaUseCase
+import androidx.lifecycle.compose.LifecycleStartEffect
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.recordarUltimo
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.AlertaRingo
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.AccionPopup
@@ -83,6 +87,11 @@ private val ArvoBold = TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold
 fun TiendaScreen(viewModel: TiendaViewModel = hiltViewModel()) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.actualizarGrupoBloqueado() }
+    // Entrar y salir de la tienda (cambiar de tab o salir de la app): premio por resistir (M15.11).
+    LifecycleStartEffect(Unit) {
+        viewModel.alAparecer()
+        onStopOrDispose { viewModel.alDesaparecer() }
+    }
     ContenidoTienda(
         estado,
         alComprarSobre = viewModel::comprarSobre,
@@ -113,6 +122,16 @@ fun TiendaScreen(viewModel: TiendaViewModel = hiltViewModel()) {
         alCerrar = viewModel::cerrarResultado,
         acciones = listOf(AccionPopup("CONTINUAR")),
     )
+    PopupRingo(visible = estado.avisoResistencia, titulo = "¡Resististe!", alCerrar = viewModel::cerrarAvisoResistencia) {
+        Image(painterResource(R.drawable.moneda_icon), null, Modifier.size(72.dp))
+        Text(
+            "Saliste sin comprar tiempo extra. Ganaste ${RegistrarResistenciaUseCase.MONEDAS} monedas.",
+            style = ArvoBold.copy(fontSize = 16.sp),
+            color = ColoresTF.Blanco,
+            textAlign = TextAlign.Center,
+        )
+        BotonLCompacto(ColoresTF.Amarillo, "¡GENIAL!", escala = 0.8f, alTocar = viewModel::cerrarAvisoResistencia)
+    }
 }
 
 @Composable

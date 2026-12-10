@@ -11,6 +11,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.rudoestudio.tiempofuera.core.logging.AppLogger
+import com.rudoestudio.tiempofuera.domain.habitos.ProgramarAvisosHabitosUseCase
 import com.rudoestudio.tiempofuera.domain.onboarding.EstadoOnboardingRepository
 import com.rudoestudio.tiempofuera.domain.perfil.ProcesarFinDeDiaUseCase
 import com.rudoestudio.tiempofuera.domain.perfil.ProgramarRecordatoriosRachaUseCase
@@ -22,8 +23,8 @@ import kotlinx.coroutines.flow.first
 import java.util.concurrent.TimeUnit
 
 /**
- * Cierra el día (M12.4), vuelve a programar los recordatorios de racha (M12.2) y redibuja
- * el widget (M13.2). En iOS los dos primeros corren cada vez que la app pasa a primer
+ * Cierra el día (M12.4), vuelve a programar los recordatorios de racha (M12.2) y los avisos
+ * de hábitos (hora difícil y resumen semanal, M15.11) y redibuja el widget (M13.2). En iOS los dos primeros corren cada vez que la app pasa a primer
  * plano; aquí además cada hora, así que la racha se cierra aunque no abras la app, y los
  * recordatorios que Android borra al reiniciar el teléfono regresan solos (WorkManager sí
  * sobrevive al reinicio).
@@ -36,6 +37,7 @@ class FinDeDiaWorker @AssistedInject constructor(
     @Assisted parametros: WorkerParameters,
     private val finDeDia: ProcesarFinDeDiaUseCase,
     private val recordatorios: ProgramarRecordatoriosRachaUseCase,
+    private val avisosHabitos: ProgramarAvisosHabitosUseCase,
     private val onboarding: EstadoOnboardingRepository,
     private val widget: ActualizadorWidgetRacha,
 ) : CoroutineWorker(contexto, parametros) {
@@ -46,6 +48,11 @@ class FinDeDiaWorker @AssistedInject constructor(
             recordatorios()
         } catch (e: Exception) {
             AppLogger.error(e, "FinDeDiaWorker.recordatorios")
+        }
+        try {
+            avisosHabitos()
+        } catch (e: Exception) {
+            AppLogger.error(e, "FinDeDiaWorker.avisosHabitos")
         }
         // La racha se cierra en el teléfono antes de llamar al API: si falla la subida, lo
         // local ya quedó, y reintentar no gasta otro protector.

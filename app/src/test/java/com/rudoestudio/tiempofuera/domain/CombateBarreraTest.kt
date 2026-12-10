@@ -253,7 +253,7 @@ class IntentosBarreraTest {
 
     @Test
     fun `iOS - tres intentos por barrera y luego ninguno`() = runTest {
-        val uc = IntentosBarreraUseCase(RepoMemoria(), ProgresoDiarioFake(), reloj())
+        val uc = IntentosBarreraUseCase(RepoMemoria(), HistorialHabitosFake(), reloj())
         assertEquals(3, uc.restantes(1, 10))
         assertTrue(uc.consumir(1, 10))
         assertTrue(uc.consumir(1, 10))
@@ -264,9 +264,9 @@ class IntentosBarreraTest {
 
     @Test
     fun `iOS - completar una mision da un intento extra`() = runTest {
-        val diario = ProgresoDiarioFake()
-        val uc = IntentosBarreraUseCase(RepoMemoria(), diario, reloj())
-        diario.guardarProgreso(ProgresoDiario(LocalDate.of(2026, 11, 13), listOf(101)))
+        val historial = HistorialHabitosFake()
+        val uc = IntentosBarreraUseCase(RepoMemoria(), historial, reloj())
+        historial.actualizarApp(LocalDate.of(2026, 11, 13)) { it.copy(misionesCompletadas = mapOf("ejercicio" to 1)) }
         assertEquals(4, uc.restantes(1, 10))
     }
 

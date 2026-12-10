@@ -97,8 +97,19 @@ class NotificacionesFake : NotificationService {
     /** Las que siguen programadas: cancelar las quita. */
     val programadas = linkedMapOf<String, Instant>()
 
-    override fun programarNotificacion(id: String, titulo: String, cuerpo: String, fecha: Instant) {
+    /** El enlace de cada programada que lo trae. */
+    val enlaces = mutableMapOf<String, String>()
+
+    override fun programarNotificacion(
+        id: String,
+        titulo: String,
+        cuerpo: String,
+        fecha: Instant,
+        canal: CanalNotificacion,
+        deepLink: String?,
+    ) {
         programadas[id] = fecha
+        deepLink?.let { enlaces[id] = it }
     }
 
     override fun cancelarNotificacion(id: String) {
@@ -316,4 +327,39 @@ class LigasDesbloqueadasFake(var ids: Set<Int>? = null) : com.rudoestudio.tiempo
     override suspend fun guardar(ids: Set<Int>) {
         this.ids = ids
     }
+}
+
+/** Historial de hábitos en memoria. En iOS: `HistorialHabitosFake`. */
+class HistorialHabitosFake : com.rudoestudio.tiempofuera.domain.habitos.HistorialHabitosRepository {
+    val monitor = mutableMapOf<LocalDate, com.rudoestudio.tiempofuera.domain.habitos.HabitosMonitorDia>()
+    val app = mutableMapOf<LocalDate, com.rudoestudio.tiempofuera.domain.habitos.HabitosAppDia>()
+
+    override suspend fun actualizarMonitor(
+        fecha: LocalDate,
+        cambio: (com.rudoestudio.tiempofuera.domain.habitos.HabitosMonitorDia) -> com.rudoestudio.tiempofuera.domain.habitos.HabitosMonitorDia,
+    ) {
+        monitor[fecha] = cambio(monitor[fecha] ?: com.rudoestudio.tiempofuera.domain.habitos.HabitosMonitorDia())
+    }
+
+    override suspend fun actualizarApp(
+        fecha: LocalDate,
+        cambio: (com.rudoestudio.tiempofuera.domain.habitos.HabitosAppDia) -> com.rudoestudio.tiempofuera.domain.habitos.HabitosAppDia,
+    ) {
+        app[fecha] = cambio(app[fecha] ?: com.rudoestudio.tiempofuera.domain.habitos.HabitosAppDia())
+    }
+
+    override suspend fun ultimosDias(dias: Int, hasta: LocalDate) = (dias - 1 downTo 0).map { atras ->
+        val fecha = hasta.minusDays(atras.toLong())
+        com.rudoestudio.tiempofuera.domain.habitos.ResumenDiarioHabitos(fecha, monitor[fecha], app[fecha])
+    }
+}
+
+/** Estado de hábitos en memoria. En iOS: `EstadoEngagementEnMemoria`. */
+class EstadoEngagementFake : com.rudoestudio.tiempofuera.domain.habitos.EstadoEngagementRepository {
+    var estado = com.rudoestudio.tiempofuera.domain.habitos.EstadoEngagement()
+    override suspend fun obtener() = estado
+    override suspend fun guardar(estado: com.rudoestudio.tiempofuera.domain.habitos.EstadoEngagement) { this.estado = estado }
+    override suspend fun actualizar(
+        cambio: (com.rudoestudio.tiempofuera.domain.habitos.EstadoEngagement) -> com.rudoestudio.tiempofuera.domain.habitos.EstadoEngagement,
+    ) { estado = cambio(estado) }
 }

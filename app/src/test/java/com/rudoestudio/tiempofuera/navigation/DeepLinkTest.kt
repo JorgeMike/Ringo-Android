@@ -17,6 +17,12 @@ class DeepLinkTest {
     }
 
     @Test
+    fun `el aviso de la hora dificil trae su origen`() {
+        assertEquals(DeepLink.IdMision(1001, "horaDificil"), DeepLink.desde("ringo://id-mision/1001?origen=horaDificil"))
+        assertEquals(DeepLink.IdMision(1001), DeepLink.desde("ringo://id-mision/1001?otra=cosa"))
+    }
+
+    @Test
     fun `otro esquema o host no es de la app`() {
         assertNull(DeepLink.desde("https://id-mision/42"))
         assertNull(DeepLink.desde("ringo://otra-cosa/42"))
