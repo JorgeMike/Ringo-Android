@@ -93,10 +93,11 @@ class MonitorBloqueo @Inject constructor(
         if (hitos <= 0 || segundosHito <= ultimoAvisado) return
         // Los minutos reales: si se juntaron hitos (o se llegó al tope), "hitos × intervalo" se queda corto.
         val minutos = segundos / 60
+        val (titulo, cuerpo) = HitosUso.contenido(config.tipo, minutos)
         notificaciones.mostrar(
             id = "tracking.$grupoId.notificacion.$hitos.${LocalDate.now(reloj)}",
-            titulo = HitosUso.titulo(config.tipo),
-            cuerpo = HitosUso.cuerpo(config.tipo, minutos),
+            titulo = titulo,
+            cuerpo = cuerpo,
             canal = CanalNotificacion.SEGUIMIENTO,
             deepLink = HitosUso.DEEP_LINK_EDUCATIVAS.takeIf { config.tipo == TipoGrupoApps.EDUCATIVAS },
         )

@@ -150,7 +150,8 @@ class MonitorBloqueoTest {
         uso.minutos = 31 // dos hitos de golpe: solo se avisa el último
         monitor(reloj(hoy, 12, 30)).evaluar()
         monitor(reloj(hoy, 12, 31)).evaluar()
-        assertEquals(listOf("Llevas 31m en el cel bro, déjalo tantito 😅"), notificaciones.mostradas.map { it.second })
+        assertEquals(1, notificaciones.mostradas.size)
+        assertTrue(notificaciones.mostradas.single().second.contains("31 min"))
         assertEquals(reloj(hoy, 12, 30).instant(), progreso.ultimoUso) // a las 12:31 no hubo uso nuevo
     }
 
@@ -178,6 +179,6 @@ class MonitorBloqueoTest {
         assertEquals(1, notificaciones.mostradas.size)
         uso.minutos = 118
         monitor(reloj(hoy, 12, 2)).evaluar()
-        assertEquals("Llevas 118m en el cel bro, déjalo tantito 😅", notificaciones.mostradas.last().second)
+        assertTrue(notificaciones.mostradas.last().second.contains("1 h 58 min"))
     }
 }

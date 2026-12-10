@@ -100,6 +100,9 @@ class NotificacionesFake : NotificationService {
     /** El enlace de cada programada que lo trae. */
     val enlaces = mutableMapOf<String, String>()
 
+    /** Título y cuerpo de cada programada. */
+    val textos = mutableMapOf<String, Pair<String, String>>()
+
     override fun programarNotificacion(
         id: String,
         titulo: String,
@@ -109,6 +112,7 @@ class NotificacionesFake : NotificationService {
         deepLink: String?,
     ) {
         programadas[id] = fecha
+        textos[id] = titulo to cuerpo
         deepLink?.let { enlaces[id] = it }
     }
 

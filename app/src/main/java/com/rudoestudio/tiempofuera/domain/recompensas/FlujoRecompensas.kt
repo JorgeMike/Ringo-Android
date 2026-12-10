@@ -6,6 +6,7 @@ import com.rudoestudio.tiempofuera.domain.luchadores.Rareza
 import com.rudoestudio.tiempofuera.domain.luchadores.ResultadoRecoleccion
 import com.rudoestudio.tiempofuera.domain.luchadores.ResultadoSubidaNivel
 import com.rudoestudio.tiempofuera.domain.misiones.RecompensaMision
+import com.rudoestudio.tiempofuera.domain.perfil.ActivarRachaUseCase
 
 /**
  * Lo que dispara una celebración. En iOS: `RecompensaFlowType`. La lucha ganada no se pide
@@ -105,8 +106,9 @@ data class EstadoRecompensas(
     /** "Continuar" en racha, misión completada, subida de nivel o lucha ganada; o la piñata ya rota. */
     fun continuar(): EstadoRecompensas = when (val p = pantalla) {
         is PantallaRecompensa.RachaActivada -> ir(PantallaRecompensa.MisionCompletada(p.recompensaMision))
-        is PantallaRecompensa.SubidaNivel, is PantallaRecompensa.LuchaGanada, is PantallaRecompensa.Pinata -> siguienteSobre()
-        is PantallaRecompensa.MisionCompletada, is PantallaRecompensa.Sobre, null -> ir(null)
+        // Después de la misión sigue el sobre por constancia, si la racha lo ganó (M15.10).
+        is PantallaRecompensa.SubidaNivel, is PantallaRecompensa.LuchaGanada, is PantallaRecompensa.Pinata, is PantallaRecompensa.MisionCompletada -> siguienteSobre()
+        is PantallaRecompensa.Sobre, null -> ir(null)
     }
 
     private fun siguienteSobre(): EstadoRecompensas = when {
@@ -121,7 +123,10 @@ data class EstadoRecompensas(
         fun iniciar(flujo: FlujoRecompensa): EstadoRecompensas = when (flujo) {
             is FlujoRecompensa.SobrePersonaje -> EstadoRecompensas(PantallaRecompensa.Sobre(flujo.rareza))
             is FlujoRecompensa.Pinata -> flujo.rarezas.sorted().let { EstadoRecompensas(PantallaRecompensa.Pinata(it), sobresPendientes = it) }
-            is FlujoRecompensa.RachaActivada -> EstadoRecompensas(PantallaRecompensa.RachaActivada(flujo.diasDeRacha, flujo.recompensaMision, flujo.protectorGanado))
+            is FlujoRecompensa.RachaActivada -> EstadoRecompensas(
+                PantallaRecompensa.RachaActivada(flujo.diasDeRacha, flujo.recompensaMision, flujo.protectorGanado),
+                sobresPendientes = listOfNotNull(ActivarRachaUseCase.sobreDeRacha(flujo.diasDeRacha)),
+            )
             is FlujoRecompensa.MisionCompletada -> EstadoRecompensas(PantallaRecompensa.MisionCompletada(flujo.recompensaMision))
             is FlujoRecompensa.SubidaNivel -> EstadoRecompensas(PantallaRecompensa.SubidaNivel(flujo.resultado, flujo.luchador))
             // Todo lo del nivel va en fila: lucha, subida, piñata y los sobres.

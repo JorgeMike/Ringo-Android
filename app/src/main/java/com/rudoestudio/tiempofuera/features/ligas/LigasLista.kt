@@ -7,6 +7,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.stateDescription
@@ -71,6 +72,9 @@ import com.rudoestudio.tiempofuera.core.designsystem.componentes.TextoContorno
 import com.rudoestudio.tiempofuera.core.logging.AppLogger
 import com.rudoestudio.tiempofuera.domain.ligas.Liga
 import com.rudoestudio.tiempofuera.domain.ligas.ObtenerLigasUseCase
+import com.rudoestudio.tiempofuera.domain.habitos.IntencionHabito
+import com.rudoestudio.tiempofuera.domain.habitos.PlanearHabitoUseCase
+import kotlinx.coroutines.delay
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -85,6 +89,7 @@ class LigasListaViewModel @Inject constructor(
     private val expDiaria: ExpDiariaLigaRepository,
     private val desbloqueadasRepo: LigasDesbloqueadasRepository,
     private val progresos: ProgresoLigaRepository,
+    private val planearHabito: PlanearHabitoUseCase,
     private val reloj: Clock,
 ) : ViewModel() {
     private val _ligas = MutableStateFlow<List<Liga>>(emptyList())
@@ -136,6 +141,17 @@ class LigasListaViewModel @Inject constructor(
         }
     }
 
+    /** El "¿cuándo y dónde?" de la liga recién abierta (M15.10). En iOS: `LigasListViewModel.guardarPlan`. */
+    fun guardarPlan(intencion: IntencionHabito, liga: Liga) {
+        viewModelScope.launch {
+            try {
+                planearHabito.guardar(intencion, liga.id)
+            } catch (e: Exception) {
+                AppLogger.error(e, "LigasListaViewModel")
+            }
+        }
+    }
+
     fun refrescarRachas() {
         viewModelScope.launch {
             val hoy = LocalDate.now(reloj)
@@ -154,6 +170,9 @@ fun LigasLista(alAbrirLiga: (Liga) -> Unit, modifier: Modifier = Modifier, viewM
     val rachas by viewModel.rachas.collectAsStateWithLifecycle()
     val desbloqueadas by viewModel.desbloqueadas.collectAsStateWithLifecycle()
     var porDesbloquear by remember { mutableStateOf<Liga?>(null) }
+    /** Liga recién abierta a la que se le pregunta "¿cuándo y dónde?" (M15.10). */
+    var porPlanear by remember { mutableStateOf<Liga?>(null) }
+    val alcance = rememberCoroutineScope()
     val haptics = LocalHaptics.current
     // Al volver de una misión o de la liga, la racha puede haber cambiado.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refrescar() }
@@ -178,9 +197,25 @@ fun LigasLista(alAbrirLiga: (Liga) -> Unit, modifier: Modifier = Modifier, viewM
             AccionPopup("¡VAMOS!") {
                 liga?.let(viewModel::desbloquear)
                 haptics.notificacion(TipoNotificacion.EXITO)
+                alcance.launch {
+                    // Que el popup anterior termine de irse antes de presentar el siguiente.
+                    delay(450)
+                    porPlanear = liga
+                }
             },
             AccionPopup("Ahora no", AccionPopup.Estilo.SECUNDARIO),
         ),
+    )
+    val ligaPorPlanear = recordarUltimo(porPlanear)
+    IntencionHabitoPopup(
+        visible = porPlanear != null,
+        ligaId = ligaPorPlanear?.id ?: 1,
+        inicial = null,
+        alGuardar = { intencion ->
+            ligaPorPlanear?.let { viewModel.guardarPlan(intencion, it) }
+            porPlanear = null
+        },
+        alCancelar = { porPlanear = null },
     )
 }
 

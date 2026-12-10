@@ -11,6 +11,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.rudoestudio.tiempofuera.core.logging.AppLogger
+import com.rudoestudio.tiempofuera.domain.habitos.PlanearHabitoUseCase
 import com.rudoestudio.tiempofuera.domain.habitos.ProgramarAvisosHabitosUseCase
 import com.rudoestudio.tiempofuera.domain.onboarding.EstadoOnboardingRepository
 import com.rudoestudio.tiempofuera.domain.perfil.ProcesarFinDeDiaUseCase
@@ -38,6 +39,7 @@ class FinDeDiaWorker @AssistedInject constructor(
     private val finDeDia: ProcesarFinDeDiaUseCase,
     private val recordatorios: ProgramarRecordatoriosRachaUseCase,
     private val avisosHabitos: ProgramarAvisosHabitosUseCase,
+    private val planesHabito: PlanearHabitoUseCase,
     private val onboarding: EstadoOnboardingRepository,
     private val widget: ActualizadorWidgetRacha,
 ) : CoroutineWorker(contexto, parametros) {
@@ -53,6 +55,12 @@ class FinDeDiaWorker @AssistedInject constructor(
             avisosHabitos()
         } catch (e: Exception) {
             AppLogger.error(e, "FinDeDiaWorker.avisosHabitos")
+        }
+        try {
+            // El "¿cuándo y dónde?" de cada liga (M15.10): Android no tiene avisos que se repitan solos.
+            planesHabito.reprogramar()
+        } catch (e: Exception) {
+            AppLogger.error(e, "FinDeDiaWorker.planesHabito")
         }
         // La racha se cierra en el teléfono antes de llamar al API: si falla la subida, lo
         // local ya quedó, y reintentar no gasta otro protector.

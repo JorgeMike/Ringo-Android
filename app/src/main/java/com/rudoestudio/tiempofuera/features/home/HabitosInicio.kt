@@ -1,5 +1,9 @@
 package com.rudoestudio.tiempofuera.features.home
 
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.AccionPopup
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.AlertaRingo
+import com.rudoestudio.tiempofuera.domain.perfil.ManejoMonedasUseCase
+import com.rudoestudio.tiempofuera.domain.habitos.BalanceHabitosUseCase
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -130,6 +134,8 @@ data class EstadoHabitosInicio(
     val personalidad: TipoPersonalidad? = null,
     val luchador: Int? = null,
     val nombreLuchador: String = "",
+    /** "¡Cambiaste el chip!": ayer hubo menos distracción y más provecho que tu promedio (M15.10). */
+    val bonoReemplazo: Boolean = false,
 )
 
 /** La sugerencia del día y el resumen semanal, uno a la vez. En iOS: parte de `HomeViewModel`. */
@@ -139,6 +145,8 @@ class HabitosInicioViewModel @Inject constructor(
     private val resumenes: ResumenSemanalUseCase,
     private val perfiles: UserProfileRepository,
     private val presentador: PresentadorRecompensas,
+    private val balance: BalanceHabitosUseCase,
+    private val monedas: ManejoMonedasUseCase,
     private val reloj: Clock,
 ) : ViewModel() {
     private val _estado = MutableStateFlow(EstadoHabitosInicio())
@@ -152,9 +160,13 @@ class HabitosInicioViewModel @Inject constructor(
                 val luchador = perfil.luchadorSeleccionado
                 val dias = RachaVigencia.diasVigentes(perfil.diasRacha, perfil.lastActivityDate, reloj.instant(), reloj.zone)
                 val resumen = _estado.value.resumen ?: resumenes.resumenPendiente(dias)
+                val sugerencia = sugerencias.sugerenciaDeHoy()
+                // Un popup a la vez: si hoy toca sugerencia, el bono espera a la próxima vez (como iOS).
+                val bono = _estado.value.bonoReemplazo || (sugerencia == null && reclamarReemplazo())
                 _estado.update {
                     it.copy(
-                        sugerencia = sugerencias.sugerenciaDeHoy(),
+                        sugerencia = sugerencia,
+                        bonoReemplazo = bono,
                         resumen = resumen,
                         personalidad = perfil.personalidadId,
                         luchador = AssetsIos.imagen(luchador.imagen) ?: AssetsIos.imagen(luchador.nombre),
@@ -166,6 +178,16 @@ class HabitosInicioViewModel @Inject constructor(
             }
         }
     }
+
+    /** Cobra el bono de reemplazo de ayer, si lo hubo. En iOS: `HomeViewModel.cargarBalance`. */
+    private suspend fun reclamarReemplazo(): Boolean = try {
+        balance.reclamarReemplazo().also { if (it) monedas.sumar(BalanceHabitosUseCase.MONEDAS_REEMPLAZO) }
+    } catch (e: Exception) {
+        AppLogger.error(e, "HabitosInicioViewModel")
+        false
+    }
+
+    fun cerrarBonoReemplazo() = _estado.update { it.copy(bonoReemplazo = false) }
 
     fun aceptar() {
         val sugerencia = _estado.value.sugerencia ?: return
@@ -215,6 +237,13 @@ fun AvisosHabitosInicio(estado: EstadoHabitosInicio, hayOtroAviso: Boolean, view
         return
     }
     val sugerencia = estado.sugerencia
+    AlertaRingo(
+        visible = estado.bonoReemplazo && sugerencia == null,
+        titulo = "¡Cambiaste el chip!",
+        mensaje = "Ayer usaste menos apps de distracción y más tiempo con provecho que tu promedio. Ganaste ${BalanceHabitosUseCase.MONEDAS_REEMPLAZO} monedas.",
+        alCerrar = viewModel::cerrarBonoReemplazo,
+        acciones = listOf(AccionPopup("¡VAMOS!")),
+    )
     PopupRingo(visible = sugerencia != null, titulo = sugerencia?.titulo.orEmpty()) {
         if (sugerencia != null) {
             SugerenciaTarjeta(

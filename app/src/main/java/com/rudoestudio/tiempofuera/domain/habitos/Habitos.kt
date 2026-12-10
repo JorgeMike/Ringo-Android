@@ -129,6 +129,10 @@ data class EstadoEngagement(
     val sincronizacionHabitosDesactivada: Boolean = false,
     /** Día de la última subida del historial que salió bien. */
     val ultimaSincronizacionHabitos: LocalDate? = null,
+    /** Último día cuyo bono de reemplazo ya se cobró (M15.10). */
+    val ultimoReemplazoCobrado: LocalDate? = null,
+    /** Último día en que salió "¡Listo por hoy!" (M15.10). */
+    val ultimaSalidaClara: LocalDate? = null,
 ) {
     data class SugerenciaDelDia(val fecha: LocalDate, val sugerencia: Sugerencia, val respondida: Boolean = false)
 

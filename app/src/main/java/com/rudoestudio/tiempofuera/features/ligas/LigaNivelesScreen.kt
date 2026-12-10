@@ -1,5 +1,8 @@
 package com.rudoestudio.tiempofuera.features.ligas
 
+import com.rudoestudio.tiempofuera.domain.habitos.IntencionHabito
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.TextoConSombra
+import androidx.compose.ui.unit.DpOffset
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.DialogoPantallaCompleta
 import com.rudoestudio.tiempofuera.domain.luchadores.TipoLuchador
 import androidx.compose.runtime.key
@@ -149,6 +152,7 @@ fun LigaNivelesScreen(
                 }
                 if (BuildConfig.DEBUG) BarraPruebas(viewModel::sumarExpDePrueba, viewModel::marcarConstanciaDePrueba, viewModel::reiniciarIntentosDePrueba)
                 EncabezadoExp(estado)
+                PlanHabito(estado.intencion, estado.liga?.id ?: 1, alTocar = viewModel::editarIntencion)
                 Camino(estado, Modifier.weight(1f), alCobrar = viewModel::cobrar, alPelear = viewModel::iniciarPelea)
                 BandejaMisiones(estado.paleta, estado.misiones, estado.disponibleEn, estado.misionEnCurso, alAbrirMision)
             }
@@ -180,6 +184,13 @@ fun LigaNivelesScreen(
         }
     }
 
+    IntencionHabitoPopup(
+        visible = estado.editandoIntencion,
+        ligaId = estado.liga?.id ?: 1,
+        inicial = estado.intencion,
+        alGuardar = viewModel::guardarIntencion,
+        alCancelar = viewModel::cerrarIntencion,
+    )
     AlertaRingo(
         visible = estado.mensajeSinIntentos != null,
         titulo = "Sin intentos por hoy",
@@ -201,6 +212,42 @@ fun LigaNivelesScreen(
         alCerrar = viewModel::cerrarAvisoPase,
         acciones = listOf(AccionPopup("¡VÁMONOS!")),
     )
+}
+
+/**
+ * Tu frase ("Después de cenar, voy a leer 5 minutos.") o la invitación a elegirla; al tocarla se
+ * cambia (M15.10). En iOS: la franja de `LigaNivelesView` sobre el camino.
+ */
+@Composable
+private fun PlanHabito(intencion: IntencionHabito?, ligaId: Int, alTocar: () -> Unit) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
+            .clickable(role = Role.Button, onClickLabel = "Cambiar cuándo y dónde haces este hábito", onClick = alTocar),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (intencion != null) {
+            // Igual que al elegirla en "¿Cuándo y dónde?": tu frase es lo que más destaca.
+            TextoConSombra(
+                "“${intencion.frase(ligaId)}”",
+                TextStyle(fontFamily = PirataOne, fontSize = 22.sp),
+                color = ColoresTF.Amarillo,
+                colorSombra = Color.Black,
+                desplazamientoSombra = DpOffset(2.dp, 3.dp),
+                grosor = 2.dp,
+                alineacion = TextAlign.Center,
+            )
+        } else {
+            Text(
+                "¿Cuándo y dónde lo harás? Toca para elegir",
+                style = ArvoBold.copy(fontSize = 13.sp),
+                color = ColoresTF.AzulNoche,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.background(ColoresTF.Amarillo, CuadrilateroIrregular.Etiqueta).padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+        }
+    }
 }
 
 /** En iOS: `LigaExpHeaderView`. */

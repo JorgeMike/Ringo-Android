@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.recompensas
 
+import kotlinx.coroutines.launch
+import com.rudoestudio.tiempofuera.domain.habitos.SalidaClaraUseCase
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rudoestudio.tiempofuera.core.designsystem.AssetsIos
@@ -54,8 +56,18 @@ class RecompensasViewModel @Inject constructor(
     private val recolectarLuchador: RecolectarLuchadorUseCase,
     private val calculador: CalculadorDeNivel,
     private val audio: AudioService,
+    private val salidaClaraHoy: SalidaClaraUseCase,
     perfiles: UserProfileRepository,
 ) : ViewModel() {
+    private val _salidaClara = MutableStateFlow(false)
+
+    /** "¡Listo por hoy!" al terminar una celebración, una vez al día (M15.10). */
+    val salidaClara: StateFlow<Boolean> = _salidaClara.asStateFlow()
+
+    fun cerrarSalidaClara() {
+        _salidaClara.value = false
+    }
+
     val presentado: StateFlow<FlujoRecompensa?> = presentador.flujo
 
     /** Imagen del luchador equipado, para racha y misión completada. */
@@ -84,5 +96,12 @@ class RecompensasViewModel @Inject constructor(
 
     fun golpe() = audio.reproducirGolpe()
 
-    fun cerrar() = presentador.cerrar()
+    fun cerrar() {
+        presentador.cerrar()
+        viewModelScope.launch {
+            if (runCatching { salidaClaraHoy.tocaHoy() }.onFailure { AppLogger.error(it, "RecompensasViewModel") }.getOrDefault(false)) {
+                _salidaClara.value = true
+            }
+        }
+    }
 }

@@ -1,5 +1,10 @@
 package com.rudoestudio.tiempofuera.features.bloqueo
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.AccionPopup
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.AlertaRingo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -52,6 +57,20 @@ fun SelectorAppsScreen(alTerminar: () -> Unit, viewModel: SelectorAppsViewModel 
         alAlternar = viewModel::alternar,
         alGuardar = { viewModel.guardar(alTerminar) },
         alVolver = alTerminar,
+    )
+    // Antes de elegir educativas, la explicación honesta de qué cuenta (M15.10). En iOS: el
+    // `popupRingo` "¿Qué cuenta como aprender?" antes de abrir el selector.
+    var explicando by rememberSaveable { mutableStateOf(viewModel.grupo == TipoGrupoApps.EDUCATIVAS) }
+    AlertaRingo(
+        visible = explicando,
+        titulo = "¿Qué cuenta como aprender?",
+        mensaje = "Apps para estudiar, leer, aprender idiomas o entrenar la memoria. Redes sociales, videos y juegos no cuentan: si las pones aquí, solo te engañas a ti.",
+        // "SON PARA APRENDER" (y el botón de atrás) solo cierran el aviso; "Cancelar" regresa.
+        alCerrar = { explicando = false },
+        acciones = listOf(
+            AccionPopup("SON PARA APRENDER"),
+            AccionPopup("Cancelar", AccionPopup.Estilo.SECUNDARIO, alTerminar),
+        ),
     )
 }
 

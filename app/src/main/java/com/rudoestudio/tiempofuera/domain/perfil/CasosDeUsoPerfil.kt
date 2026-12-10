@@ -4,6 +4,7 @@ import com.rudoestudio.tiempofuera.domain.configuracion.ConfiguracionHabitoSueno
 import com.rudoestudio.tiempofuera.domain.habitos.SincronizarHabitosUseCase
 import com.rudoestudio.tiempofuera.domain.ligas.ProgresoLigaRepository
 import com.rudoestudio.tiempofuera.domain.luchadores.LuchadorRepository
+import com.rudoestudio.tiempofuera.domain.luchadores.Rareza
 import com.rudoestudio.tiempofuera.domain.onboarding.PerfilOnboardingExistente
 import com.rudoestudio.tiempofuera.domain.servicios.NotificationService
 import com.rudoestudio.tiempofuera.domain.sincronizacion.ProgresoUsuarioRemoto
@@ -85,6 +86,15 @@ class ActivarRachaUseCase @Inject constructor(
     companion object {
         /** Cada cuántos días de racha se gana un protector. En iOS: `ActivarRachaUseCase.diasPorProtector`. */
         const val DIAS_POR_PROTECTOR = 7
+
+        /**
+         * El sobre que da la racha al llegar a estos días: común cada 7, raro cada 28 (M15.10). Se
+         * suma a los sobres de los niveles. En iOS: `ActivarRachaUseCase.sobreDeRacha`.
+         */
+        fun sobreDeRacha(dias: Int): Rareza? {
+            if (dias <= 0 || dias % DIAS_POR_PROTECTOR != 0) return null
+            return if (dias % (DIAS_POR_PROTECTOR * 4) == 0) Rareza.RARO else Rareza.COMUN
+        }
     }
 
     private suspend fun contarDiasConsecutivos(hasta: LocalDate): Int {

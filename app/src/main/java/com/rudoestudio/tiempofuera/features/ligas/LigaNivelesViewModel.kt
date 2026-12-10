@@ -15,6 +15,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.rudoestudio.tiempofuera.core.logging.AppLogger
+import com.rudoestudio.tiempofuera.domain.habitos.IntencionHabito
+import com.rudoestudio.tiempofuera.domain.habitos.PlanearHabitoUseCase
 import com.rudoestudio.tiempofuera.domain.ligas.EvaluadorProgresoLiga
 import com.rudoestudio.tiempofuera.domain.ligas.GuardarProgresoLigaUseCase
 import com.rudoestudio.tiempofuera.domain.ligas.IntentosBarreraUseCase
@@ -85,6 +87,9 @@ data class EstadoLiga(
     val pelea: PeleaEnCurso? = null,
     /** "Ya usaste tus 3 intentos de hoy en esta barrera…" */
     val mensajeSinIntentos: String? = null,
+    /** El "¿cuándo y dónde?" de esta liga (M15.10). */
+    val intencion: IntencionHabito? = null,
+    val editandoIntencion: Boolean = false,
 ) {
     val paleta: PaletaLiga get() = PaletaLiga.para(liga?.id ?: 1)
 
@@ -148,6 +153,7 @@ class LigaNivelesViewModel @Inject constructor(
     sesiones: SesionesMision,
     private val intentos: IntentosBarreraUseCase,
     private val preferenciasPelea: PreferenciasPeleaRepository,
+    private val planearHabito: PlanearHabitoUseCase,
     private val reloj: Clock,
 ) : ViewModel() {
     /** El festejo de cobrar la barrera con consuelo espera a que se cierre el aviso del pase. */
@@ -158,6 +164,25 @@ class LigaNivelesViewModel @Inject constructor(
     private val _estado = MutableStateFlow(EstadoLiga())
     val estado: StateFlow<EstadoLiga> = _estado.asStateFlow()
 
+    // region Cuándo y dónde (M15.10). En iOS: `LigaNivelesViewModel.guardarIntencion`.
+
+    fun editarIntencion() = _estado.update { it.copy(editandoIntencion = true) }
+
+    fun cerrarIntencion() = _estado.update { it.copy(editandoIntencion = false) }
+
+    fun guardarIntencion(nueva: IntencionHabito) {
+        _estado.update { it.copy(intencion = nueva, editandoIntencion = false) }
+        viewModelScope.launch {
+            try {
+                planearHabito.guardar(nueva, ligaId)
+            } catch (e: Exception) {
+                AppLogger.error(e, "LigaNivelesViewModel")
+            }
+        }
+    }
+
+    // endregion
+
     init {
         viewModelScope.launch {
             try {
@@ -167,6 +192,8 @@ class LigaNivelesViewModel @Inject constructor(
                 }
                 evaluarYGuardar()
                 refrescarMisiones()
+                val intencion = planearHabito.obtener(ligaId)
+                _estado.update { it.copy(intencion = intencion) }
             } catch (e: Exception) {
                 AppLogger.error(e, "LigaNivelesViewModel")
                 _estado.update { it.copy(cargando = false, error = "No se pudo abrir la liga. Intenta de nuevo.") }

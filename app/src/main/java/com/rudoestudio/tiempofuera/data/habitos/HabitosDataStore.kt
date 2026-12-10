@@ -6,6 +6,8 @@ import com.rudoestudio.tiempofuera.domain.habitos.EstadoEngagementRepository
 import com.rudoestudio.tiempofuera.domain.habitos.HabitosAppDia
 import com.rudoestudio.tiempofuera.domain.habitos.HabitosMonitorDia
 import com.rudoestudio.tiempofuera.domain.habitos.HistorialHabitosRepository
+import com.rudoestudio.tiempofuera.domain.habitos.IntencionHabito
+import com.rudoestudio.tiempofuera.domain.habitos.IntencionHabitoRepository
 import com.rudoestudio.tiempofuera.domain.habitos.ResumenDiarioHabitos
 import com.rudoestudio.tiempofuera.domain.habitos.Sugerencia
 import com.rudoestudio.tiempofuera.domain.habitos.TipoSugerencia
@@ -139,6 +141,8 @@ data class EstadoEngagementGuardado(
     val ultimoResumenSemanal: String? = null,
     val sincronizacionHabitosDesactivada: Boolean = false,
     val ultimaSincronizacionHabitos: String? = null,
+    val ultimoReemplazoCobrado: String? = null,
+    val ultimaSalidaClara: String? = null,
 ) {
     fun aDominio() = EstadoEngagement(
         sugerenciaDelDia = sugerenciaDelDia?.let { s ->
@@ -155,6 +159,8 @@ data class EstadoEngagementGuardado(
         ultimoResumenSemanal = ultimoResumenSemanal?.let(LocalDate::parse),
         sincronizacionHabitosDesactivada = sincronizacionHabitosDesactivada,
         ultimaSincronizacionHabitos = ultimaSincronizacionHabitos?.let(LocalDate::parse),
+        ultimoReemplazoCobrado = ultimoReemplazoCobrado?.let(LocalDate::parse),
+        ultimaSalidaClara = ultimaSalidaClara?.let(LocalDate::parse),
     )
 
     companion object {
@@ -171,6 +177,8 @@ data class EstadoEngagementGuardado(
             ultimoResumenSemanal = e.ultimoResumenSemanal?.toString(),
             sincronizacionHabitosDesactivada = e.sincronizacionHabitosDesactivada,
             ultimaSincronizacionHabitos = e.ultimaSincronizacionHabitos?.toString(),
+            ultimoReemplazoCobrado = e.ultimoReemplazoCobrado?.toString(),
+            ultimaSalidaClara = e.ultimaSalidaClara?.toString(),
         )
     }
 }
@@ -192,5 +200,31 @@ class EstadoEngagementDataStore @Inject constructor(
 
     private companion object {
         const val CLAVE = "habitos.estado"
+    }
+}
+
+@Serializable
+data class IntencionHabitoGuardada(val ancla: String, val minutoDelDia: Int)
+
+/** El "¿cuándo y dónde?" de cada liga (M15.10), ligaId → plan. En iOS: `IntencionHabitoRepository` (una llave por liga). */
+@Singleton
+class IntencionHabitoDataStore @Inject constructor(
+    private val almacen: AlmacenJson,
+) : IntencionHabitoRepository {
+    private val serializador = MapSerializer(String.serializer(), IntencionHabitoGuardada.serializer())
+
+    override suspend fun obtener(ligaId: Int): IntencionHabito? = todas()[ligaId]
+
+    override suspend fun todas(): Map<Int, IntencionHabito> =
+        almacen.leer(CLAVE, serializador).orEmpty().mapNotNull { (id, g) ->
+            val ligaId = id.toIntOrNull() ?: return@mapNotNull null
+            IntencionHabito.Ancla.desdeClave(g.ancla)?.let { ligaId to IntencionHabito(it, g.minutoDelDia) }
+        }.toMap()
+
+    override suspend fun guardar(intencion: IntencionHabito, ligaId: Int) =
+        almacen.actualizar(CLAVE, serializador) { (it ?: emptyMap()) + (ligaId.toString() to IntencionHabitoGuardada(intencion.ancla.clave, intencion.minutoDelDia)) }
+
+    private companion object {
+        const val CLAVE = "ligas.intencion"
     }
 }

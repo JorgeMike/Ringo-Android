@@ -43,6 +43,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rudoestudio.tiempofuera.core.designsystem.ColoresTF
+import com.rudoestudio.tiempofuera.domain.habitos.BalanceSemanal
 import com.rudoestudio.tiempofuera.core.designsystem.TiempoFueraTheme
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.BannerError
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonL
@@ -78,6 +79,7 @@ fun EstadisticasUsoScreen(
 ) {
     val estadisticas by viewModel.estadisticas.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
+    val balance by viewModel.balance.collectAsStateWithLifecycle()
     // Al volver del selector de apps o de otra app, los números ya cambiaron.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.cargar() }
 
@@ -93,6 +95,7 @@ fun EstadisticasUsoScreen(
         val e = estadisticas ?: return@Column
         ContenidoEstadisticas(
             e,
+            balance = balance,
             alAjustarLimite = viewModel::ajustarLimite,
             // El horario de sueño es un dato sensible: cambiarlo pide el consentimiento (iOS 1.2).
             alCambiarDespertar = { h -> consentimiento.pedir(TratamientoSensible.SUENO) { viewModel.cambiarHoraDespertar(h) } },
@@ -108,6 +111,7 @@ fun EstadisticasUsoScreen(
 @Composable
 private fun ColumnScope.ContenidoEstadisticas(
     e: EstadisticasUso,
+    balance: BalanceSemanal?,
     alAjustarLimite: (Int) -> Unit,
     alCambiarDespertar: (LocalTime) -> Unit,
     alCambiarDormir: (LocalTime) -> Unit,
@@ -129,6 +133,8 @@ private fun ColumnScope.ContenidoEstadisticas(
             else -> e.appsHoy.take(5).forEach { FilaApp(it) }
         }
     }
+
+    balance?.let { BalanceSemanalTarjeta(it) }
 
     TextoContorno("Últimos 7 días", MaterialTheme.typography.displaySmall, ColoresTF.Blanco, ColoresTF.AzulNoche, 2.dp)
     Tarjeta { GraficaSemana(e.semana) }
@@ -298,6 +304,7 @@ private fun EstadisticasPreview() = TiempoFueraTheme {
                 sueno = CalculoEstadisticas.SUENO_POR_DEFECTO,
                 hayAppsElegidas = true,
             ),
+            BalanceSemanal(distraccionMinutos = 900.0, provechoMinutos = 210.0, distraccionAnteriorMinutos = 1_020.0),
             {}, {}, {}, {}, {},
         )
     }

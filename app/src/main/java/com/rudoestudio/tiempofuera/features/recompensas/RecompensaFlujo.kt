@@ -1,5 +1,9 @@
 package com.rudoestudio.tiempofuera.features.recompensas
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonLCompacto
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.PopupRingo
+import com.rudoestudio.tiempofuera.domain.perfil.ActivarRachaUseCase
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.CuadrilateroIrregular
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -67,6 +71,23 @@ import kotlinx.coroutines.delay
 fun RecompensasEncima(viewModel: RecompensasViewModel = hiltViewModel()) {
     val flujo by viewModel.presentado.collectAsStateWithLifecycle()
     flujo?.let { RecompensaFlujo(it, alTerminar = viewModel::cerrar, viewModel = viewModel) }
+    // La recompensa es corta por diseño: al acabar, de vuelta a tu día (M15.10). En iOS:
+    // `recompensaFlow(salidaClara:)`; el onboarding no la enseña porque usa RecompensaFlujo directo.
+    val salida by viewModel.salidaClara.collectAsStateWithLifecycle()
+    val luchador by viewModel.luchadorEquipado.collectAsStateWithLifecycle()
+    PopupRingo(visible = salida, titulo = "¡Listo por hoy!", alCerrar = viewModel::cerrarSalidaClara) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { ImagenPixel(luchador ?: R.drawable.ringo, 96.dp) }
+        Text(
+            "Ya hiciste lo importante. Suelta el cel y sigue con tu día.",
+            style = arvo(16),
+            color = ColoresTF.Blanco,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            BotonLCompacto(ColoresTF.Amarillo, "¡LISTO!", escala = 0.8f, alTocar = viewModel::cerrarSalidaClara)
+        }
+    }
 }
 
 /**
@@ -170,8 +191,10 @@ internal fun RachaActivadaPantalla(dias: Int, luchador: Int?, protectorGanado: B
                 alineacion = TextAlign.Center,
                 modifier = Modifier.padding(horizontal = 46.dp).offset(y = (-18).dp).aparece(v > 8),
             )
-            // Cada 7 días se gana un protector (iOS 1.2, plan T7).
-            if (protectorGanado) {
+            // Cada 7 días se gana un protector (iOS 1.2, plan T7) y un sobre por constancia (M15.10):
+            // común cada 7, raro cada 28. El sobre se abre después de la misión completada.
+            val sobre = ActivarRachaUseCase.sobreDeRacha(dias)
+            if (sobre != null || protectorGanado) {
                 Row(
                     Modifier
                         .padding(horizontal = 32.dp)
@@ -181,8 +204,14 @@ internal fun RachaActivadaPantalla(dias: Int, luchador: Int?, protectorGanado: B
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Image(painterResource(R.drawable.protector_racha_icon), null, Modifier.size(30.dp, 36.dp))
-                    Text("¡$dias días de constancia! Ganaste un protector de racha.", style = arvo(14), color = ColoresTF.Blanco)
+                    if (sobre != null) Image(painterResource(R.drawable.sobre_cerrado_icon), null, Modifier.size(34.dp, 38.dp))
+                    if (protectorGanado) Image(painterResource(R.drawable.protector_racha_icon), null, Modifier.size(30.dp, 36.dp))
+                    val premio = when {
+                        sobre != null && protectorGanado -> "un sobre ${sobre.nombreVisible.lowercase()} y un protector de racha"
+                        sobre != null -> "un sobre ${sobre.nombreVisible.lowercase()}"
+                        else -> "un protector de racha"
+                    }
+                    Text("¡$dias días de constancia! Ganaste $premio.", style = arvo(14), color = ColoresTF.Blanco)
                 }
             }
             Spacer(Modifier.weight(1f))
