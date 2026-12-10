@@ -16,6 +16,7 @@ import com.rudoestudio.tiempofuera.domain.perfil.UserProfileRepository
 import com.rudoestudio.tiempofuera.domain.sincronizacion.ErrorApi
 import com.rudoestudio.tiempofuera.domain.sincronizacion.SincronizarProgresoUseCase
 import com.rudoestudio.tiempofuera.domain.habitos.GestionarSugerenciasUseCase
+import com.rudoestudio.tiempofuera.domain.habitos.SincronizarHabitosUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -43,6 +44,8 @@ data class EstadoPerfil(
     val error: String? = null,
     /** La hora del aviso de "tu hora difícil", si está prendido (M15.11). */
     val horaDificil: Int? = null,
+    /** "Respaldar mis hábitos en mi cuenta" (M15.12). */
+    val respaldarHabitos: Boolean = true,
 ) {
     /** Los grupos que tienen algo que configurar (salud no). */
     val gruposConfigurables: List<TipoGrupoApps> get() = TipoGrupoApps.entries.filter { it.camposConfigurables.isNotEmpty() }
@@ -61,6 +64,7 @@ class PerfilViewModel @Inject constructor(
     private val sincronizarProgreso: SincronizarProgresoUseCase,
     private val borrarCuenta: BorrarCuentaUseCase,
     private val sugerencias: GestionarSugerenciasUseCase,
+    private val sincronizarHabitos: SincronizarHabitosUseCase,
     private val reloj: Clock,
 ) : ViewModel() {
     private val _estado = MutableStateFlow(EstadoPerfil())
@@ -84,9 +88,11 @@ class PerfilViewModel @Inject constructor(
                 val todas = configuraciones.obtenerTodas()
                 val grupos = TipoGrupoApps.entries.filter { it != TipoGrupoApps.SALUD }
                 val horaDificil = sugerencias.horaDificilActiva()
+                val respaldarHabitos = sincronizarHabitos.activa()
                 _estado.update { e ->
                     e.copy(
                         horaDificil = horaDificil,
+                        respaldarHabitos = respaldarHabitos,
                         appsElegidas = grupos.associateWith { seleccion(it)?.paquetes?.size ?: 0 },
                         configuraciones = TipoGrupoApps.entries.mapNotNull { g -> todas[g.clave]?.let { g to it } }.toMap(),
                     )
@@ -105,6 +111,18 @@ class PerfilViewModel @Inject constructor(
                 _estado.update { it.copy(horaDificil = null) }
             } catch (ex: Exception) {
                 falla(ex, "No se pudo apagar el aviso. Intenta de nuevo.")
+            }
+        }
+    }
+
+    /** Prende o apaga el respaldo del historial de hábitos (M15.12). En iOS: `cambiarRespaldoHabitos`. */
+    fun cambiarRespaldoHabitos(activo: Boolean) {
+        viewModelScope.launch {
+            try {
+                sincronizarHabitos.cambiarActiva(activo)
+                _estado.update { it.copy(respaldarHabitos = activo) }
+            } catch (ex: Exception) {
+                falla(ex, "No se pudo cambiar el respaldo. Intenta de nuevo.")
             }
         }
     }
@@ -129,6 +147,8 @@ class PerfilViewModel @Inject constructor(
         _estado.update { it.copy(sincronizando = true, mensajeSincronizacion = null) }
         viewModelScope.launch {
             val mensaje = try {
+                // No lanza y sube como máximo una vez al día (M15.12); en iOS el botón no la incluye.
+                sincronizarHabitos.subirSiCorresponde()
                 sincronizarProgreso()
                 "¡Listo! Tu progreso ya está en la nube."
             } catch (e: ErrorApi) {

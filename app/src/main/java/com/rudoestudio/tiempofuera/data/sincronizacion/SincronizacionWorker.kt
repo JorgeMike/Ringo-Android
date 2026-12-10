@@ -14,6 +14,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.rudoestudio.tiempofuera.core.logging.AppLogger
 import com.rudoestudio.tiempofuera.domain.auth.SesionStore
+import com.rudoestudio.tiempofuera.domain.habitos.SincronizarHabitosUseCase
 import com.rudoestudio.tiempofuera.domain.onboarding.EstadoOnboardingRepository
 import com.rudoestudio.tiempofuera.domain.sincronizacion.ErrorApi
 import com.rudoestudio.tiempofuera.domain.sincronizacion.SincronizarProgresoUseCase
@@ -32,6 +33,9 @@ import javax.inject.Singleton
  * La sincronización **sobrescribe** la nube con lo local, así que solo corre con sesión y
  * con el onboarding terminado: un teléfono recién instalado todavía no bajó el progreso
  * de la cuenta (`SembrarPerfilLocalUseCase`) y lo borraría.
+ *
+ * También respalda el historial de hábitos (M15.12), como máximo una vez al día; en iOS eso
+ * corre al abrir la app.
  */
 @HiltWorker
 class SincronizacionWorker @AssistedInject constructor(
@@ -40,10 +44,13 @@ class SincronizacionWorker @AssistedInject constructor(
     private val sincronizar: SincronizarProgresoUseCase,
     private val sesion: SesionStore,
     private val onboarding: EstadoOnboardingRepository,
+    private val sincronizarHabitos: SincronizarHabitosUseCase,
 ) : CoroutineWorker(contexto, parametros) {
 
     override suspend fun doWork(): Result {
         if (sesion.actual() == null || !onboarding.finalizado.first()) return Result.success()
+        // No lanza: si falla, se reintenta en la siguiente vuelta sin frenar el progreso.
+        sincronizarHabitos.subirSiCorresponde()
         return try {
             sincronizar()
             Result.success()

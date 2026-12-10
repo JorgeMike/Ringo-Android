@@ -12,7 +12,7 @@ import com.rudoestudio.tiempofuera.data.red.PerfilRequestDto
 import com.rudoestudio.tiempofuera.data.red.ProgresoDeLigaDto
 import com.rudoestudio.tiempofuera.data.red.ProgresoUsuarioDto
 import com.rudoestudio.tiempofuera.data.red.SincronizacionDto
-import com.rudoestudio.tiempofuera.data.red.mensajeApi
+import com.rudoestudio.tiempofuera.data.red.llamarApi
 import com.rudoestudio.tiempofuera.domain.luchadores.Luchador
 import com.rudoestudio.tiempofuera.domain.misiones.DivisionMision
 import com.rudoestudio.tiempofuera.domain.onboarding.LuchadorProgresoRemoto
@@ -26,10 +26,7 @@ import com.rudoestudio.tiempofuera.domain.sincronizacion.ErrorApi
 import com.rudoestudio.tiempofuera.domain.sincronizacion.ProgresoUsuarioRemoto
 import com.rudoestudio.tiempofuera.domain.sincronizacion.SincronizacionProgreso
 import com.rudoestudio.tiempofuera.domain.sincronizacion.UserApiRepository
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
-import retrofit2.HttpException
-import java.io.IOException
 import java.time.Instant
 import java.time.format.DateTimeParseException
 import javax.inject.Inject
@@ -101,23 +98,7 @@ class UserApiRepositoryImpl @Inject constructor(
         mensajePorDefecto: String,
         al400: ((String?) -> ErrorApi)? = null,
         bloque: suspend () -> T,
-    ): T = try {
-        bloque()
-    } catch (e: HttpException) {
-        val mensaje = e.mensajeApi(json)
-        AppLogger.warning("API ${e.code()}: ${mensaje ?: e.message()}")
-        throw when {
-            e.code() == 401 -> ErrorApi.NoAutenticado()
-            e.code() == 400 && al400 != null -> al400(mensaje)
-            else -> ErrorApi.Desconocido(mensaje ?: mensajePorDefecto)
-        }
-    } catch (e: IOException) {
-        AppLogger.warning("API sin conexión: ${e.message}")
-        throw ErrorApi.SinConexion()
-    } catch (e: SerializationException) {
-        AppLogger.error(e, "UserApiRepository")
-        throw ErrorApi.Desconocido("Error al procesar la respuesta del servidor.")
-    }
+    ): T = llamarApi(json, "UserApiRepository", mensajePorDefecto, al400, bloque)
 }
 
 // region Mapeo

@@ -181,3 +181,29 @@ data class SincronizacionResponseDto(
 /** En iOS: `ConsentimientoDTO`. */
 @Serializable
 data class ConsentimientoDto(val tratamiento: String, val versionAviso: String)
+
+/**
+ * Un día del historial de hábitos (`PUT`/`GET /me/habitos`, M15.12). En iOS: `HabitoDiarioDTO`.
+ * Solo agregados; `dia` es el día de calendario `yyyy-MM-dd` del usuario, nunca un instante.
+ */
+@Serializable
+data class HabitoDiarioDto(
+    val dia: String,
+    val segundosUso: Long,
+    val limiteAlcanzado: Boolean,
+    val avisosPorHora: List<Int>,
+    val abrioApp: Boolean,
+    val comprasTiempoExtra: Int,
+    val comprasEnSueno: Int,
+    val misionesCompletadas: Map<String, Int>,
+    val misionesRendidas: Map<String, Int>,
+    val resistencias: Int,
+)
+
+/** Cuerpo de `PUT /me/habitos` y respuesta de `GET /me/habitos`. */
+@Serializable
+data class HabitosDto(val dias: List<HabitoDiarioDto>)
+
+/** Respuesta de `PUT /me/habitos`. */
+@Serializable
+data class HabitosGuardadosDto(val guardados: Int)

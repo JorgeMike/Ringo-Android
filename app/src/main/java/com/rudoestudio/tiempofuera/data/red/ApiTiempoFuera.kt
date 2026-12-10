@@ -48,6 +48,14 @@ interface ApiTiempoFuera {
     /** Evidencia del consentimiento para tratar datos sensibles (201, sin cuerpo). */
     @POST("me/consentimientos")
     suspend fun registrarConsentimiento(@Body cuerpo: ConsentimientoDto)
+
+    /** Guarda días del historial de hábitos; reenviar un día lo reemplaza (M15.12). */
+    @PUT("me/habitos")
+    suspend fun guardarHabitos(@Body cuerpo: HabitosDto): HabitosGuardadosDto
+
+    /** Los últimos 60 días del historial de hábitos guardados en la cuenta. */
+    @GET("me/habitos")
+    suspend fun obtenerHabitos(): HabitosDto
 }
 
 /** Rutas que no llevan `Authorization` (el resto sí). */

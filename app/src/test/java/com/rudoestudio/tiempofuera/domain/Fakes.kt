@@ -363,3 +363,20 @@ class EstadoEngagementFake : com.rudoestudio.tiempofuera.domain.habitos.EstadoEn
         cambio: (com.rudoestudio.tiempofuera.domain.habitos.EstadoEngagement) -> com.rudoestudio.tiempofuera.domain.habitos.EstadoEngagement,
     ) { estado = cambio(estado) }
 }
+
+/** API de hábitos en memoria. En iOS: `HabitosAPIFake` (de `SincronizacionHabitosTests`). */
+class HabitosApiFake : com.rudoestudio.tiempofuera.domain.habitos.HabitosApiRepository {
+    var falla = false
+    var remotos: List<com.rudoestudio.tiempofuera.domain.habitos.ResumenDiarioHabitos> = emptyList()
+    val envios = mutableListOf<List<com.rudoestudio.tiempofuera.domain.habitos.ResumenDiarioHabitos>>()
+
+    override suspend fun guardar(dias: List<com.rudoestudio.tiempofuera.domain.habitos.ResumenDiarioHabitos>) {
+        if (falla) throw com.rudoestudio.tiempofuera.domain.sincronizacion.ErrorApi.SinConexion()
+        envios += dias
+    }
+
+    override suspend fun obtener(): List<com.rudoestudio.tiempofuera.domain.habitos.ResumenDiarioHabitos> {
+        if (falla) throw com.rudoestudio.tiempofuera.domain.sincronizacion.ErrorApi.SinConexion()
+        return remotos
+    }
+}

@@ -7,6 +7,10 @@ import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import androidx.work.testing.TestListenableWorkerBuilder
 import com.rudoestudio.tiempofuera.domain.ApiFake
+import com.rudoestudio.tiempofuera.domain.EstadoEngagementFake
+import com.rudoestudio.tiempofuera.domain.HabitosApiFake
+import com.rudoestudio.tiempofuera.domain.HistorialHabitosFake
+import com.rudoestudio.tiempofuera.domain.habitos.SincronizarHabitosUseCase
 import com.rudoestudio.tiempofuera.domain.LuchadoresFake
 import com.rudoestudio.tiempofuera.domain.PerfilesFake
 import com.rudoestudio.tiempofuera.domain.ProgresoLigasFake
@@ -35,12 +39,17 @@ class SincronizacionWorkerTest {
     private val perfiles = PerfilesFake()
     private val sesion = SesionFake(SesionUsuario("a", "r", 3600, "u-1", "a@b.c", true, System.currentTimeMillis()))
     private val onboarding = OnboardingFake(finalizadoInicial = true)
+    private val historial = HistorialHabitosFake()
+    private val habitosApi = HabitosApiFake()
 
     private fun correr(): ListenableWorker.Result = runBlocking {
         val sincronizar = SincronizarProgresoUseCase(ProgresoLocal(perfiles, LuchadoresFake(), ProgresoLigasFake(), reloj()), api)
         val fabrica = object : WorkerFactory() {
             override fun createWorker(contexto: Context, clase: String, parametros: WorkerParameters) =
-                SincronizacionWorker(contexto, parametros, sincronizar, sesion, onboarding)
+                SincronizacionWorker(
+                    contexto, parametros, sincronizar, sesion, onboarding,
+                    SincronizarHabitosUseCase(historial, habitosApi, EstadoEngagementFake(), reloj()),
+                )
         }
         TestListenableWorkerBuilder<SincronizacionWorker>(ApplicationProvider.getApplicationContext())
             .setWorkerFactory(fabrica)
@@ -63,6 +72,26 @@ class SincronizacionWorkerTest {
         onboarding.estado.value = true
         sesion.estado.value = null
         assertEquals(ListenableWorker.Result.success(), correr())
+    }
+
+    @Test
+    fun `respalda los hábitos y una falla del respaldo no frena el progreso`() {
+        runBlocking { historial.actualizarApp(java.time.LocalDate.now(reloj())) { it.copy(abrioApp = true) } }
+        assertEquals(ListenableWorker.Result.success(), correr())
+        assertEquals(1, habitosApi.envios.size)
+
+        habitosApi.falla = true
+        perfiles.actual = perfiles.actual.copy(monedas = 7)
+        assertEquals(ListenableWorker.Result.success(), correr())
+        assertEquals(7, perfiles.actual.monedas)
+    }
+
+    @Test
+    fun `sin sesion no respalda los hábitos`() {
+        runBlocking { historial.actualizarApp(java.time.LocalDate.now(reloj())) { it.copy(abrioApp = true) } }
+        sesion.estado.value = null
+        correr()
+        assertTrue(habitosApi.envios.isEmpty())
     }
 
     @Test

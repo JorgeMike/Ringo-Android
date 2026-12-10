@@ -1,6 +1,7 @@
 package com.rudoestudio.tiempofuera.domain.perfil
 
 import com.rudoestudio.tiempofuera.domain.configuracion.ConfiguracionHabitoSuenoRepository
+import com.rudoestudio.tiempofuera.domain.habitos.SincronizarHabitosUseCase
 import com.rudoestudio.tiempofuera.domain.ligas.ProgresoLigaRepository
 import com.rudoestudio.tiempofuera.domain.luchadores.LuchadorRepository
 import com.rudoestudio.tiempofuera.domain.onboarding.PerfilOnboardingExistente
@@ -226,14 +227,15 @@ class ProcesarFinDeDiaUseCase @Inject constructor(
 
 /**
  * Al iniciar sesión con una cuenta que ya existía: baja el perfil, los luchadores y las
- * ligas de la nube al teléfono. Una racha cuya última actividad fue antes de ayer llega
- * en 0. En iOS: `SembrarPerfilLocalUseCase`.
+ * ligas de la nube al teléfono, y el historial de hábitos (M15.12). Una racha cuya última
+ * actividad fue antes de ayer llega en 0. En iOS: `SembrarPerfilLocalUseCase`.
  */
 class SembrarPerfilLocalUseCase @Inject constructor(
     private val api: UserApiRepository,
     private val perfiles: UserProfileRepository,
     private val luchadores: LuchadorRepository,
     private val progresoLigas: ProgresoLigaRepository,
+    private val sincronizarHabitos: SincronizarHabitosUseCase,
     private val reloj: Clock,
 ) {
     suspend operator fun invoke(email: String): PerfilOnboardingExistente {
@@ -260,6 +262,8 @@ class SembrarPerfilLocalUseCase @Inject constructor(
         perfiles.guardarPerfil(perfil)
         luchadores.sembrar(remoto.luchadores)
         progresoLigas.sembrar(remoto.ligas)
+        // No lanza: sin hábitos restaurados la app sigue funcionando, solo aprende desde cero.
+        sincronizarHabitos.restaurar()
         return remoto
     }
 

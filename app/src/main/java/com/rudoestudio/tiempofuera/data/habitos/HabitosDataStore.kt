@@ -137,6 +137,8 @@ data class EstadoEngagementGuardado(
     val ultimaResistenciaPremiada: String? = null,
     val resistenciaPorMostrar: Boolean = false,
     val ultimoResumenSemanal: String? = null,
+    val sincronizacionHabitosDesactivada: Boolean = false,
+    val ultimaSincronizacionHabitos: String? = null,
 ) {
     fun aDominio() = EstadoEngagement(
         sugerenciaDelDia = sugerenciaDelDia?.let { s ->
@@ -151,6 +153,8 @@ data class EstadoEngagementGuardado(
         ultimaResistenciaPremiada = ultimaResistenciaPremiada?.let(LocalDate::parse),
         resistenciaPorMostrar = resistenciaPorMostrar,
         ultimoResumenSemanal = ultimoResumenSemanal?.let(LocalDate::parse),
+        sincronizacionHabitosDesactivada = sincronizacionHabitosDesactivada,
+        ultimaSincronizacionHabitos = ultimaSincronizacionHabitos?.let(LocalDate::parse),
     )
 
     companion object {
@@ -165,6 +169,8 @@ data class EstadoEngagementGuardado(
             ultimaResistenciaPremiada = e.ultimaResistenciaPremiada?.toString(),
             resistenciaPorMostrar = e.resistenciaPorMostrar,
             ultimoResumenSemanal = e.ultimoResumenSemanal?.toString(),
+            sincronizacionHabitosDesactivada = e.sincronizacionHabitosDesactivada,
+            ultimaSincronizacionHabitos = e.ultimaSincronizacionHabitos?.toString(),
         )
     }
 }

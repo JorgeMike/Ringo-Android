@@ -125,6 +125,10 @@ data class EstadoEngagement(
     val resistenciaPorMostrar: Boolean = false,
     /** Domingo del último resumen semanal mostrado. */
     val ultimoResumenSemanal: LocalDate? = null,
+    /** "Respaldar mis hábitos en mi cuenta" apagado en el perfil (M15.12). */
+    val sincronizacionHabitosDesactivada: Boolean = false,
+    /** Día de la última subida del historial que salió bien. */
+    val ultimaSincronizacionHabitos: LocalDate? = null,
 ) {
     data class SugerenciaDelDia(val fecha: LocalDate, val sugerencia: Sugerencia, val respondida: Boolean = false)
 

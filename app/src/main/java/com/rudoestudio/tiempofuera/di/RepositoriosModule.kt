@@ -76,8 +76,10 @@ import dagger.Binds
 import dagger.Module
 import com.rudoestudio.tiempofuera.data.habitos.EstadoEngagementDataStore
 import com.rudoestudio.tiempofuera.data.habitos.HistorialHabitosDataStore
+import com.rudoestudio.tiempofuera.data.habitos.HabitosApiRepositoryImpl
 import com.rudoestudio.tiempofuera.domain.habitos.EstadoEngagementRepository
 import com.rudoestudio.tiempofuera.domain.habitos.HistorialHabitosRepository
+import com.rudoestudio.tiempofuera.domain.habitos.HabitosApiRepository
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 
@@ -199,4 +201,7 @@ abstract class RepositoriosModule {
 
     @Binds
     abstract fun estadoEngagement(impl: EstadoEngagementDataStore): EstadoEngagementRepository
+
+    @Binds
+    abstract fun habitosApi(impl: HabitosApiRepositoryImpl): HabitosApiRepository
 }

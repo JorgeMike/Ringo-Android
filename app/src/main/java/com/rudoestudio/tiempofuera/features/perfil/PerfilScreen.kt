@@ -37,6 +37,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -101,6 +103,7 @@ fun PerfilScreen(
         alGuardarEstadisticas = viewModel::guardarEstadisticas,
         alEliminarCuenta = viewModel::eliminarCuenta,
         alApagarHoraDificil = viewModel::desactivarHoraDificil,
+        alCambiarRespaldoHabitos = viewModel::cambiarRespaldoHabitos,
     )
     // Al borrar la cuenta, se avisa unos segundos y se borra todo lo local (la app se cierra).
     if (estado.cuentaBorrada) LaunchedEffect(Unit) {
@@ -127,6 +130,7 @@ private fun ContenidoPerfil(
     alGuardarEstadisticas: (EstadisticasEditables) -> Unit,
     alEliminarCuenta: () -> Unit,
     alApagarHoraDificil: () -> Unit = {},
+    alCambiarRespaldoHabitos: (Boolean) -> Unit = {},
 ) {
     var confirmandoBorrado by remember { mutableStateOf(false) }
     Column(
@@ -177,6 +181,18 @@ private fun ContenidoPerfil(
                 }
             }
             estado.mensajeSincronizacion?.let { Nota(it) }
+            // M15.12. En iOS el interruptor solo está en `UserProfileViewModel`; ninguna vista lo enseña.
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Respaldar mis hábitos en mi cuenta", style = MaterialTheme.typography.titleMedium, color = ColoresTF.Blanco)
+                    Nota("Solo minutos y conteos, nunca qué apps. Así, si reinstalas, Tiempo Fuera no te olvida.")
+                }
+                Switch(
+                    checked = estado.respaldarHabitos,
+                    onCheckedChange = alCambiarRespaldoHabitos,
+                    colors = SwitchDefaults.colors(checkedTrackColor = ColoresTF.Verde, checkedThumbColor = ColoresTF.Blanco),
+                )
+            }
         }
 
         if (BuildConfig.DEBUG) {

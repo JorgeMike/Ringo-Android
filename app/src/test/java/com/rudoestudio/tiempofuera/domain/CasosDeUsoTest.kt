@@ -39,6 +39,7 @@ import com.rudoestudio.tiempofuera.domain.perfil.ProgresoDiario
 import com.rudoestudio.tiempofuera.domain.perfil.PropositoUsuario
 import com.rudoestudio.tiempofuera.domain.perfil.RecordatorioRacha
 import com.rudoestudio.tiempofuera.domain.perfil.SembrarPerfilLocalUseCase
+import com.rudoestudio.tiempofuera.domain.habitos.SincronizarHabitosUseCase
 import com.rudoestudio.tiempofuera.domain.perfil.TipoPersonalidad
 import com.rudoestudio.tiempofuera.domain.sincronizacion.ProgresoLocal
 import com.rudoestudio.tiempofuera.domain.tienda.ComprarItemTiendaUseCase
@@ -229,7 +230,8 @@ class CasosDeUsoTest {
             divisionesSeleccionadas = emptySet(), tiempoInicial = 0, horaInicioDia = 0, horaFinDia = 0, colchonUso = 0,
             luchadores = emptyList(), ligas = emptyList(),
         )
-        SembrarPerfilLocalUseCase(api, perfiles, luchadores, progresoLigas, reloj(hoy))("racha@example.com")
+        val habitos = SincronizarHabitosUseCase(HistorialHabitosFake(), HabitosApiFake(), EstadoEngagementFake(), reloj(hoy))
+        SembrarPerfilLocalUseCase(api, perfiles, luchadores, progresoLigas, habitos, reloj(hoy))("racha@example.com")
         assertEquals(0, perfiles.actual.diasRacha)
         assertEquals(1, perfiles.actual.protectoresRacha)
         assertEquals("racha@example.com", perfiles.actual.email)
