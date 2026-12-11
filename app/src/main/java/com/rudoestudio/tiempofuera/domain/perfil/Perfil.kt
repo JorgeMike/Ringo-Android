@@ -204,7 +204,15 @@ data class RegistroCarrera(
     val fecha: Instant,
     val distanciaMetros: Double,
     val velocidadPromedioKmh: Double,
+    /** Con qué luchador se corrió (iOS 1.2); los récords viejos no lo tienen. */
+    val luchadorImagen: String? = null,
 )
 
-data class RegistroLagartijas(val id: UUID = UUID.randomUUID(), val fecha: Instant, val cantidad: Int)
+data class RegistroLagartijas(
+    val id: UUID = UUID.randomUUID(),
+    val fecha: Instant,
+    val cantidad: Int,
+    /** Con qué luchador se hicieron (iOS 1.2); los récords viejos no lo tienen. */
+    val luchadorImagen: String? = null,
+)
 

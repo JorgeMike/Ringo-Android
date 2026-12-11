@@ -13,6 +13,8 @@ data class EstadisticasRacha(
     val diasActivados: Set<LocalDate>,
     val topCarreras: List<RegistroCarrera>,
     val topLagartijas: List<RegistroLagartijas>,
+    /** Para las siluetas de los récords vacíos y los récords guardados sin luchador (iOS 1.2). */
+    val luchadorActualImagen: String = "Ringo",
 )
 
 object CalculoRacha {
@@ -49,6 +51,7 @@ class ObtenerEstadisticasRachaUseCase @Inject constructor(
             diasActivados = registros.filterNot { it.usoProtectorRacha }.map { it.fecha }.toSet(),
             topCarreras = ejercicio.obtenerTopCarreras(),
             topLagartijas = ejercicio.obtenerTopLagartijas(),
+            luchadorActualImagen = perfil.luchadorSeleccionado.imagen,
         )
     }
 }

@@ -1,12 +1,5 @@
 package com.rudoestudio.tiempofuera.features.home
 
-import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.LifecycleEventEffect
-import androidx.lifecycle.Lifecycle
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonL
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.IconoRacha
-import com.rudoestudio.tiempofuera.domain.perfil.OfertaReparacionRacha
-import com.rudoestudio.tiempofuera.domain.perfil.EstadoRacha
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,16 +8,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -32,39 +25,70 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rudoestudio.tiempofuera.R
 import com.rudoestudio.tiempofuera.core.designsystem.Arvo
+import com.rudoestudio.tiempofuera.core.designsystem.AssetsIos
 import com.rudoestudio.tiempofuera.core.designsystem.ColoresTF
-import com.rudoestudio.tiempofuera.core.designsystem.PirataOne
 import com.rudoestudio.tiempofuera.core.designsystem.TiempoFueraTheme
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.BannerError
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonRegresar
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.TextoConSombra
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonLCompacto
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.ConBotonRegresar
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.CuadrilateroIrregular
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.DiagonalShape
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.EtiquetaIrregular
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.EtiquetaSeccion
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.FondoTienda
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.IconoRacha
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.TextoContorno
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.TituloGrande
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.desvanecidoInferior
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.fondoFranja
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.fondoPanel
 import com.rudoestudio.tiempofuera.domain.perfil.EstadisticasRacha
-import com.rudoestudio.tiempofuera.domain.perfil.RegistroCarrera
+import com.rudoestudio.tiempofuera.domain.perfil.EstadoRacha
+import com.rudoestudio.tiempofuera.domain.perfil.OfertaReparacionRacha
 import com.rudoestudio.tiempofuera.domain.perfil.RegistroLagartijas
-import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -72,19 +96,19 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.time.format.TextStyle as EstiloTexto
+import java.time.temporal.WeekFields
 import java.util.Locale
 
 private val ES_MX: Locale = Locale.forLanguageTag("es-MX")
 private val formatoFecha: DateTimeFormatter = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(ES_MX)
 
-private fun arvo(tamano: Int) = TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold, fontSize = tamano.sp)
-
-private fun pirata(tamano: TextUnit) = TextStyle(fontFamily = PirataOne, fontSize = tamano)
+private fun arvo(tamano: Int, negrita: Boolean = true) =
+    TextStyle(fontFamily = Arvo, fontWeight = if (negrita) FontWeight.Bold else FontWeight.Normal, fontSize = tamano.sp)
 
 /**
- * "Días invicto" (M5.2): racha actual y récord, calendario con los días en que se sumó
- * racha y los récords de carrera y lagartijas. En iOS: `RachaStatsView`, en una hoja; aquí
- * es pantalla completa con botón de regresar, como "Tiempo en pantalla".
+ * "Días invicto" (M5.2, rediseño de iOS 1.2 en M15.15): encabezado grande con los días de
+ * racha, la oferta de reparación, el calendario del mes con franjas en los días invicto y los
+ * récords de entrenamiento con el luchador que los hizo. En iOS: `RachaStatsView`.
  */
 @Composable
 fun RachaStatsScreen(alVolver: () -> Unit, viewModel: RachaStatsViewModel = hiltViewModel(), racha: RachaViewModel = hiltViewModel()) {
@@ -105,20 +129,6 @@ fun RachaStatsScreen(alVolver: () -> Unit, viewModel: RachaStatsViewModel = hilt
 }
 
 @Composable
-private fun OfertaReparacion(oferta: OfertaReparacionRacha, reparando: Boolean, alReparar: () -> Unit) {
-    Column(Modifier.tarjeta(0.6f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            "Perdiste tu racha de ${oferta.dias} ${if (oferta.dias == 1) "día" else "días"}. Solo hoy puedes repararla.",
-            style = arvo(15), color = ColoresTF.Blanco, textAlign = TextAlign.Center,
-        )
-        BotonL(ColoresTF.Amarillo, if (reparando) "REPARANDO…" else "REPARAR POR ${oferta.precio}", alTocar = alReparar, habilitado = oferta.alcanza && !reparando)
-        if (!oferta.alcanza) {
-            Text("Tienes ${oferta.monedas} monedas: te faltan ${oferta.precio - oferta.monedas}", style = arvo(13), color = ColoresTF.Amarillo)
-        }
-    }
-}
-
-@Composable
 private fun ContenidoRacha(
     estadisticas: EstadisticasRacha?,
     error: String?,
@@ -127,106 +137,195 @@ private fun ContenidoRacha(
     estadoRacha: EstadoRacha = EstadoRacha.ACTIVA,
     reparacion: @Composable () -> Unit = {},
 ) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(ColoresTF.Celeste)
-            .safeDrawingPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            BotonRegresar(alVolver)
-            TextoConSombra("Días invicto", pirata(34.sp), colorSombra = Color.Black)
-        }
-        BannerError(error)
-        reparacion()
-        if (estadisticas != null) {
-            Resumen(estadisticas, estadoRacha)
-            Calendario(estadisticas.diasActivados, hoy)
-            TextoConSombra("Récords de entrenamiento", pirata(27.sp), colorSombra = Color.Black)
-            Records("Top 3 carreras", "Completa una carrera para registrar tu primer resultado.", estadisticas.topCarreras.map { textoCarrera(it) })
-            Records("Top 3 lagartijas", "Completa una misión de lagartijas para registrar tu primer resultado.", estadisticas.topLagartijas.map { textoLagartijas(it) })
+    val scroll = rememberScrollState()
+    ConBotonRegresar(alVolver, Modifier.fillMaxSize()) {
+        FondoTienda(base = ColoresTF.AzulTienda, opacidadArte = 0.2f)
+        Column(
+            Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .desvanecidoInferior(scroll.canScrollForward)
+                .verticalScroll(scroll)
+                .padding(start = 20.dp, end = 20.dp, top = 64.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
+            if (estadisticas != null) Encabezado(estadisticas.diasInvicto, estadisticas.mayorRacha, estadoRacha)
+            reparacion()
+            if (estadisticas != null) {
+                Calendario(estadisticas.diasActivados, hoy)
+                Records(estadisticas)
+            }
+            BannerError(error)
         }
     }
 }
 
-private val formaTarjeta = RoundedCornerShape(18.dp)
+// MARK: Encabezado
 
-private fun Modifier.tarjeta(alpha: Float = 0.55f) =
-    fillMaxWidth().background(ColoresTF.Azul.copy(alpha = alpha), formaTarjeta).padding(14.dp)
+/**
+ * Acomodo medido del diseño: cada pieza centrada en su punto de un lienzo de 280 × 130
+ * (los `.position(x:y:)` de iOS).
+ */
+@Composable
+private fun Encabezado(dias: Int, record: Int, estado: EstadoRacha) {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Lienzo(
+            ancho = 280.dp, alto = 130.dp,
+            puntos = listOf(DpOffset(42.dp, 60.dp), DpOffset(180.dp, 95.dp), DpOffset(103.dp, 54.dp), DpOffset(151.dp, 39.dp), DpOffset(234.dp, 48.dp), DpOffset(238.dp, 101.dp)),
+            modifier = Modifier
+                .offset(x = (-7).dp) // en el diseño el bloque no va centrado del todo
+                .clearAndSetSemantics { contentDescription = "$dias días de racha, ${estado.textoAccesible}" },
+        ) {
+            IconoRacha(estado, imagenModifier = Modifier.size(84.dp, 115.dp), altoAviso = 44.dp)
+            EtiquetaIrregular("de racha", ancho = 183.dp, alto = 35.dp)
+            Image(painterResource(R.drawable.simbolo_exclamacion_blanco), null, Modifier.size(37.dp, 64.dp).rotate(180f))
+            TituloGrande("$dias", 74)
+            TituloGrande(if (dias == 1) "día" else "días", 47)
+            // Reflejado: el punto queda abajo a la izquierda, como en el diseño.
+            Image(painterResource(R.drawable.simbolo_exclamacion_blanco), null, Modifier.size(32.dp, 56.dp).graphicsLayer { scaleX = -1f })
+        }
+        Text("Tu récord: $record ${if (record == 1) "día" else "días"}", style = arvo(16), color = ColoresTF.Blanco)
+    }
+}
+
+/** Pone cada hijo centrado en su punto de [puntos], sin recortarlo, en un lienzo fijo. */
+@Composable
+private fun Lienzo(ancho: Dp, alto: Dp, puntos: List<DpOffset>, modifier: Modifier = Modifier, contenido: @Composable () -> Unit) {
+    Layout(contenido, modifier.size(ancho, alto)) { medibles, restricciones ->
+        val colocables = medibles.map { it.measure(Constraints()) }
+        layout(restricciones.maxWidth, restricciones.maxHeight) {
+            colocables.forEachIndexed { i, c ->
+                val p = puntos[i]
+                c.place(p.x.roundToPx() - c.width / 2, p.y.roundToPx() - c.height / 2)
+            }
+        }
+    }
+}
+
+// MARK: Reparar racha
 
 @Composable
-private fun Resumen(e: EstadisticasRacha, estado: EstadoRacha) {
-    Row(Modifier.tarjeta(0.6f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        IconoRacha(estado, imagenModifier = Modifier.size(42.dp), altoAviso = 26.dp)
-        Column(Modifier.weight(1f)) {
-            Text("Días invicto", style = arvo(15), color = ColoresTF.Blanco)
-            TextoConSombra("${e.diasInvicto}", pirata(28.sp), colorSombra = Color.Black)
-        }
-        Column(horizontalAlignment = Alignment.End) {
-            Text("Récord de días invicto", style = arvo(13), color = ColoresTF.Blanco.copy(alpha = 0.9f))
-            TextoConSombra("${e.mayorRacha} días", pirata(22.sp), colorSombra = Color.Black)
+private fun OfertaReparacion(oferta: OfertaReparacionRacha, reparando: Boolean, alReparar: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().fondoPanel().padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            "Perdiste tu racha de ${oferta.dias} ${if (oferta.dias == 1) "día" else "días"}. Solo hoy puedes repararla.",
+            style = arvo(15), color = ColoresTF.Blanco, textAlign = TextAlign.Center,
+        )
+        BotonLCompacto(
+            ColoresTF.Amarillo, if (reparando) "REPARANDO…" else "REPARAR POR ${oferta.precio}", escala = 0.8f,
+            alTocar = alReparar, habilitado = oferta.alcanza && !reparando,
+            modifier = Modifier.semantics { contentDescription = "Reparar racha por ${oferta.precio} monedas" },
+        )
+        if (!oferta.alcanza) {
+            Text("Te faltan ${oferta.precio - oferta.monedas} monedas", style = arvo(13), color = ColoresTF.Amarillo)
         }
     }
 }
 
-/** El mes con los días de racha marcados; no se avanza más allá del mes actual. */
+// MARK: Calendario
+
+private val FormaFranjaMes = CuadrilateroIrregular(Offset(0f, 0f), Offset(1f, 0.1f), Offset(1f, 1f), Offset(0f, 0.92f))
+
+/** El mes con los días invicto marcados con franjas; no se avanza más allá del mes actual. */
 @Composable
 private fun Calendario(diasActivados: Set<LocalDate>, hoy: LocalDate) {
     val mesActual = YearMonth.from(hoy)
     var mes by rememberSaveable { mutableStateOf(mesActual) }
     val esMesActual = mes == mesActual
-    // Semana de lunes a domingo, como se usa en México.
-    val hueco = (mes.atDay(1).dayOfWeek.value - DayOfWeek.MONDAY.value + 7) % 7
-    val celdas: List<Int?> = List(hueco) { null } + (1..mes.lengthOfMonth()).toList()
+    // La semana empieza donde dice la región del teléfono, como el `Calendar.current` de iOS.
+    val primerDia = remember { WeekFields.of(Locale.getDefault()).firstDayOfWeek }
+    val diasSemana = remember(primerDia) { (0L until 7L).map { primerDia.plus(it) } }
+    val hueco = (mes.atDay(1).dayOfWeek.value - primerDia.value + 7) % 7
+    val celdas: List<Int?> = (List(hueco) { null } + (1..mes.lengthOfMonth()).toList()).let { it + List((7 - it.size % 7) % 7) { null } }
 
-    Column(Modifier.tarjeta().padding(2.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Encabezado del mes sobre una franja.
+        Row(
+            Modifier
+                .padding(horizontal = 22.dp)
+                .fillMaxWidth()
+                .height(32.dp)
+                .background(ColoresTF.Franja, FormaFranjaMes)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             FlechaMes(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Mes anterior", habilitada = true) { mes = mes.minusMonths(1) }
             Spacer(Modifier.weight(1f))
             val nombre = mes.month.getDisplayName(EstiloTexto.FULL_STANDALONE, ES_MX).replaceFirstChar { it.uppercase() }
-            Text("$nombre ${mes.year}", style = pirata(24.sp), color = ColoresTF.Blanco)
+            TextoContorno("$nombre ${mes.year}", arvo(15, negrita = false), ColoresTF.Blanco, ColoresTF.AzulNoche, 2.dp)
             Spacer(Modifier.weight(1f))
             FlechaMes(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Mes siguiente", habilitada = !esMesActual) { mes = mes.plusMonths(1) }
         }
-        Row {
-            DayOfWeek.entries.forEach { d ->
-                Text(
-                    d.getDisplayName(EstiloTexto.NARROW_STANDALONE, ES_MX).uppercase(),
-                    style = arvo(11), color = ColoresTF.Blanco.copy(alpha = 0.75f),
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-        celdas.chunked(7).forEach { semana ->
-            Row {
-                (0 until 7).forEach { i ->
-                    val dia = semana.getOrNull(i)
-                    Box(Modifier.weight(1f).height(34.dp), contentAlignment = Alignment.Center) {
-                        if (dia != null) CeldaDia(mes.atDay(dia), dia, mes.atDay(dia) in diasActivados, hoy)
-                    }
+        Row(Modifier.padding(horizontal = 8.dp)) {
+            diasSemana.forEach { d ->
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    TextoContorno(d.getDisplayName(EstiloTexto.NARROW_STANDALONE, ES_MX).uppercase(), arvo(15), ColoresTF.Blanco, ColoresTF.AzulNoche, 2.dp)
                 }
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Image(painterResource(R.drawable.racha_icon), null, Modifier.size(20.dp))
-            Text("Día en que sumaste días invicto", style = arvo(11), color = ColoresTF.Blanco.copy(alpha = 0.85f))
+        Column(
+            Modifier.fillMaxWidth().fondoPanel().padding(horizontal = 8.dp, vertical = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            celdas.chunked(7).forEach { semana ->
+                FilaSemana(semana.map { dia -> dia?.let { mes.atDay(it) } }, diasActivados, hoy)
+            }
+        }
+    }
+}
+
+/** Las columnas de días invicto seguidos en la semana: cada tramo lleva una sola franja. En iOS: `RachaStatsView.tramos`. */
+internal fun tramos(activos: List<Boolean>): List<IntRange> {
+    val tramos = mutableListOf<IntRange>()
+    var inicio: Int? = null
+    (activos + false).forEachIndexed { columna, activo ->
+        if (activo && inicio == null) inicio = columna
+        val desde = inicio
+        if (!activo && desde != null) {
+            tramos += desde until columna
+            inicio = null
+        }
+    }
+    return tramos
+}
+
+@Composable
+private fun FilaSemana(semana: List<LocalDate?>, diasActivados: Set<LocalDate>, hoy: LocalDate) {
+    val activos = semana.map { it != null && it in diasActivados }
+    val forma = remember { DiagonalShape(10.dp) }
+    Box(
+        Modifier.fillMaxWidth().height(26.dp).drawBehind {
+            val ancho = size.width / 7
+            val alto = 24.dp.toPx()
+            tramos(activos).forEach { tramo ->
+                val tam = Size(tramo.count() * ancho, alto)
+                translate(left = tramo.first * ancho - 6.dp.toPx(), top = (size.height - alto) / 2) {
+                    drawOutline(forma.createOutline(tam, layoutDirection, this), ColoresTF.AzulTienda)
+                }
+            }
+        },
+    ) {
+        Row(Modifier.fillMaxSize()) {
+            semana.forEachIndexed { i, fecha ->
+                Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                    if (fecha != null) CeldaDia(fecha, activos[i], hoy)
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun CeldaDia(fecha: LocalDate, dia: Int, activado: Boolean, hoy: LocalDate) {
+private fun CeldaDia(fecha: LocalDate, activado: Boolean, hoy: LocalDate) {
+    val dia = fecha.dayOfMonth
     if (activado) {
-        Image(
-            painterResource(R.drawable.racha_icon), null,
-            Modifier.padding(3.dp).semantics { contentDescription = "$dia, día invicto" },
-        )
+        TextoContorno("$dia", arvo(17), ColoresTF.Blanco, ColoresTF.AzulNoche, 3.dp, Modifier.semantics { contentDescription = "$dia, día invicto" })
     } else {
-        Text("$dia", style = arvo(12), color = ColoresTF.Blanco.copy(alpha = if (fecha.isAfter(hoy)) 0.35f else 1f))
+        Text("$dia", style = arvo(17, negrita = false), color = ColoresTF.Blanco.copy(alpha = if (fecha.isAfter(hoy)) 0.35f else 1f))
     }
 }
 
@@ -234,43 +333,75 @@ private fun CeldaDia(fecha: LocalDate, dia: Int, activado: Boolean, hoy: LocalDa
 private fun FlechaMes(icono: ImageVector, descripcion: String, habilitada: Boolean, alTocar: () -> Unit) {
     Box(
         Modifier
-            .size(36.dp)
+            .size(32.dp)
             .alpha(if (habilitada) 1f else 0.4f)
-            .background(ColoresTF.Azul, CircleShape)
-            .clickable(enabled = habilitada, onClick = alTocar),
+            .clickable(enabled = habilitada, role = Role.Button, onClick = alTocar),
         contentAlignment = Alignment.Center,
-    ) { Icon(icono, descripcion, tint = ColoresTF.Blanco) }
+    ) { Icon(icono, descripcion, tint = ColoresTF.Blanco, modifier = Modifier.size(30.dp)) }
 }
 
-private data class TextoRecord(val principal: String, val fecha: String)
+// MARK: Récords
 
 private fun fecha(instante: Instant) = instante.atZone(ZoneId.systemDefault()).toLocalDate().format(formatoFecha)
 
-private fun textoCarrera(c: RegistroCarrera) =
-    TextoRecord("%.2f km · %.1f km/h promedio".format(ES_MX, c.distanciaMetros / 1000, c.velocidadPromedioKmh), fecha(c.fecha))
-
-private fun textoLagartijas(r: RegistroLagartijas) = TextoRecord("${r.cantidad} lagartijas", fecha(r.fecha))
-
 @Composable
-private fun Records(titulo: String, vacio: String, records: List<TextoRecord>) {
-    Column(Modifier.tarjeta(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(titulo, style = arvo(16), color = ColoresTF.Blanco)
-        if (records.isEmpty()) {
-            Text(vacio, style = arvo(12), color = ColoresTF.Blanco.copy(alpha = 0.75f))
+private fun Records(e: EstadisticasRacha) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        TituloGrande("Récords de entrenamiento", 30)
+        EtiquetaSeccion("Carreras")
+        (0 until 3).forEach { lugar ->
+            val c = e.topCarreras.getOrNull(lugar)
+            if (c != null) {
+                FilaRecord(
+                    c.luchadorImagen ?: e.luchadorActualImagen,
+                    titulo = "#%d · %.2f km".format(ES_MX, lugar + 1, c.distanciaMetros / 1_000),
+                    detalle = "%.1f km/h promedio · ".format(ES_MX, c.velocidadPromedioKmh) + fecha(c.fecha),
+                )
+            } else {
+                FilaRecord(e.luchadorActualImagen, "Top 3 carreras", "Completa una carrera para registrar resultado.", silueta = true)
+            }
         }
-        records.forEachIndexed { i, r ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("#${i + 1}", style = pirata(21.sp), color = ColoresTF.Amarillo, modifier = Modifier.width(32.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(r.principal, style = arvo(13), color = ColoresTF.Blanco)
-                    Text(r.fecha, style = arvo(11), color = ColoresTF.Blanco.copy(alpha = 0.75f))
-                }
+        EtiquetaSeccion("Lagartijas", Modifier.padding(top = 8.dp))
+        (0 until 3).forEach { lugar ->
+            val r = e.topLagartijas.getOrNull(lugar)
+            if (r != null) {
+                FilaRecord(r.luchadorImagen ?: e.luchadorActualImagen, "#${lugar + 1} · ${r.cantidad} lagartijas", fecha(r.fecha))
+            } else {
+                FilaRecord(e.luchadorActualImagen, "Top 3 lagartijas", "Haz lagartijas para registrar resultado.", silueta = true)
             }
         }
     }
 }
 
-@Preview(heightDp = 1100)
+/** El luchador asoma por arriba y abajo de la franja; sin récord, va en silueta. */
+@Composable
+private fun FilaRecord(imagen: String, titulo: String, detalle: String, silueta: Boolean = false) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(46.dp)
+            .fondoFranja()
+            .padding(start = 12.dp, end = 16.dp)
+            .semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(Modifier.size(58.dp, 46.dp), contentAlignment = Alignment.Center) {
+            Image(
+                ImageBitmap.imageResource(AssetsIos.imagen(imagen) ?: R.drawable.ringo), null,
+                Modifier.requiredSize(58.dp).offset(y = 4.dp),
+                filterQuality = FilterQuality.None,
+                colorFilter = if (silueta) ColorFilter.tint(ColoresTF.AzulNoche) else null,
+            )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(titulo, style = arvo(15), color = ColoresTF.Blanco, maxLines = 1)
+            Text(detalle, style = arvo(11, negrita = false), color = ColoresTF.Blanco, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Preview(heightDp = 1300)
 @Composable
 private fun RachaPreview() = TiempoFueraTheme {
     val hoy = LocalDate.of(2026, 11, 13)
@@ -280,10 +411,11 @@ private fun RachaPreview() = TiempoFueraTheme {
             mayorRacha = 9,
             diasActivados = (0L..3L).map { hoy.minusDays(it) }.toSet() + hoy.minusDays(8),
             topCarreras = emptyList(),
-            topLagartijas = listOf(RegistroLagartijas(fecha = Instant.parse("2026-11-10T18:00:00Z"), cantidad = 22)),
+            topLagartijas = listOf(RegistroLagartijas(fecha = Instant.parse("2026-11-10T18:00:00Z"), cantidad = 22, luchadorImagen = "Katita")),
         ),
         error = null,
         alVolver = {},
         hoy = hoy,
+        estadoRacha = EstadoRacha.EN_PELIGRO,
     )
 }

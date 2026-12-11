@@ -173,7 +173,8 @@ class MisionFlujoViewModel @Inject constructor(
     fun registrarLagartijas(inicio: Instant, cantidad: Int) {
         viewModelScope.launch {
             try {
-                ejercicio.registrarLagartijas(RegistroLagartijas(fecha = inicio, cantidad = cantidad))
+                val luchador = runCatching { perfiles.obtenerPerfil().luchadorSeleccionado.imagen }.getOrNull()
+                ejercicio.registrarLagartijas(RegistroLagartijas(fecha = inicio, cantidad = cantidad, luchadorImagen = luchador))
             } catch (e: Exception) {
                 AppLogger.error(e, "MisionFlujoViewModel")
                 _estado.update { it.copy(error = "No se pudo guardar este resultado para tu top de lagartijas.") }

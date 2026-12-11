@@ -82,20 +82,27 @@ data class ConfiguracionHabitoSuenoGuardada(val horaInicioDia: Int, val horaFinD
 }
 
 @Serializable
-data class RegistroCarreraGuardado(val id: String, val fechaMs: Long, val distanciaMetros: Double, val velocidadPromedioKmh: Double) {
-    fun aDominio() = RegistroCarrera(UUID.fromString(id), Instant.ofEpochMilli(fechaMs), distanciaMetros, velocidadPromedioKmh)
+data class RegistroCarreraGuardado(
+    val id: String,
+    val fechaMs: Long,
+    val distanciaMetros: Double,
+    val velocidadPromedioKmh: Double,
+    val luchadorImagen: String? = null,
+) {
+    fun aDominio() = RegistroCarrera(UUID.fromString(id), Instant.ofEpochMilli(fechaMs), distanciaMetros, velocidadPromedioKmh, luchadorImagen)
 
     companion object {
-        fun de(r: RegistroCarrera) = RegistroCarreraGuardado(r.id.toString(), r.fecha.toEpochMilli(), r.distanciaMetros, r.velocidadPromedioKmh)
+        fun de(r: RegistroCarrera) =
+            RegistroCarreraGuardado(r.id.toString(), r.fecha.toEpochMilli(), r.distanciaMetros, r.velocidadPromedioKmh, r.luchadorImagen)
     }
 }
 
 @Serializable
-data class RegistroLagartijasGuardado(val id: String, val fechaMs: Long, val cantidad: Int) {
-    fun aDominio() = RegistroLagartijas(UUID.fromString(id), Instant.ofEpochMilli(fechaMs), cantidad)
+data class RegistroLagartijasGuardado(val id: String, val fechaMs: Long, val cantidad: Int, val luchadorImagen: String? = null) {
+    fun aDominio() = RegistroLagartijas(UUID.fromString(id), Instant.ofEpochMilli(fechaMs), cantidad, luchadorImagen)
 
     companion object {
-        fun de(r: RegistroLagartijas) = RegistroLagartijasGuardado(r.id.toString(), r.fecha.toEpochMilli(), r.cantidad)
+        fun de(r: RegistroLagartijas) = RegistroLagartijasGuardado(r.id.toString(), r.fecha.toEpochMilli(), r.cantidad, r.luchadorImagen)
     }
 }
 
