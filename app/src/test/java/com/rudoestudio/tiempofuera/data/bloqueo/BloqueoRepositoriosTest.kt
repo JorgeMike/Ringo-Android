@@ -3,10 +3,13 @@ package com.rudoestudio.tiempofuera.data.bloqueo
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.rudoestudio.tiempofuera.data.local.AlmacenJson
 import com.rudoestudio.tiempofuera.domain.bloqueo.ErrorBloqueo
+import com.rudoestudio.tiempofuera.domain.configuracion.ConfiguracionHabitoSueno
 import com.rudoestudio.tiempofuera.domain.bloqueo.MotivoBloqueo
 import com.rudoestudio.tiempofuera.domain.bloqueo.SeleccionAppsGrupo
 import com.rudoestudio.tiempofuera.domain.bloqueo.TiempoExtraAppsImpl
+import com.rudoestudio.tiempofuera.domain.SuenoFake
 import com.rudoestudio.tiempofuera.domain.reloj
+import com.rudoestudio.tiempofuera.domain.tienda.BloqueoTiempoExtra
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -74,10 +77,50 @@ class BloqueoRepositoriosTest {
     fun `tiempo extra activo hasta que vence`() = runTest {
         val selecciones = AppSelectionDataStore(almacen)
         val progreso = ProgresoSeguimientoDataStore(almacen, mediodia)
-        TiempoExtraAppsImpl(AppBlockingDataStore(almacen, selecciones, mediodia), progreso).otorgarTiempoExtra("distraccion", 900)
+        val extra = TiempoExtraAppsImpl(AppBlockingDataStore(almacen, selecciones, mediodia), progreso, selecciones, SuenoFake(), mediodia)
+        extra.otorgarTiempoExtra(BloqueoTiempoExtra("distraccion", esHorarioSueno = false), 900)
+        extra.confirmarTiempoExtra("distraccion", 900, mediodia.instant())
         assertTrue(AppBlockingDataStore(almacen, selecciones, reloj(hoy, 12, 14)).tieneTiempoExtraActivo("distraccion"))
         assertFalse(AppBlockingDataStore(almacen, selecciones, reloj(hoy, 12, 15)).tieneTiempoExtraActivo("distraccion"))
         assertEquals(900L, progreso.obtener("distraccion")!!.segundosExtraOtorgados)
+    }
+
+    @Test
+    fun `tiempo extra de noche - marca de sueno, reversion y compras del dia`() = runTest {
+        val selecciones = AppSelectionDataStore(almacen)
+        val repo = AppBlockingDataStore(almacen, selecciones, mediodia)
+        repo.otorgarTiempoExtra("distraccion", 900, enHorarioSueno = true)
+        assertEquals(setOf("distraccion"), repo.tiemposExtraSueno.first())
+        // Uno nuevo por límite borra la marca: ese no levanta el sueño.
+        repo.otorgarTiempoExtra("distraccion", 900, enHorarioSueno = false)
+        assertTrue(repo.tiemposExtraSueno.first().isEmpty())
+
+        repo.otorgarTiempoExtra("distraccion", 900, enHorarioSueno = true)
+        repo.revertirTiempoExtra("distraccion")
+        assertFalse(repo.tieneTiempoExtraActivo("distraccion"))
+        assertTrue(repo.tiemposExtraSueno.first().isEmpty())
+
+        repo.registrarCompraTiempoExtra(mediodia.instant().minus(Duration.ofDays(3))) // se olvida
+        repo.registrarCompraTiempoExtra(mediodia.instant().minus(Duration.ofHours(13)))
+        repo.registrarCompraTiempoExtra(mediodia.instant())
+        assertEquals(1, repo.comprasTiempoExtra(mediodia.instant().minus(Duration.ofHours(1))))
+        assertEquals(2, repo.comprasTiempoExtra(mediodia.instant().minus(Duration.ofDays(1))))
+    }
+
+    @Test
+    fun `iOS - el horario de sueno le gana al limite para vender tiempo extra`() = runTest {
+        val selecciones = AppSelectionDataStore(almacen)
+        selecciones.guardarSeleccion(SeleccionAppsGrupo("distraccion", setOf("com.instagram")))
+        val noche = reloj(hoy, 23, 30)
+        val progreso = ProgresoSeguimientoDataStore(almacen, noche)
+        progreso.marcarLimiteAlcanzado("educativas")
+        val sueno = SuenoFake(ConfiguracionHabitoSueno(horaInicioDia = 7 * 60, horaFinDia = 23 * 60, colchonUso = 30))
+        val extra = TiempoExtraAppsImpl(AppBlockingDataStore(almacen, selecciones, noche), progreso, selecciones, sueno, noche)
+        assertEquals(BloqueoTiempoExtra("distraccion", esHorarioSueno = true), extra.bloqueoActual())
+
+        val tarde = reloj(hoy, 18)
+        val deDia = TiempoExtraAppsImpl(AppBlockingDataStore(almacen, selecciones, tarde), ProgresoSeguimientoDataStore(almacen, tarde), selecciones, sueno, tarde)
+        assertEquals(BloqueoTiempoExtra("educativas", esHorarioSueno = false), deDia.bloqueoActual())
     }
 
     @Test

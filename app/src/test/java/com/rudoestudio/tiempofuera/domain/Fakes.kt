@@ -270,14 +270,38 @@ class MisionesDiariasFake : MisionesDiariasRepository {
     }
 }
 
-class TiempoExtraFake(var activo: Boolean = false) : TiempoExtraApps {
+/**
+ * Tiempo extra en memoria. [bloqueo] es lo que se puede levantar (por defecto, el límite de
+ * distracción); [otorgados] solo junta los confirmados (ya cobrados).
+ */
+class TiempoExtraFake(
+    var activo: Boolean = false,
+    var bloqueo: com.rudoestudio.tiempofuera.domain.tienda.BloqueoTiempoExtra? =
+        com.rudoestudio.tiempofuera.domain.tienda.BloqueoTiempoExtra("distraccion", esHorarioSueno = false),
+) : TiempoExtraApps {
     val otorgados = mutableListOf<Pair<String, Int>>()
+    val desbloqueos = mutableListOf<com.rudoestudio.tiempofuera.domain.tienda.BloqueoTiempoExtra>()
+    val revertidos = mutableListOf<String>()
+    val compras = mutableListOf<Instant>()
+
+    override suspend fun bloqueoActual() = bloqueo
 
     override suspend fun tieneTiempoExtraActivo(grupoId: String) = activo
 
-    override suspend fun otorgarTiempoExtra(grupoId: String, segundos: Int) {
-        otorgados += grupoId to segundos
+    override suspend fun otorgarTiempoExtra(bloqueo: com.rudoestudio.tiempofuera.domain.tienda.BloqueoTiempoExtra, segundos: Int) {
+        desbloqueos += bloqueo
     }
+
+    override suspend fun revertirTiempoExtra(grupoId: String) {
+        revertidos += grupoId
+    }
+
+    override suspend fun confirmarTiempoExtra(grupoId: String, segundos: Int, fecha: Instant) {
+        otorgados += grupoId to segundos
+        compras += fecha
+    }
+
+    override suspend fun comprasTiempoExtra(desde: Instant) = compras.count { !it.isBefore(desde) }
 }
 
 class EsperasFake : EsperaMisionesRepository {

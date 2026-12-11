@@ -11,6 +11,7 @@ import com.rudoestudio.tiempofuera.domain.habitos.IntencionHabitoRepository
 import com.rudoestudio.tiempofuera.domain.habitos.ResumenDiarioHabitos
 import com.rudoestudio.tiempofuera.domain.habitos.Sugerencia
 import com.rudoestudio.tiempofuera.domain.habitos.TipoSugerencia
+import com.rudoestudio.tiempofuera.domain.luchadores.Rareza
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
@@ -143,6 +144,8 @@ data class EstadoEngagementGuardado(
     val ultimaSincronizacionHabitos: String? = null,
     val ultimoReemplazoCobrado: String? = null,
     val ultimaSalidaClara: String? = null,
+    /** Claves de [Rareza] ("comun", "raro"…), como el rawValue de iOS. */
+    val sobresPendientes: List<String> = emptyList(),
 ) {
     fun aDominio() = EstadoEngagement(
         sugerenciaDelDia = sugerenciaDelDia?.let { s ->
@@ -161,6 +164,7 @@ data class EstadoEngagementGuardado(
         ultimaSincronizacionHabitos = ultimaSincronizacionHabitos?.let(LocalDate::parse),
         ultimoReemplazoCobrado = ultimoReemplazoCobrado?.let(LocalDate::parse),
         ultimaSalidaClara = ultimaSalidaClara?.let(LocalDate::parse),
+        sobresPendientes = sobresPendientes.mapNotNull(Rareza::desdeClave),
     )
 
     companion object {
@@ -179,6 +183,7 @@ data class EstadoEngagementGuardado(
             ultimaSincronizacionHabitos = e.ultimaSincronizacionHabitos?.toString(),
             ultimoReemplazoCobrado = e.ultimoReemplazoCobrado?.toString(),
             ultimaSalidaClara = e.ultimaSalidaClara?.toString(),
+            sobresPendientes = e.sobresPendientes.map { it.clave },
         )
     }
 }

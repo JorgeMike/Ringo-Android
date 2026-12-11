@@ -24,6 +24,8 @@ import com.rudoestudio.tiempofuera.domain.misiones.DivisionMision
 import com.rudoestudio.tiempofuera.domain.misiones.MotorDeMisiones
 import com.rudoestudio.tiempofuera.domain.misiones.RecompensaMision
 import com.rudoestudio.tiempofuera.domain.misiones.TipoMision
+import com.rudoestudio.tiempofuera.domain.tienda.BloqueoTiempoExtra
+import com.rudoestudio.tiempofuera.domain.tienda.CatalogoTienda
 import com.rudoestudio.tiempofuera.domain.tienda.ComprarItemTiendaUseCase
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -321,9 +323,9 @@ class HistorialHabitosTest {
     fun `iOS - comprar tiempo extra queda en el historial y de madrugada cuenta en la noche anterior`() = runTest {
         val perfiles = PerfilesFake(perfilBase().copy(monedas = 1_000))
         val historial = HistorialHabitosFake()
-        ComprarItemTiendaUseCase(perfiles, HistoricoFake(), TiempoExtraFake(), historial, reloj(HOY, 23)).comprarTiempoExtra("distraccion", 900, 30)
-        ComprarItemTiendaUseCase(perfiles, HistoricoFake(), TiempoExtraFake(), historial, reloj(HOY.plusDays(1), 1))
-            .comprarTiempoExtra("distraccion", 900, 30, esHorarioSueno = true)
+        ComprarItemTiendaUseCase(perfiles, HistoricoFake(), TiempoExtraFake(), historial, EstadoEngagementFake(), SuenoFake(), reloj(HOY, 23)).comprarTiempoExtra(CatalogoTienda.tiemposExtra[0])
+        ComprarItemTiendaUseCase(perfiles, HistoricoFake(), TiempoExtraFake(bloqueo = BloqueoTiempoExtra("distraccion", esHorarioSueno = true)), historial, EstadoEngagementFake(), SuenoFake(), reloj(HOY.plusDays(1), 1))
+            .comprarTiempoExtra(CatalogoTienda.tiemposExtra[0])
 
         assertEquals(2, historial.app[HOY]?.comprasTiempoExtra)
         assertEquals(1, historial.app[HOY]?.comprasEnSueno)
@@ -334,7 +336,7 @@ class HistorialHabitosTest {
     fun `una compra fallida no queda en el historial`() = runTest {
         val historial = HistorialHabitosFake()
         runCatching {
-            ComprarItemTiendaUseCase(PerfilesFake(), HistoricoFake(), TiempoExtraFake(), historial, reloj(HOY)).comprarTiempoExtra("distraccion", 900, 30)
+            ComprarItemTiendaUseCase(PerfilesFake(), HistoricoFake(), TiempoExtraFake(), historial, EstadoEngagementFake(), SuenoFake(), reloj(HOY)).comprarTiempoExtra(CatalogoTienda.tiemposExtra[0])
         }
         assertTrue(historial.app.isEmpty())
     }

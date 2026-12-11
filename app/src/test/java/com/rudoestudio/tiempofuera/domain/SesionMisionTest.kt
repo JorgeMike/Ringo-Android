@@ -150,7 +150,11 @@ class SesionMisionTest {
         override val tiemposExtra = MutableStateFlow<Map<String, Instant>>(emptyMap())
         override suspend fun iniciarBloqueo(grupoId: String, duracion: Duration?) { duraciones[grupoId] = duracion }
         override suspend fun detenerBloqueo(grupoId: String) { duraciones -= grupoId }
-        override suspend fun otorgarTiempoExtra(grupoId: String, segundos: Int) = Unit
+        override suspend fun otorgarTiempoExtra(grupoId: String, segundos: Int, enHorarioSueno: Boolean) = Unit
+        override val tiemposExtraSueno = kotlinx.coroutines.flow.MutableStateFlow<Set<String>>(emptySet())
+        override suspend fun revertirTiempoExtra(grupoId: String) = Unit
+        override suspend fun registrarCompraTiempoExtra(fecha: Instant) = Unit
+        override suspend fun comprasTiempoExtra(desde: Instant) = 0
         override suspend fun tieneTiempoExtraActivo(grupoId: String) = false
         override suspend fun estaBloqueoRigidoActivo(grupoId: String) = grupoId in duraciones
     }

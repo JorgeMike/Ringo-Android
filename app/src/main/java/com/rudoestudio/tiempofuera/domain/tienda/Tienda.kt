@@ -1,6 +1,7 @@
 package com.rudoestudio.tiempofuera.domain.tienda
 
 import com.rudoestudio.tiempofuera.domain.luchadores.Rareza
+import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
@@ -26,6 +27,25 @@ data class PinataTienda(
 data class TiempoExtra(val nombre: String, val descripcion: String, val segundos: Int, val precioEnergia: Int)
 
 enum class ResultadoCompraTiempoExtra { PROTECTOR_CONSUMIDO, RACHA_PERDIDA }
+
+/**
+ * Bloqueo que se puede levantar comprando tiempo extra: el horario de sueño o el límite
+ * del día de un grupo. En iOS: `BloqueoTiempoExtra`.
+ */
+data class BloqueoTiempoExtra(val grupoId: String, val esHorarioSueno: Boolean)
+
+/** En iOS: `PrecioTiempoExtra`. */
+object PrecioTiempoExtra {
+    /** Cada compra del mismo día encarece la siguiente; la cuenta vuelve a cero al despertar. */
+    const val FACTOR_POR_COMPRA_DEL_DIA = 1.5
+    const val FACTOR_HORARIO_SUENO = 2.0
+
+    fun calcular(base: Int, comprasPreviasHoy: Int, enHorarioSueno: Boolean): Int {
+        val factorDia = FACTOR_POR_COMPRA_DEL_DIA.pow(maxOf(comprasPreviasHoy, 0))
+        val factorSueno = if (enHorarioSueno) FACTOR_HORARIO_SUENO else 1.0
+        return (base * factorDia * factorSueno).roundToInt()
+    }
+}
 
 object CatalogoTienda {
     val precioSobrePorRareza: Map<Rareza, Int> = mapOf(
@@ -87,9 +107,10 @@ object CatalogoTienda {
         return Rareza.COMUN // no debería alcanzarse
     }
 
+    /** Precios base anclados al ingreso diario típico (~350 monedas): 1 h extra cuesta medio día de esfuerzo. */
     val tiemposExtra: List<TiempoExtra> = listOf(
-        TiempoExtra("15 min extra", "Para terminar lo que estabas haciendo.", 15 * 60, 30),
-        TiempoExtra("30 min extra", "Media hora más de pantalla.", 30 * 60, 55),
-        TiempoExtra("1 hora extra", "Una hora completa adicional.", 60 * 60, 100),
+        TiempoExtra("15 min extra", "Para terminar lo que estabas haciendo.", 15 * 60, 60),
+        TiempoExtra("30 min extra", "Media hora más de pantalla.", 30 * 60, 110),
+        TiempoExtra("1 hora extra", "Una hora completa adicional.", 60 * 60, 200),
     )
 }

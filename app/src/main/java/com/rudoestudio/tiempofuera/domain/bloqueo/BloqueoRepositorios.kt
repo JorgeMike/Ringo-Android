@@ -23,6 +23,9 @@ interface AppBlockingRepository {
 
     val tiemposExtra: Flow<Map<String, Instant>>
 
+    /** Grupos cuyo tiempo extra vigente se compró en horario de sueño (ver [EstadoBloqueo.tiemposExtraSueno]). */
+    val tiemposExtraSueno: Flow<Set<String>>
+
     /**
      * Bloquea el grupo por [duracion] (entre 0 y 24 h) o, sin duración, hasta que se llame
      * a [detenerBloqueo]. Lanza [ErrorBloqueo.SinSeleccion] o [ErrorBloqueo.DuracionInvalida].
@@ -31,9 +34,17 @@ interface AppBlockingRepository {
 
     suspend fun detenerBloqueo(grupoId: String)
 
-    suspend fun otorgarTiempoExtra(grupoId: String, segundos: Int)
+    suspend fun otorgarTiempoExtra(grupoId: String, segundos: Int, enHorarioSueno: Boolean)
+
+    /** Quita un tiempo extra recién otorgado cuyo cobro falló: vuelve el bloqueo que siga vigente. */
+    suspend fun revertirTiempoExtra(grupoId: String)
 
     suspend fun tieneTiempoExtraActivo(grupoId: String): Boolean
+
+    /** Anota una compra de tiempo extra: cada una encarece la siguiente del mismo día. */
+    suspend fun registrarCompraTiempoExtra(fecha: Instant)
+
+    suspend fun comprasTiempoExtra(desde: Instant): Int
 
     /** Si hay un bloqueo de misión vigente; uno vencido se limpia aquí, como en iOS. */
     suspend fun estaBloqueoRigidoActivo(grupoId: String): Boolean

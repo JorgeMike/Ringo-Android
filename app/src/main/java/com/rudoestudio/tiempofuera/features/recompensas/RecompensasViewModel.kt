@@ -10,6 +10,7 @@ import com.rudoestudio.tiempofuera.domain.luchadores.CalculadorDeNivel
 import com.rudoestudio.tiempofuera.domain.luchadores.Luchador
 import com.rudoestudio.tiempofuera.domain.luchadores.Rareza
 import com.rudoestudio.tiempofuera.domain.luchadores.RecolectarLuchadorUseCase
+import com.rudoestudio.tiempofuera.domain.tienda.ComprarItemTiendaUseCase
 import com.rudoestudio.tiempofuera.domain.luchadores.ResultadoRecoleccion
 import com.rudoestudio.tiempofuera.domain.luchadores.SorteoLuchadorUseCase
 import com.rudoestudio.tiempofuera.domain.perfil.UserProfileRepository
@@ -57,6 +58,7 @@ class RecompensasViewModel @Inject constructor(
     private val calculador: CalculadorDeNivel,
     private val audio: AudioService,
     private val salidaClaraHoy: SalidaClaraUseCase,
+    private val tienda: ComprarItemTiendaUseCase,
     perfiles: UserProfileRepository,
 ) : ViewModel() {
     private val _salidaClara = MutableStateFlow(false)
@@ -83,8 +85,14 @@ class RecompensasViewModel @Inject constructor(
         null
     }
 
+    /**
+     * Al recolectar se tacha el sobre pendiente de la tienda, si lo había (en iOS: `alEntregar`
+     * de `SobrePersonajeViewModel`). El luchador sale de un sobre de su misma rareza.
+     */
     suspend fun recolectar(luchador: Luchador): Result<ResultadoRecoleccion> =
-        runCatching { recolectarLuchador(luchador.id) }.onFailure { AppLogger.error(it, "RecompensasViewModel") }
+        runCatching { recolectarLuchador(luchador.id) }
+            .onSuccess { runCatching { tienda.marcarSobreEntregado(luchador.rareza) }.onFailure { AppLogger.error(it, "RecompensasViewModel") } }
+            .onFailure { AppLogger.error(it, "RecompensasViewModel") }
 
     fun nivel(puntos: Int): Int = calculador.nivelActual(puntos)
 

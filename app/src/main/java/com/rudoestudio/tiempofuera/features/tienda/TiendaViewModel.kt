@@ -3,10 +3,10 @@ package com.rudoestudio.tiempofuera.features.tienda
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rudoestudio.tiempofuera.core.logging.AppLogger
-import com.rudoestudio.tiempofuera.domain.bloqueo.ProgresoSeguimientoRepository
 import com.rudoestudio.tiempofuera.domain.habitos.RegistrarResistenciaUseCase
 import com.rudoestudio.tiempofuera.domain.perfil.UserProfileRepository
 import com.rudoestudio.tiempofuera.domain.recompensas.FlujoRecompensa
+import com.rudoestudio.tiempofuera.domain.tienda.BloqueoTiempoExtra
 import com.rudoestudio.tiempofuera.domain.tienda.CatalogoTienda
 import com.rudoestudio.tiempofuera.domain.tienda.ComprarItemTiendaUseCase
 import com.rudoestudio.tiempofuera.domain.tienda.ErrorTienda
@@ -41,9 +41,12 @@ data class ConfirmacionTiempoExtra(val opcion: TiempoExtra, val gastaProtector: 
 
 data class EstadoTienda(
     val monedas: Int = 0,
-    /** El primer grupo de apps que ya llegó a su límite hoy: solo entonces se vende tiempo extra. */
-    val grupoBloqueadoId: String? = null,
+    val puntosPoder: Int = 0,
+    /** Lo que el tiempo extra puede levantar ahora (sueño o límite): solo entonces se vende. */
+    val bloqueo: BloqueoTiempoExtra? = null,
     val tiempoExtraActivo: Boolean = false,
+    /** Precio real de cada opción, por segundos: sube con cada compra del día y se duplica de noche. */
+    val precios: Map<Int, Int> = emptyMap(),
     val comprando: Boolean = false,
     val error: String? = null,
     val confirmacion: ConfirmacionTiempoExtra? = null,
@@ -54,25 +57,35 @@ data class EstadoTienda(
     val sobres: List<SobreTienda> get() = CatalogoTienda.sobres
     val pinata: PinataTienda get() = CatalogoTienda.pinata
     val tiemposExtra: List<TiempoExtra> get() = CatalogoTienda.tiemposExtra
-    val muestraTiempoExtra: Boolean get() = grupoBloqueadoId != null
+    val muestraTiempoExtra: Boolean get() = bloqueo != null
+
+    val avisoBloqueo: String
+        get() = if (bloqueo?.esHorarioSueno == true) {
+            "Es tu horario de sueño. El tiempo extra cuesta el doble y sube con cada compra de hoy."
+        } else {
+            "Llegaste a tu límite de hoy. Cada compra de tiempo extra sube el precio hasta mañana."
+        }
+
+    fun precio(opcion: TiempoExtra): Int = precios[opcion.segundos] ?: opcion.precioEnergia
 
     fun puedeComprar(precio: Int): Boolean = !comprando && monedas >= precio
-    fun puedeComprar(opcion: TiempoExtra): Boolean = !tiempoExtraActivo && puedeComprar(opcion.precioEnergia)
+    fun puedeComprar(opcion: TiempoExtra): Boolean = !tiempoExtraActivo && puedeComprar(precio(opcion))
 
-    /** Bloqueado de verdad: llegaste a tu límite y no traes tiempo extra (para el premio por resistir). */
-    val estaBloqueado: Boolean get() = grupoBloqueadoId != null && !tiempoExtraActivo
+    /** Bloqueado de verdad: con tiempo extra corriendo las apps están libres (para el premio por resistir). */
+    val estaBloqueado: Boolean get() = bloqueo != null && !tiempoExtraActivo
 }
 
 /**
- * La tiendita (M10.1): sobres por rareza, la piñata de 5 sobres y, si ya llegaste a tu
- * límite, tiempo extra (que cuesta un protector o la racha). Lo comprado se abre con
- * [PresentadorRecompensas]. En iOS: `TiendaViewModel`.
+ * La tiendita (M10.1, rediseñada en M15.15): sobres por rareza, la piñata de 5 sobres y,
+ * si estás bloqueado por tu límite o por el horario de sueño, tiempo extra (que cuesta un
+ * protector o la racha, y sube de precio). Lo comprado se abre con [PresentadorRecompensas];
+ * los sobres que se pagaron y no se abrieron se vuelven a ofrecer al entrar. En iOS:
+ * `TiendaViewModel`.
  */
 @HiltViewModel
 class TiendaViewModel @Inject constructor(
     private val perfiles: UserProfileRepository,
     private val comprar: ComprarItemTiendaUseCase,
-    private val progreso: ProgresoSeguimientoRepository,
     private val presentador: PresentadorRecompensas,
     private val resistencia: RegistrarResistenciaUseCase,
     private val reloj: Clock,
@@ -91,21 +104,22 @@ class TiendaViewModel @Inject constructor(
                     AppLogger.error(e, "TiendaViewModel")
                     _estado.update { it.copy(error = "No se pudieron cargar tus monedas. Intenta de nuevo.") }
                 }
-                .collect { p -> _estado.update { it.copy(monedas = p.monedas) } }
+                .collect { p -> _estado.update { it.copy(monedas = p.monedas, puntosPoder = p.puntosPoder) } }
         }
         actualizarGrupoBloqueado()
     }
 
-    /** Al volver a la app: pudo llegar al límite o acabarse el tiempo extra. */
+    /** Al volver a la app: pudo llegar al límite, empezar el sueño o acabarse el tiempo extra. */
     fun actualizarGrupoBloqueado() {
         viewModelScope.launch { leerBloqueo() }
     }
 
     private suspend fun leerBloqueo() {
         try {
-            val grupo = progreso.gruposConLimiteAlcanzado().firstOrNull()
-            val activo = grupo != null && comprar.hayTiempoExtraActivo(grupo)
-            _estado.update { it.copy(grupoBloqueadoId = grupo, tiempoExtraActivo = activo) }
+            val bloqueo = comprar.bloqueoParaTiempoExtra()
+            val activo = bloqueo != null && comprar.hayTiempoExtraActivo(bloqueo.grupoId)
+            val precios = CatalogoTienda.tiemposExtra.associate { it.segundos to comprar.precioTiempoExtra(it, bloqueo) }
+            _estado.update { it.copy(bloqueo = bloqueo, tiempoExtraActivo = activo, precios = precios) }
         } catch (e: Exception) {
             AppLogger.error(e, "TiendaViewModel")
         }
@@ -117,9 +131,20 @@ class TiendaViewModel @Inject constructor(
         entradaConBloqueo = null
         viewModelScope.launch {
             leerBloqueo()
+            ofrecerSobresPendientes()
             if (_estado.value.estaBloqueado) entradaConBloqueo = reloj.instant()
             val aviso = runCatching { resistencia.tomarAvisoPendiente() }.onFailure { AppLogger.error(it, "TiendaViewModel") }.getOrDefault(false)
             if (aviso) _estado.update { it.copy(avisoResistencia = true) }
+        }
+    }
+
+    /** Sobres que se pagaron pero no se abrieron (la app se cerró a mitad del flujo). */
+    private suspend fun ofrecerSobresPendientes() {
+        if (presentador.flujo.value != null) return
+        val pendientes = runCatching { comprar.sobresPendientes() }.onFailure { AppLogger.error(it, "TiendaViewModel") }.getOrDefault(emptyList())
+        when {
+            pendientes.size == 1 -> presentador.presentar(FlujoRecompensa.SobrePersonaje(pendientes.first()))
+            pendientes.size > 1 -> presentador.presentar(FlujoRecompensa.Pinata(pendientes))
         }
     }
 
@@ -146,8 +171,8 @@ class TiendaViewModel @Inject constructor(
     fun comprarPinata() {
         val pinata = CatalogoTienda.pinata
         compra(pinata.precioEnergia) {
-            comprar.comprarPinata(pinata.precioEnergia)
-            presentador.presentar(FlujoRecompensa.Pinata(CatalogoTienda.generarRarezasPinata(pinata.numeroSobres)))
+            val rarezas = comprar.comprarPinata(pinata.precioEnergia)
+            presentador.presentar(FlujoRecompensa.Pinata(rarezas))
         }
     }
 
@@ -169,13 +194,13 @@ class TiendaViewModel @Inject constructor(
     fun confirmarTiempoExtra() {
         val e = _estado.value
         val opcion = e.confirmacion?.opcion ?: return
-        val grupo = e.grupoBloqueadoId ?: return
         _estado.update { it.copy(confirmacion = null) }
-        if (!e.puedeComprar(opcion)) return
-        compra(opcion.precioEnergia) {
+        if (e.bloqueo == null || !e.puedeComprar(opcion)) return
+        compra(e.precio(opcion)) {
+            val resultado = comprar.comprarTiempoExtra(opcion)
             comproTiempoExtraEnVisita = true
-            val resultado = comprar.comprarTiempoExtra(grupo, opcion.segundos, opcion.precioEnergia)
-            _estado.update { it.copy(resultadoTiempoExtra = resultado, tiempoExtraActivo = true) }
+            _estado.update { it.copy(resultadoTiempoExtra = resultado) }
+            leerBloqueo()
         }
     }
 
@@ -191,8 +216,11 @@ class TiendaViewModel @Inject constructor(
             } catch (_: ErrorTienda.MonedasInsuficientes) {
                 "No te alcanzan las monedas."
             } catch (_: ErrorTienda.TiempoExtraYaActivo) {
-                actualizarGrupoBloqueado()
+                leerBloqueo()
                 "Ya tienes tiempo extra activo."
+            } catch (_: ErrorTienda.SinBloqueoActivo) {
+                leerBloqueo()
+                "Tus apps ya no están bloqueadas."
             } catch (ex: Exception) {
                 AppLogger.error(ex, "TiendaViewModel")
                 "No se pudo completar la compra. Intenta de nuevo."

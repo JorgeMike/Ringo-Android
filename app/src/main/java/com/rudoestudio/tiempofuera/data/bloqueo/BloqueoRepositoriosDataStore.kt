@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.SetSerializer
 import kotlinx.serialization.builtins.serializer
@@ -73,6 +74,12 @@ class AppBlockingDataStore @Inject constructor(
         guardados.orEmpty().mapValues { Instant.ofEpochMilli(it.value) }
     }
 
+    private val serializadorExtrasSueno = SetSerializer(String.serializer())
+    private val serializadorCompras = ListSerializer(Long.serializer())
+
+    override val tiemposExtraSueno: Flow<Set<String>> =
+        almacen.observar(CLAVE_EXTRA_SUENO, serializadorExtrasSueno).map { it.orEmpty() }
+
     override suspend fun iniciarBloqueo(grupoId: String, duracion: Duration?) {
         if (duracion != null && (duracion.isNegative || duracion.isZero || duracion >= Duration.ofDays(1))) {
             throw ErrorBloqueo.DuracionInvalida()
@@ -87,16 +94,36 @@ class AppBlockingDataStore @Inject constructor(
         almacen.actualizar(CLAVE_MISIONES, serializadorMisiones) { it.orEmpty() - grupoId }
     }
 
-    override suspend fun otorgarTiempoExtra(grupoId: String, segundos: Int) {
+    override suspend fun otorgarTiempoExtra(grupoId: String, segundos: Int, enHorarioSueno: Boolean) {
         val fin = reloj.instant().plusSeconds(segundos.toLong())
+        // Primero la marca de sueño: así el motor nunca ve el tiempo extra nuevo con la marca vieja.
+        almacen.actualizar(CLAVE_EXTRA_SUENO, serializadorExtrasSueno) {
+            if (enHorarioSueno) it.orEmpty() + grupoId else it.orEmpty() - grupoId
+        }
         almacen.actualizar(CLAVE_EXTRA, serializadorExtras) { it.orEmpty() + (grupoId to fin.toEpochMilli()) }
     }
+
+    override suspend fun revertirTiempoExtra(grupoId: String) = quitarTiempoExtra(grupoId)
 
     override suspend fun tieneTiempoExtraActivo(grupoId: String): Boolean {
         val fin = tiemposExtra.first()[grupoId] ?: return false
         if (fin.isAfter(reloj.instant())) return true
-        almacen.actualizar(CLAVE_EXTRA, serializadorExtras) { it.orEmpty() - grupoId }
+        quitarTiempoExtra(grupoId)
         return false
+    }
+
+    override suspend fun registrarCompraTiempoExtra(fecha: Instant) {
+        // Basta con dos días: el precio solo cuenta las compras desde el último despertar.
+        val desde = fecha.minus(Duration.ofDays(2)).toEpochMilli()
+        almacen.actualizar(CLAVE_COMPRAS, serializadorCompras) { it.orEmpty().filter { c -> c > desde } + fecha.toEpochMilli() }
+    }
+
+    override suspend fun comprasTiempoExtra(desde: Instant): Int =
+        almacen.leer(CLAVE_COMPRAS, serializadorCompras).orEmpty().count { it >= desde.toEpochMilli() }
+
+    private suspend fun quitarTiempoExtra(grupoId: String) {
+        almacen.actualizar(CLAVE_EXTRA, serializadorExtras) { it.orEmpty() - grupoId }
+        almacen.actualizar(CLAVE_EXTRA_SUENO, serializadorExtrasSueno) { it.orEmpty() - grupoId }
     }
 
     override suspend fun estaBloqueoRigidoActivo(grupoId: String): Boolean {
@@ -112,6 +139,8 @@ class AppBlockingDataStore @Inject constructor(
     private companion object {
         const val CLAVE_MISIONES = "bloqueos.misiones"
         const val CLAVE_EXTRA = "bloqueos.tiempoExtraFin"
+        const val CLAVE_EXTRA_SUENO = "bloqueos.tiempoExtraSueno"
+        const val CLAVE_COMPRAS = "bloqueos.comprasTiempoExtra"
         const val SIN_FIN = -1L
     }
 }

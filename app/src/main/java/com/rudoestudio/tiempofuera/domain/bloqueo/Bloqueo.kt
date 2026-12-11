@@ -46,6 +46,11 @@ data class EstadoBloqueo(
     val misiones: Map<String, BloqueoMision> = emptyMap(),
     /** Fin del tiempo extra comprado, por grupo. */
     val tiemposExtra: Map<String, Instant> = emptyMap(),
+    /**
+     * Grupos cuyo tiempo extra se compró en horario de sueño: solo ese levanta el bloqueo de
+     * sueño. El comprado antes de dormir no, igual que en iOS, donde empezar el sueño lo cancela.
+     */
+    val tiemposExtraSueno: Set<String> = emptySet(),
     val sueno: ConfiguracionHabitoSueno? = null,
     /** Uso de hoy por paquete. */
     val usoHoy: Map<String, Duration> = emptyMap(),
@@ -62,7 +67,8 @@ object MotorBloqueo {
             val grupo = seleccion.grupoId
             val motivo = when {
                 estado.misiones[grupo]?.let { it.fin == null || it.fin.isAfter(ahora) } == true -> MotivoBloqueo.MISION
-                grupo == GRUPO_SUENO && estado.sueno?.let { VentanaSueno.contiene(it, hora) } == true -> MotivoBloqueo.SUENO
+                grupo == GRUPO_SUENO && estado.sueno?.let { VentanaSueno.contiene(it, hora) } == true &&
+                    !(grupo in estado.tiemposExtraSueno && tiempoExtraActivo(estado, grupo, ahora)) -> MotivoBloqueo.SUENO
                 limiteAlcanzado(estado, grupo) && !tiempoExtraActivo(estado, grupo, ahora) -> MotivoBloqueo.LIMITE
                 else -> null
             }
@@ -126,6 +132,18 @@ object VentanaSueno {
             inicio < fin -> minuto in inicio until fin
             else -> minuto >= inicio || minuto < fin // cruza la medianoche
         }
+    }
+
+    /**
+     * Último fin del bloqueo por sueño en o antes de [ahora]: ahí vuelve a cero el precio del
+     * tiempo extra. Sin horario de sueño, la medianoche. En iOS:
+     * `ConfiguracionHabitoSueno.inicioDiaPrecios`.
+     */
+    fun inicioDiaPrecios(config: ConfiguracionHabitoSueno?, ahora: Instant, zona: ZoneId): Instant {
+        val inicioHoy = ahora.atZone(zona).toLocalDate().atStartOfDay(zona)
+        if (config == null) return inicioHoy.toInstant()
+        val finHoy = inicioHoy.plusMinutes(fin(config).toLong())
+        return if (!finHoy.toInstant().isAfter(ahora)) finHoy.toInstant() else finHoy.minusDays(1).toInstant()
     }
 
     private fun normalizar(minutos: Int) = ((minutos % MINUTOS_DIA) + MINUTOS_DIA) % MINUTOS_DIA

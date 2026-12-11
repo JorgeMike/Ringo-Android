@@ -133,6 +133,11 @@ data class EstadoEngagement(
     val ultimoReemplazoCobrado: LocalDate? = null,
     /** Último día en que salió "¡Listo por hoy!" (M15.10). */
     val ultimaSalidaClara: LocalDate? = null,
+    /**
+     * Sobres de la tienda ya pagados que no se alcanzaron a abrir (la app se cerró a medio
+     * flujo): la tienda los vuelve a ofrecer (M15.15).
+     */
+    val sobresPendientes: List<Rareza> = emptyList(),
 ) {
     data class SugerenciaDelDia(val fecha: LocalDate, val sugerencia: Sugerencia, val respondida: Boolean = false)
 

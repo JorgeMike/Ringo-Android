@@ -42,6 +42,7 @@ import com.rudoestudio.tiempofuera.domain.perfil.SembrarPerfilLocalUseCase
 import com.rudoestudio.tiempofuera.domain.habitos.SincronizarHabitosUseCase
 import com.rudoestudio.tiempofuera.domain.perfil.TipoPersonalidad
 import com.rudoestudio.tiempofuera.domain.sincronizacion.ProgresoLocal
+import com.rudoestudio.tiempofuera.domain.tienda.CatalogoTienda
 import com.rudoestudio.tiempofuera.domain.tienda.ComprarItemTiendaUseCase
 import com.rudoestudio.tiempofuera.domain.tienda.ErrorTienda
 import com.rudoestudio.tiempofuera.domain.tienda.ResultadoCompraTiempoExtra
@@ -309,11 +310,11 @@ class CasosDeUsoTest {
     fun `iOS - comprar tiempo extra consume el protector y registra el dia como protegido`() = runTest {
         perfiles.actual = perfiles.actual.copy(diasRacha = 7, protectoresRacha = 1, monedas = 100)
         val tiempoExtra = TiempoExtraFake()
-        val resultado = ComprarItemTiendaUseCase(perfiles, historico, tiempoExtra, historialHabitos, reloj(hoy)).comprarTiempoExtra("distraccion", 15 * 60, 30)
+        val resultado = ComprarItemTiendaUseCase(perfiles, historico, tiempoExtra, historialHabitos, EstadoEngagementFake(), SuenoFake(), reloj(hoy)).comprarTiempoExtra(CatalogoTienda.tiemposExtra[0])
         assertEquals(ResultadoCompraTiempoExtra.PROTECTOR_CONSUMIDO, resultado)
         assertEquals(0, perfiles.actual.protectoresRacha)
         assertEquals(7, perfiles.actual.diasRacha)
-        assertEquals(70, perfiles.actual.monedas)
+        assertEquals(40, perfiles.actual.monedas) // 15 min cuestan 60
         assertEquals(true, historico.obtenerRegistro(hoy)?.usoProtectorRacha)
         assertEquals(listOf("distraccion" to 900), tiempoExtra.otorgados)
     }
@@ -321,7 +322,7 @@ class CasosDeUsoTest {
     @Test
     fun `iOS - comprar tiempo extra sin protector rompe la racha aunque no se haya activado hoy`() = runTest {
         perfiles.actual = perfiles.actual.copy(diasRacha = 7, protectoresRacha = 0, monedas = 100)
-        val resultado = ComprarItemTiendaUseCase(perfiles, historico, TiempoExtraFake(), historialHabitos, reloj(hoy)).comprarTiempoExtra("distraccion", 15 * 60, 30)
+        val resultado = ComprarItemTiendaUseCase(perfiles, historico, TiempoExtraFake(), historialHabitos, EstadoEngagementFake(), SuenoFake(), reloj(hoy)).comprarTiempoExtra(CatalogoTienda.tiemposExtra[0])
         assertEquals(ResultadoCompraTiempoExtra.RACHA_PERDIDA, resultado)
         assertEquals(0, perfiles.actual.diasRacha)
         assertNull(historico.obtenerRegistro(hoy))
@@ -330,7 +331,7 @@ class CasosDeUsoTest {
     @Test
     fun `sin monedas o con tiempo extra activo no se compra nada`() = runTest {
         perfiles.actual = perfiles.actual.copy(monedas = 10)
-        val tienda = ComprarItemTiendaUseCase(perfiles, historico, TiempoExtraFake(activo = true), historialHabitos, reloj(hoy))
+        val tienda = ComprarItemTiendaUseCase(perfiles, historico, TiempoExtraFake(activo = true), historialHabitos, EstadoEngagementFake(), SuenoFake(), reloj(hoy))
         try {
             tienda.comprarPinata(9955)
             fail()
@@ -338,7 +339,7 @@ class CasosDeUsoTest {
             // esperado
         }
         try {
-            tienda.comprarTiempoExtra("distraccion", 900, 5)
+            tienda.comprarTiempoExtra(CatalogoTienda.tiemposExtra[0])
             fail()
         } catch (e: ErrorTienda.TiempoExtraYaActivo) {
             // esperado
