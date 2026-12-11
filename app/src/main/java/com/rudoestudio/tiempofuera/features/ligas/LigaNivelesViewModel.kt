@@ -37,6 +37,7 @@ import com.rudoestudio.tiempofuera.domain.perfil.UserProfileRepository
 import com.rudoestudio.tiempofuera.domain.recompensas.FlujoRecompensa
 import com.rudoestudio.tiempofuera.domain.recompensas.PantallaRecompensa
 import com.rudoestudio.tiempofuera.domain.servicios.AudioService
+import com.rudoestudio.tiempofuera.domain.servicios.Sonido
 import com.rudoestudio.tiempofuera.features.recompensas.PresentadorRecompensas
 import com.rudoestudio.tiempofuera.navigation.LigaNiveles
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -353,18 +354,22 @@ class LigaNivelesViewModel @Inject constructor(
         flujoPendiente = null
     }
 
-    fun sonar(sonido: SonidoPelea) = when (sonido) {
-        SonidoPelea.CAMPANA -> audio.reproducirCampanaRound()
-        SonidoPelea.GOLPE -> audio.reproducirGolpe()
-        SonidoPelea.GOLPE_RECIBIDO -> audio.reproducirGolpeRecibido()
-        SonidoPelea.COMBO -> audio.reproducirCombo()
-    }
+    fun sonar(sonido: SonidoPelea) = audio.reproducir(
+        when (sonido) {
+            SonidoPelea.CAMPANA -> Sonido.CAMPANA
+            SonidoPelea.GOLPE -> Sonido.GOLPE
+            SonidoPelea.GOLPE_RECIBIDO -> Sonido.GOLPE_RECIBIDO
+            SonidoPelea.COMBO -> Sonido.COMBO
+        },
+    )
 
-    fun sonarCartel(sonido: SonidoCartel) = when (sonido) {
-        SonidoCartel.CHOQUE -> audio.reproducirSubidaNivel()
-        SonidoCartel.LUCHADOR -> audio.reproducirGolpe()
-        SonidoCartel.VS -> audio.reproducirCombo()
-    }
+    fun sonarCartel(sonido: SonidoCartel) = audio.reproducir(
+        when (sonido) {
+            SonidoCartel.CHOQUE -> Sonido.SUBIDA_NIVEL
+            SonidoCartel.LUCHADOR -> Sonido.GOLPE
+            SonidoCartel.VS -> Sonido.COMBO
+        },
+    )
 
     /** Herramienta de prueba (solo debug): devuelve los intentos de hoy en las barreras de esta liga. */
     fun reiniciarIntentosDePrueba() {

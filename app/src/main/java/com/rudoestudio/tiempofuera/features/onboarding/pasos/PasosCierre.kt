@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.onboarding.pasos
 
+import com.rudoestudio.tiempofuera.domain.servicios.Sonido
+import com.rudoestudio.tiempofuera.core.audio.LocalAudio
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -80,6 +82,7 @@ private const val DIAMETRO_BASE = 150f
 @Composable
 fun FirmaPaso(alContinuar: () -> Unit) {
     val haptics = LocalHaptics.current
+    val audio = LocalAudio.current
     val alcance = rememberCoroutineScope()
     val progreso = remember { Animatable(0f) }
     var completada by remember { mutableStateOf(false) }
@@ -101,6 +104,7 @@ fun FirmaPaso(alContinuar: () -> Unit) {
             }
             if (!isActive || progreso.targetValue < 1f) return@launch
             completada = true
+            audio.reproducir(Sonido.GOLPE)
             haptics.impacto(EstiloImpacto.FUERTE)
             haptics.notificacion(TipoNotificacion.EXITO)
             delay(400)

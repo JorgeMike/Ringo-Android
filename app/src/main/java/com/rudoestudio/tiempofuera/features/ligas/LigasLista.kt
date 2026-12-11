@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.ligas
 
+import com.rudoestudio.tiempofuera.domain.servicios.Sonido
+import com.rudoestudio.tiempofuera.core.audio.LocalAudio
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -249,6 +251,7 @@ private val MargenLateral = 16.dp
  */
 @Composable
 internal fun TarjetaLiga(liga: Liga, rachaDias: Int, bloqueada: Boolean, modifier: Modifier = Modifier, alTocar: (() -> Unit)?) {
+    val audio = LocalAudio.current
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         val escala = ((maxWidth - MargenLateral * 2) / AnchoDiseno).coerceAtMost(1f)
         Box(
@@ -261,8 +264,11 @@ internal fun TarjetaLiga(liga: Liga, rachaDias: Int, bloqueada: Boolean, modifie
                     else Modifier.clickable(
                         role = Role.Button,
                         onClickLabel = if (bloqueada) "Empezar este hábito" else "Abrir ${liga.nombre}",
-                        onClick = alTocar,
-                    ),
+                    ) {
+                        // En iOS solo las bloqueadas son botón (con clic); las otras navegan.
+                        if (bloqueada) audio.reproducir(Sonido.CLIC)
+                        alTocar()
+                    },
                 )
                 .semantics { if (bloqueada) stateDescription = "Bloqueada" },
             contentAlignment = Alignment.Center,

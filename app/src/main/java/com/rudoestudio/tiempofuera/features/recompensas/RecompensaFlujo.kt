@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.recompensas
 
+import com.rudoestudio.tiempofuera.domain.servicios.Sonido
+import com.rudoestudio.tiempofuera.core.audio.LocalAudio
 import androidx.compose.foundation.layout.fillMaxWidth
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonLCompacto
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.PopupRingo
@@ -117,7 +119,7 @@ fun RecompensaFlujo(flujo: FlujoRecompensa, alTerminar: () -> Unit, viewModel: R
                     alRecolectar = { l, r -> estado = estado.sobreRecolectado(l, r) },
                 )
                 is PantallaRecompensa.RachaActivada -> RachaActivadaPantalla(p.diasDeRacha, luchador, p.protectorGanado) { estado = estado.continuar() }
-                is PantallaRecompensa.MisionCompletada -> MisionCompletadaPantalla(p.recompensaMision, luchador, viewModel::campana) { estado = estado.continuar() }
+                is PantallaRecompensa.MisionCompletada -> MisionCompletadaPantalla(p.recompensaMision, luchador, viewModel::sonarMisionCompletada) { estado = estado.continuar() }
                 is PantallaRecompensa.SubidaNivel -> SubidaNivelPantalla(p.resultado, p.luchador, viewModel) { estado = estado.continuar() }
                 is PantallaRecompensa.Pinata -> PinataPantalla(p.rarezas) { estado = estado.continuar() }
                 is PantallaRecompensa.LuchaGanada -> LuchaGanadaPantalla(p.recompensa, p.luchador, viewModel::fanfarriaLuchaGanada, viewModel::golpe) { estado = estado.continuar() }
@@ -160,6 +162,8 @@ internal fun Modifier.espiralAlAparecer(visible: Boolean): Modifier {
 internal fun RachaActivadaPantalla(dias: Int, luchador: Int?, protectorGanado: Boolean = false, alContinuar: () -> Unit) {
     // estrella1, estrella2, estrella3, luchador, badge, número, ícono, "días", mensaje, botón
     val v = rememberGuion(listOf(0, 120, 120, 150, 700, 180, 150, 200, 200, 300))
+    val audio = LocalAudio.current
+    LaunchedEffect(Unit) { audio.reproducir(Sonido.COMBO) }
     Box(Modifier.fillMaxSize().background(ColoresTF.Celeste).clipToBounds()) {
         val amarillo = ColorFilter.tint(ColoresTF.Amarillo)
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -221,8 +225,8 @@ internal fun RachaActivadaPantalla(dias: Int, luchador: Int?, protectorGanado: B
 }
 
 /**
- * "¡Misión completada!" (M7.2): el luchador en espiral y lo que ganó, con la campana de
- * Ringo. En iOS: `MisionCompletadaView`.
+ * "¡Misión completada!" (M7.2): el luchador en espiral y lo que ganó, con el "¡ta-da!"
+ * de misión completada. En iOS: `MisionCompletadaView`.
  */
 @Composable
 internal fun MisionCompletadaPantalla(recompensa: RecompensaMision, luchador: Int?, alSonar: () -> Unit, alContinuar: () -> Unit) {

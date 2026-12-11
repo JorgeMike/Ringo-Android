@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.perfil
 
+import com.rudoestudio.tiempofuera.domain.servicios.Sonido
+import com.rudoestudio.tiempofuera.core.audio.LocalAudio
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -329,6 +331,7 @@ private fun Grupo(@DrawableRes icono: Int, nombre: String, cantidad: Int, modifi
  */
 @Composable
 private fun BotonEtiquetaApps(texto: String, grupo: String, alTocar: () -> Unit) {
+    val audio = LocalAudio.current
     val forma = CuadrilateroIrregular.Etiqueta
     val medidor = rememberTextMeasurer()
     val densidad = LocalDensity.current
@@ -351,7 +354,10 @@ private fun BotonEtiquetaApps(texto: String, grupo: String, alTocar: () -> Unit)
             .formaDetras(forma, ColoresTF.AzulNoche, DpOffset(4.dp, 5.dp))
             .background(ColoresTF.Amarillo, forma)
             .border(1.5.dp, ColoresTF.Blanco, forma)
-            .clickable(role = Role.Button, onClickLabel = "Elegir apps de $grupo", onClick = alTocar)
+            .clickable(role = Role.Button, onClickLabel = "Elegir apps de $grupo") {
+                audio.reproducir(Sonido.CLIC)
+                alTocar()
+            }
             .padding(horizontal = 14.dp, vertical = 7.dp),
     )
     }

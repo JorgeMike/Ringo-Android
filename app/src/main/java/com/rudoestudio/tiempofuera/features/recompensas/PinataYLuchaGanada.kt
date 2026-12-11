@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.recompensas
 
+import com.rudoestudio.tiempofuera.domain.servicios.Sonido
+import com.rudoestudio.tiempofuera.core.audio.LocalAudio
 import com.rudoestudio.tiempofuera.features.ligas.EntradaLucha
 import com.rudoestudio.tiempofuera.features.ligas.entrada
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.FondoTienda
@@ -103,6 +105,7 @@ private class Confeti(val color: Color, val tamano: Float, val giro: Float, val 
  */
 @Composable
 internal fun PinataPantalla(rarezas: List<Rareza>, alAbrir: () -> Unit) {
+    val audio = LocalAudio.current
     val haptics = LocalHaptics.current
     val alcance = rememberCoroutineScope()
     var golpes by remember { mutableIntStateOf(0) }
@@ -135,6 +138,7 @@ internal fun PinataPantalla(rarezas: List<Rareza>, alAbrir: () -> Unit) {
         golpes++
         val n = golpes
         if (n >= GOLPES_PINATA) {
+            audio.reproducir(Sonido.PINATA_ESTALLIDO)
             haptics.sacudidaFuerte(0.4)
             alcance.launch {
                 coroutineScope {
@@ -149,6 +153,7 @@ internal fun PinataPantalla(rarezas: List<Rareza>, alAbrir: () -> Unit) {
             }
             return
         }
+        audio.reproducir(Sonido.PINATA_GOLPE, variante = n - 1) // más agudo con cada golpe
         haptics.impacto(EstiloImpacto.FUERTE)
         val lado = if (n % 2 == 0) 1f else -1f
         alcance.launch {

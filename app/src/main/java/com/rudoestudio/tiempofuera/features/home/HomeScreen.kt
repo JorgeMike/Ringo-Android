@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.home
 
+import com.rudoestudio.tiempofuera.domain.servicios.Sonido
+import com.rudoestudio.tiempofuera.core.audio.LocalAudio
 import com.rudoestudio.tiempofuera.features.ligas.icono
 import com.rudoestudio.tiempofuera.domain.luchadores.TipoLuchador
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.IconoRacha
@@ -150,6 +152,7 @@ private fun ContenidoInicio(
     herramientas: (@Composable () -> Unit)?,
 ) {
     var seccion by rememberSaveable { mutableStateOf(SeccionInicio.METAS) }
+    val audio = LocalAudio.current
     Column(
         Modifier
             .fillMaxSize()
@@ -172,7 +175,10 @@ private fun ContenidoInicio(
                     val tipo = estado.luchador?.tipo ?: TipoLuchador.PIEDRA
                     Box(
                         Modifier
-                            .clickable(onClickLabel = "Ver los tipos de luchador") { alAbrirTipos(tipo) }
+                            .clickable(onClickLabel = "Ver los tipos de luchador") {
+                                audio.reproducir(Sonido.CLIC)
+                                alAbrirTipos(tipo)
+                            }
                             .semantics(mergeDescendants = true) { contentDescription = "Tipo ${tipo.clave}" },
                         contentAlignment = Alignment.Center,
                     ) {

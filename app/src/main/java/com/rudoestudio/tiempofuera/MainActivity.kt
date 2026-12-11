@@ -11,12 +11,14 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.rudoestudio.tiempofuera.core.designsystem.TiempoFueraTheme
+import com.rudoestudio.tiempofuera.core.audio.LocalAudio
 import com.rudoestudio.tiempofuera.core.hapticos.LocalHaptics
 import com.rudoestudio.tiempofuera.core.logging.AppLogger
 import com.rudoestudio.tiempofuera.domain.habitos.BonoHoraDificilUseCase
 import com.rudoestudio.tiempofuera.domain.habitos.ProgramarAvisosHabitosUseCase
 import com.rudoestudio.tiempofuera.domain.habitos.RegistrarAperturaAppUseCase
 import com.rudoestudio.tiempofuera.domain.servicios.AlcanceApp
+import com.rudoestudio.tiempofuera.domain.servicios.AudioService
 import com.rudoestudio.tiempofuera.domain.servicios.HapticService
 import com.rudoestudio.tiempofuera.navigation.DeepLink
 import com.rudoestudio.tiempofuera.navigation.RootScreen
@@ -33,6 +35,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var haptics: HapticService
+
+    @Inject
+    lateinit var audio: AudioService
 
     @Inject
     lateinit var bonoHoraDificil: BonoHoraDificilUseCase
@@ -55,7 +60,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) recibir(intent)
         setContent {
             val deepLink by deepLinkPendiente.collectAsState()
-            CompositionLocalProvider(LocalHaptics provides haptics) {
+            CompositionLocalProvider(LocalHaptics provides haptics, LocalAudio provides audio) {
                 TiempoFueraTheme {
                     RootScreen(
                         deepLinkPendiente = deepLink,

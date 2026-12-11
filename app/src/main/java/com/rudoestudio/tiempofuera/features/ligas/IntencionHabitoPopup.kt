@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.ligas
 
+import com.rudoestudio.tiempofuera.domain.servicios.Sonido
+import com.rudoestudio.tiempofuera.core.audio.LocalAudio
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -53,6 +55,7 @@ fun IntencionHabitoPopup(
     alGuardar: (IntencionHabito) -> Unit,
     alCancelar: () -> Unit,
 ) {
+    val audio = LocalAudio.current
     PopupRingo(visible = visible, titulo = "¿Cuándo y dónde?", alCerrar = alCancelar) {
         // Cada vez que se abre arranca de lo guardado (o de "después de cenar").
         var ancla by remember(visible, inicial) { mutableStateOf(inicial?.ancla ?: IntencionHabito.Ancla.CENAR) }
@@ -78,6 +81,7 @@ fun IntencionHabitoPopup(
                         .defaultMinSize(minHeight = 40.dp)
                         .background(if (elegida) ColoresTF.Amarillo else ColoresTF.AzulNoche, CuadrilateroIrregular.Etiqueta)
                         .clickable(role = Role.Button) {
+                            audio.reproducir(Sonido.CLIC)
                             ancla = opcion
                             minuto = opcion.horaSugerida
                         }

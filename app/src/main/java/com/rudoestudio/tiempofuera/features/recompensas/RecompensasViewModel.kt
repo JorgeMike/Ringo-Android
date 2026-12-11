@@ -16,6 +16,7 @@ import com.rudoestudio.tiempofuera.domain.luchadores.SorteoLuchadorUseCase
 import com.rudoestudio.tiempofuera.domain.perfil.UserProfileRepository
 import com.rudoestudio.tiempofuera.domain.recompensas.FlujoRecompensa
 import com.rudoestudio.tiempofuera.domain.servicios.AudioService
+import com.rudoestudio.tiempofuera.domain.servicios.Sonido
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -98,11 +99,12 @@ class RecompensasViewModel @Inject constructor(
 
     fun progreso(puntos: Int): Float = calculador.progreso(puntos).toFloat()
 
-    fun campana() = audio.reproducirCampanaRingo()
+    /** El "¡ta-da!" de misión completada (iOS 1.2; antes era la campana del ring). */
+    fun sonarMisionCompletada() = audio.reproducir(Sonido.MISION_COMPLETADA)
 
-    fun fanfarriaLuchaGanada() = audio.reproducirLuchaGanada()
+    fun fanfarriaLuchaGanada() = audio.reproducir(Sonido.LUCHA_GANADA)
 
-    fun golpe() = audio.reproducirGolpe()
+    fun golpe() = audio.reproducir(Sonido.GOLPE)
 
     fun cerrar() {
         presentador.cerrar()

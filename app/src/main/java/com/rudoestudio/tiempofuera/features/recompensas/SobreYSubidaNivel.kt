@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.recompensas
 
+import com.rudoestudio.tiempofuera.domain.servicios.Sonido
+import com.rudoestudio.tiempofuera.core.audio.LocalAudio
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -102,6 +104,7 @@ internal fun SobrePersonajePantalla(
     alRecolectar: (Luchador, ResultadoRecoleccion) -> Unit,
 ) {
     val haptics = LocalHaptics.current
+    val audio = LocalAudio.current
     val alcance = rememberCoroutineScope()
     var toques by remember { mutableIntStateOf(0) }
     var sacudida by remember { mutableIntStateOf(0) }
@@ -120,6 +123,8 @@ internal fun SobrePersonajePantalla(
     // La coreografía de apertura, en cuanto sale el luchador.
     LaunchedEffect(luchador) {
         if (luchador == null) return@LaunchedEffect
+        // El plástico se rasga durante la última sacudida y el destello.
+        audio.reproducir(Sonido.SOBRE_RASGADO)
         haptics.sacudidaFuerte(0.25)
         sacudida += 2
         delay(250)
@@ -127,6 +132,7 @@ internal fun SobrePersonajePantalla(
         fase = FaseSobre.DESTELLO
         destello.animateTo(1f, tween(300))
         haptics.notificacion(TipoNotificacion.EXITO)
+        audio.reproducir(Sonido.revelacion(rareza))
         fase = FaseSobre.REVELANDO
         launch { destello.animateTo(0f, tween(200)) }
         revelado.animateTo(1f, spring(dampingRatio = 0.62f, stiffness = 110f))
@@ -138,6 +144,7 @@ internal fun SobrePersonajePantalla(
         if (luchador != null || fase != FaseSobre.ESPERANDO || fallo) return
         toques++
         haptics.vibrarTick(min(toques / TOQUES_SOBRE.toFloat(), 1f))
+        audio.reproducir(Sonido.SOBRE_CRUJIDO)
         sacudida = toques
         if (toques >= TOQUES_SOBRE) {
             alcance.launch {
@@ -259,6 +266,7 @@ internal fun SobrePersonajePantalla(
 @Composable
 internal fun SubidaNivelPantalla(resultado: ResultadoSubidaNivel, luchador: Luchador?, viewModel: RecompensasViewModel, alContinuar: () -> Unit) {
     val haptics = LocalHaptics.current
+    val audio = LocalAudio.current
     val rareza = resultado.rarezaNueva
     val imagen = luchador?.let { AssetsIos.imagen(it.imagen) ?: AssetsIos.imagen(it.nombre) } ?: R.drawable.chascarrin
 
@@ -271,6 +279,7 @@ internal fun SubidaNivelPantalla(resultado: ResultadoSubidaNivel, luchador: Luch
     val y by flote.animateFloat(0f, -10f, infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "flote")
 
     LaunchedEffect(Unit) {
+        audio.reproducir(Sonido.SUBIDA_NIVEL)
         if (resultado.subioDeRareza) {
             delay(150)
             launch { franjas.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = 110f)) }

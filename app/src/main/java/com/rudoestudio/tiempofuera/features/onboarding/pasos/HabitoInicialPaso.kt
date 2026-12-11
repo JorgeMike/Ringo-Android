@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.onboarding.pasos
 
+import com.rudoestudio.tiempofuera.domain.servicios.Sonido
+import com.rudoestudio.tiempofuera.core.audio.LocalAudio
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -119,10 +121,11 @@ fun HabitoInicialPaso(viewModel: HabitoInicialViewModel, divisiones: Set<Divisio
 @Composable
 private fun OpcionHabito(liga: Liga, elegida: Boolean, alTocar: () -> Unit) {
     val haptics = LocalHaptics.current
+    val audio = LocalAudio.current
     val escala by animateFloatAsState(if (elegida) 1f else 0.96f, spring(0.6f), label = "escala")
     Box(
         Modifier
-            .clickable(role = Role.Button, onClick = { haptics.impacto(EstiloImpacto.LIGERO); alTocar() })
+            .clickable(role = Role.Button, onClick = { audio.reproducir(Sonido.CLIC); haptics.impacto(EstiloImpacto.LIGERO); alTocar() })
             .semantics(mergeDescendants = true) {
                 selected = elegida
                 stateDescription = if (elegida) "Elegido" else "No elegido"

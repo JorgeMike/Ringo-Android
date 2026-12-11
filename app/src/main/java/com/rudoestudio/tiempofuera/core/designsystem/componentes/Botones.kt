@@ -13,6 +13,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import com.rudoestudio.tiempofuera.core.audio.LocalAudio
+import com.rudoestudio.tiempofuera.domain.servicios.Sonido
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -107,6 +109,7 @@ private fun BotonConTapa(
     val interaccion = remember { MutableInteractionSource() }
     val presionado by interaccion.collectIsPressedAsState()
     val hundido = presionado || !habilitado || forzarHundido
+    val audio = LocalAudio.current
     val desplazamiento by animateDpAsState(
         if (hundido) desplazamientoPresion else 0.dp, tween(80), label = "hundido",
     )
@@ -114,7 +117,11 @@ private fun BotonConTapa(
     Box(
         modifier
             .size(ancho, alto)
-            .clickable(interaccion, indication = null, enabled = habilitado, role = Role.Button, onClick = alTocar),
+            .clickable(interaccion, indication = null, enabled = habilitado, role = Role.Button) {
+                // Los botones de iOS (`BotonL` y `BotonS`) suenan al tocarlos.
+                audio.reproducir(Sonido.CLIC)
+                alTocar()
+            },
     ) {
         Box(Modifier.matchParentSize().background(ColoresTF.Blanco, base))
         Box(Modifier.matchParentSize().offset { IntOffset(0, desplazamiento.roundToPx()) }) {

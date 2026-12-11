@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.ligas
 
+import com.rudoestudio.tiempofuera.domain.servicios.Sonido
+import com.rudoestudio.tiempofuera.core.audio.LocalAudio
 import com.rudoestudio.tiempofuera.domain.habitos.IntencionHabito
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.TextoConSombra
 import androidx.compose.ui.unit.DpOffset
@@ -220,11 +222,15 @@ fun LigaNivelesScreen(
  */
 @Composable
 private fun PlanHabito(intencion: IntencionHabito?, ligaId: Int, alTocar: () -> Unit) {
+    val audio = LocalAudio.current
     Box(
         Modifier
             .fillMaxWidth()
             .padding(start = 16.dp, end = 16.dp, bottom = 10.dp)
-            .clickable(role = Role.Button, onClickLabel = "Cambiar cuándo y dónde haces este hábito", onClick = alTocar),
+            .clickable(role = Role.Button, onClickLabel = "Cambiar cuándo y dónde haces este hábito") {
+                audio.reproducir(Sonido.CLIC)
+                alTocar()
+            },
         contentAlignment = Alignment.Center,
     ) {
         if (intencion != null) {

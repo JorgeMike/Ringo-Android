@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.home
 
+import com.rudoestudio.tiempofuera.domain.servicios.Sonido
+import com.rudoestudio.tiempofuera.core.audio.LocalAudio
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -195,6 +197,7 @@ fun EventoRachaPantalla(
         is EventoRacha.Salvada -> evento.dias
     }
     val haptics = LocalHaptics.current
+    val audio = LocalAudio.current
     var dias by remember { mutableIntStateOf(diasIniciales) }
     var apagado by remember { mutableStateOf(false) }
     var listo by remember { mutableStateOf(false) }
@@ -204,6 +207,8 @@ fun EventoRachaPantalla(
 
     LaunchedEffect(evento) {
         delay(500)
+        // Perdida: el golpe te tumba el fuego. Salvada: el protector detiene el puño.
+        audio.reproducir(if (perdida) Sonido.GOLPE_RECIBIDO else Sonido.GOLPE)
         haptics.impacto(EstiloImpacto.FUERTE)
         if (perdida) {
             apagado = true
