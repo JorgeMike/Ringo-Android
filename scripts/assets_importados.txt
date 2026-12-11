@@ -198,3 +198,5 @@ drawable-nodpi/fondo_invicto.png
 drawable-nodpi/fondo_puntos_poder.png
 drawable-nodpi/fondo_tiempo.png
 drawable-nodpi/pinata.png
+drawable-xxxhdpi/fondo_estrella_widget.png
+drawable-xxxhdpi/racha_icon_gris.png

@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.domain
 
+import com.rudoestudio.tiempofuera.domain.misiones.AvisoMision
 import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_MISIONES_DIARIAS
 import com.rudoestudio.tiempofuera.domain.bloqueo.AppBlockingRepository
 import com.rudoestudio.tiempofuera.domain.bloqueo.BloqueoMision
@@ -59,6 +60,21 @@ class SesionMisionTest {
         val enPausa = RelojMision.aviso(fija, pausada, inicio)!!
         assertNull(enPausa.cuentaRegresivaHasta)
         assertTrue(enPausa.texto.startsWith("En pausa · 01:30"))
+    }
+
+    @Test
+    fun `iOS - la etiqueta dice en mision, enfocado o en pausa y el anillo avanza`() {
+        val fin = inicio.plusSeconds(600)
+        val corriendo = RelojMision.aviso(fija, SesionTiempo(fija.id, inicio, fin), inicio.plusSeconds(150))!!
+        assertEquals(AvisoMision.Estado.EN_MISION, corriendo.estado)
+        assertEquals(0.25f, corriendo.progreso, 0.01f)
+        assertNull(corriendo.relojEnPausa)
+
+        assertEquals(AvisoMision.Estado.ENFOCADO, RelojMision.aviso(abierta, SesionTiempo(abierta.id, inicio, fin = null), inicio)!!.estado)
+
+        val pausada = RelojMision.aviso(fija, SesionTiempo(fija.id, inicio, fin = null, pausada = true, restanteAlPausar = 90), inicio)!!
+        assertEquals(AvisoMision.Estado.EN_PAUSA, pausada.estado)
+        assertEquals("01:30", pausada.relojEnPausa)
     }
 
     @Test

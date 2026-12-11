@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Widget de la racha (M13.2). Se actualiza desde la app y FinDeDiaWorker, no por periodo. -->
+<!-- Widget "Tu luchador" (M13.2, M15.17): cuadrado o ancho. Se actualiza desde la app y FinDeDiaWorker, no por periodo. -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:description="@string/widget_racha_descripcion"

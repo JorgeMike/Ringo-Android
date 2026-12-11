@@ -57,7 +57,15 @@ data class AvisoMision(
     val texto: String,
     val cuentaRegresivaHasta: Instant? = null,
     val cuentaDesde: Instant? = null,
-)
+    /** La etiqueta chueca de arriba (M15.17). En iOS: `EtiquetaEstado`. */
+    val estado: Estado = Estado.EN_MISION,
+    /** 0 a 1: lo que lleva el anillo alrededor del luchador (vuelta actual en modo abierto). */
+    val progreso: Float = 0f,
+    /** "05:30": el reloj congelado en pausa (sin pausa, lo cuenta Android). */
+    val relojEnPausa: String? = null,
+) {
+    enum class Estado(val texto: String) { EN_MISION("EN MISIÓN"), ENFOCADO("ENFOCADO"), EN_PAUSA("EN PAUSA") }
+}
 
 /** Cuentas del reloj de la misión. En iOS: las propiedades calculadas de `TiempoViewModel`. */
 object RelojMision {
@@ -123,15 +131,20 @@ object RelojMision {
      */
     fun aviso(mision: Mision, sesion: SesionTiempo, ahora: Instant): AvisoMision? {
         if (sesion.misionId != mision.id || seAcabo(mision, sesion, ahora)) return null
+        val progreso = progreso(mision, sesion, ahora)
         return when {
-            sesion.pausada -> AvisoMision(mision.id, mision.titulo, "En pausa · ${formato(segundosEnPantalla(mision, sesion, ahora))}. Tus apps quedaron libres.")
+            sesion.pausada -> AvisoMision(
+                mision.id, mision.titulo, "En pausa · ${formato(segundosEnPantalla(mision, sesion, ahora))}. Tus apps quedaron libres.",
+                estado = AvisoMision.Estado.EN_PAUSA, progreso = progreso, relojEnPausa = formato(segundosEnPantalla(mision, sesion, ahora)),
+            )
             esModoAbierto(mision) -> AvisoMision(
                 mision.id, mision.titulo, "Suma vueltas hasta que decidas terminar. Tus apps de distracción siguen bloqueadas.",
                 cuentaDesde = sesion.inicio.minusSeconds(sesion.segundosPrevios.toLong()),
+                estado = AvisoMision.Estado.ENFOCADO, progreso = progreso,
             )
             else -> AvisoMision(
                 mision.id, mision.titulo, "Aguanta el round: tus apps de distracción siguen bloqueadas.",
-                cuentaRegresivaHasta = sesion.fin,
+                cuentaRegresivaHasta = sesion.fin, progreso = progreso,
             )
         }
     }

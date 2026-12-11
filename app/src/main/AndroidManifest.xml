@@ -48,7 +48,7 @@
                 tools:node="remove" />
         </provider>
 
-        <!-- Widget de la pantalla de inicio (M13.2). -->
+        <!-- Widgets de la pantalla de inicio (M13.2 y M15.17): "Tu luchador" y "Tu semana". -->
         <receiver
             android:name=".widget.ReceptorWidgetRacha"
             android:exported="true"
@@ -59,6 +59,17 @@
             <meta-data
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_racha_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.ReceptorWidgetSemana"
+            android:exported="true"
+            android:label="@string/widget_semana_nombre">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_semana_info" />
         </receiver>
 
         <!-- Para compartir la imagen de una recompensa (M7.8). -->

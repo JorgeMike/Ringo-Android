@@ -205,3 +205,5 @@ equivalente de `Image("Nombre")` de iOS.
 | UI Elements | `fondoPuntosPoder` | png | `R.drawable.fondo_puntos_poder` |
 | UI Elements | `fondoTiempo` | png | `R.drawable.fondo_tiempo` |
 | UI Elements | `piñata` | png | `R.drawable.pinata` |
+| Ringo-Widget | `FondoEstrellaWidget` | svg | `R.drawable.fondo_estrella_widget` |
+| Ringo-Widget | `RachaIconGris` | svg | `R.drawable.racha_icon_gris` |

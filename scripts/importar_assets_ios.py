@@ -4,7 +4,8 @@ Importa los assets de la app iOS (Assets.xcassets) a recursos de Android (M0.7).
 
     python3 scripts/importar_assets_ios.py [--solo-tablas] [ruta/a/Assets.xcassets]
 
-Por omisión lee ../TiempoFuera-iOS/Ringo-iOS/Assets.xcassets. Se puede volver a correr
+Por omisión lee ../TiempoFuera-iOS/Ringo-iOS/Assets.xcassets (y, de
+../TiempoFuera-iOS/Ringo-Widget/Assets.xcassets, los que la app no tiene). Se puede volver a correr
 cuando cambien los assets en iOS: reescribe los archivos generados, la tabla
 docs/ASSETS.md y `AssetsIos.kt` (nombre de iOS -> drawable, para las imágenes cuyo
 nombre llega como dato, p. ej. `Luchador.imagen`). Con --solo-tablas no toca los
@@ -30,6 +31,9 @@ from pathlib import Path
 RAIZ = Path(__file__).resolve().parent.parent
 RES = RAIZ / "app/src/main/res"
 XCASSETS_DEFAULT = RAIZ.parent / "TiempoFuera-iOS/Ringo-iOS/Assets.xcassets"
+# Los widgets de iOS tienen su propio catálogo (la extensión no ve el de la app). De ahí solo
+# se traen los que la app no tiene (p. ej. FondoEstrellaWidget), con la carpeta "Ringo-Widget".
+XCASSETS_WIDGET = RAIZ.parent / "TiempoFuera-iOS/Ringo-Widget/Assets.xcassets"
 ESCALA_SVG = 4  # xxxhdpi
 # Lo que generó la última corrida, para borrarlo antes de la siguiente.
 LISTA_GENERADOS = RAIZ / "scripts/assets_importados.txt"
@@ -84,10 +88,16 @@ def main() -> int:
         d.mkdir(parents=True, exist_ok=True)
 
     filas, generados = [], []
-    sets = sorted(
-        p for p in xcassets.rglob("*")
-        if p.is_dir() and p.suffix in (".imageset", ".dataset")
-    )
+    def conjuntos(catalogo: Path) -> list[Path]:
+        return sorted(p for p in catalogo.rglob("*") if p.is_dir() and p.suffix in (".imageset", ".dataset"))
+
+    sets = conjuntos(xcassets)
+    if not argumentos and XCASSETS_WIDGET.is_dir():
+        propios = {s.stem for s in sets}
+        sets += [s for s in conjuntos(XCASSETS_WIDGET) if s.stem not in propios]
+
+    def carpeta_ios(s: Path) -> str:
+        return str(s.relative_to(xcassets).parent) if s.is_relative_to(xcassets) else "Ringo-Widget"
     # iOS distingue "LaCalaverita" de "La Calaverita"; en snake_case chocan. A los que
     # chocan se les antepone su carpeta: ilustraciones_la_calaverita, luchadores_la_calaverita.
     conteo: dict[str, int] = {}
@@ -103,7 +113,7 @@ def main() -> int:
         nombre = snake(s.stem)
         if conteo[nombre] > 1:
             nombre = f"{snake(s.parent.name)}_{nombre}"
-            print(f"Nombre repetido en iOS, se renombra: {s.relative_to(xcassets)} -> {nombre}")
+            print(f"Nombre repetido en iOS, se renombra: {carpeta_ios(s)}/{s.name} -> {nombre}")
         if nombre in vistos:
             print(f"Nombre repetido {nombre}: {vistos[nombre]} y {s}", file=sys.stderr)
             return 1
@@ -126,7 +136,7 @@ def main() -> int:
             shutil.copyfile(origen, destino)
         generados.append(str(destino.relative_to(RES)))
         ref = f"R.raw.{nombre}" if tipo == "wav" else f"R.drawable.{nombre}"
-        filas.append((str(s.relative_to(xcassets).parent), s.stem, tipo, ref))
+        filas.append((carpeta_ios(s), s.stem, tipo, ref))
 
     LISTA_GENERADOS.write_text("\n".join(generados) + "\n")
     docs = RAIZ / "docs"

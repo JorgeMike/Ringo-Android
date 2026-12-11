@@ -191,6 +191,8 @@ object AssetsIos {
         "fondoPuntosPoder" to R.drawable.fondo_puntos_poder,
         "fondoTiempo" to R.drawable.fondo_tiempo,
         "piñata" to R.drawable.pinata,
+        "FondoEstrellaWidget" to R.drawable.fondo_estrella_widget,
+        "RachaIconGris" to R.drawable.racha_icon_gris,
     )
 
     /** `null` si no existe (p. ej. una skin que esta versión no trae). */
