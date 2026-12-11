@@ -27,6 +27,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
@@ -194,7 +196,8 @@ private val formatoHora: DateTimeFormatter = DateTimeFormatter.ofLocalizedTime(F
 
 /**
  * Etiqueta con una hora que se cambia desde una hoja inferior. En iOS: `EtiquetaHora`
- * (allá con rueda; aquí con el reloj de Material).
+ * (allá con rueda; aquí con el reloj de Material). [compacta]: solo la hora en una cajita,
+ * como en el panel de sueño de la configuración; el título sigue en el selector y en TalkBack.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -203,17 +206,30 @@ fun EtiquetaHora(
     hora: LocalTime,
     alCambiar: (LocalTime) -> Unit,
     modifier: Modifier = Modifier,
+    compacta: Boolean = false,
+    habilitada: Boolean = true,
 ) {
     var mostrandoSelector by remember { mutableStateOf(false) }
     val forma = remember { DiagonalShape((-10).dp) }
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    if (compacta) {
+        Text(
+            hora.format(formatoHora),
+            style = ArvoBold.copy(fontSize = 15.sp),
+            color = ColoresTF.Blanco,
+            modifier = modifier
+                .background(ColoresTF.CajaValor)
+                .clickable(enabled = habilitada, onClickLabel = titulo) { mostrandoSelector = true }
+                .semantics { contentDescription = "$titulo ${hora.format(formatoHora)}" }
+                .padding(horizontal = 8.dp, vertical = 3.dp),
+        )
+    } else Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(titulo, style = ArvoBold.copy(fontSize = 14.sp), color = ColoresTF.Blanco)
         Spacer(Modifier.weight(1f))
         Box(
             Modifier
                 .size(110.dp, 40.dp)
                 .background(ColoresTF.Azul, forma)
-                .clickable { mostrandoSelector = true },
+                .clickable(enabled = habilitada) { mostrandoSelector = true },
             contentAlignment = Alignment.Center,
         ) {
             Text(

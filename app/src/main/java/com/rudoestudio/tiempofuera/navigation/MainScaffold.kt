@@ -192,10 +192,7 @@ fun MainScaffold(
                 RachaStatsScreen(alVolver = { navController.popBackStack() })
             }
             composable<EstadisticasUso> {
-                EstadisticasUsoScreen(
-                    alVolver = { navController.popBackStack() },
-                    alElegirApps = { grupo -> navController.navigate(SelectorApps(grupo.clave)) },
-                )
+                EstadisticasUsoScreen(alVolver = { navController.popBackStack() })
             }
             composable<SelectorApps> {
                 SelectorAppsScreen(alTerminar = { navController.popBackStack() })

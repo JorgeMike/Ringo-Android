@@ -175,6 +175,7 @@ fun GaleriaScreen(alVolver: () -> Unit) {
             HeaderPuntos(puntosPoder = 1250, monedas = 340, alTocarPerfil = {}, alTocarTienda = {})
             SeccionRecompensas(puntosPoder = 50, monedas = 20, exp = 100, modifier = Modifier.padding(vertical = 16.dp))
             EtiquetaHora("Hora de dormir", hora, alCambiar = { hora = it })
+            EtiquetaHora("Hora de dormir", hora, alCambiar = { hora = it }, compacta = true)
         }
 
         Seccion("Luchador") {

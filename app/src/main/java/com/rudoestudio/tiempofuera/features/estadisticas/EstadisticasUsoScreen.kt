@@ -1,8 +1,5 @@
 package com.rudoestudio.tiempofuera.features.estadisticas
 
-import com.rudoestudio.tiempofuera.domain.privacidad.TratamientoSensible
-import com.rudoestudio.tiempofuera.features.privacidad.AvisoConsentimiento
-import com.rudoestudio.tiempofuera.features.privacidad.ConsentimientoViewModel
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -46,36 +43,29 @@ import com.rudoestudio.tiempofuera.core.designsystem.ColoresTF
 import com.rudoestudio.tiempofuera.domain.habitos.BalanceSemanal
 import com.rudoestudio.tiempofuera.core.designsystem.TiempoFueraTheme
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.BannerError
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonL
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonRegresar
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonS
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.EtiquetaHora
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.IconoApp
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.IconoBotonS
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.TextoContorno
 import com.rudoestudio.tiempofuera.domain.bloqueo.AppConUso
 import com.rudoestudio.tiempofuera.domain.bloqueo.CalculoEstadisticas
 import com.rudoestudio.tiempofuera.domain.bloqueo.EstadisticasUso
 import com.rudoestudio.tiempofuera.domain.bloqueo.ResumenSemana
 import com.rudoestudio.tiempofuera.domain.bloqueo.UsoDelDia
-import com.rudoestudio.tiempofuera.domain.configuracion.TipoGrupoApps
 import com.rudoestudio.tiempofuera.servicios.bloqueo.nombreDeApp
 import java.time.Duration
 import java.time.LocalDate
-import java.time.LocalTime
 import java.time.format.TextStyle
 import java.util.Locale
 
 /**
  * Tiempo en pantalla (M3.10). En iOS: `ScreenTimeStatsView`, que se abre desde Inicio; la
- * gráfica de 7 días allá la dibuja la extensión `ScreenTimeReport`.
+ * gráfica de 7 días allá la dibuja la extensión `ScreenTimeReport`. Desde iOS 1.2 la
+ * configuración (límite, sueño, grupos) vive en el perfil: `ConfiguracionSeccion`.
  */
 @Composable
 fun EstadisticasUsoScreen(
     alVolver: () -> Unit,
-    alElegirApps: (TipoGrupoApps) -> Unit,
     viewModel: EstadisticasUsoViewModel = hiltViewModel(),
-    consentimiento: ConsentimientoViewModel = hiltViewModel(),
 ) {
     val estadisticas by viewModel.estadisticas.collectAsStateWithLifecycle()
     val error by viewModel.error.collectAsStateWithLifecycle()
@@ -93,30 +83,15 @@ fun EstadisticasUsoScreen(
             TextoContorno("Tiempo en pantalla", MaterialTheme.typography.displayMedium, ColoresTF.Blanco, ColoresTF.AzulNoche, 2.dp)
         }
         val e = estadisticas ?: return@Column
-        ContenidoEstadisticas(
-            e,
-            balance = balance,
-            alAjustarLimite = viewModel::ajustarLimite,
-            // El horario de sueño es un dato sensible: cambiarlo pide el consentimiento (iOS 1.2).
-            alCambiarDespertar = { h -> consentimiento.pedir(TratamientoSensible.SUENO) { viewModel.cambiarHoraDespertar(h) } },
-            alCambiarDormir = { h -> consentimiento.pedir(TratamientoSensible.SUENO) { viewModel.cambiarHoraDormir(h) } },
-            alAjustarColchon = { m -> consentimiento.pedir(TratamientoSensible.SUENO) { viewModel.ajustarColchon(m) } },
-            alElegirApps = alElegirApps,
-        )
+        ContenidoEstadisticas(e, balance = balance)
         BannerError(error)
     }
-    AvisoConsentimiento(consentimiento)
 }
 
 @Composable
 private fun ColumnScope.ContenidoEstadisticas(
     e: EstadisticasUso,
     balance: BalanceSemanal?,
-    alAjustarLimite: (Int) -> Unit,
-    alCambiarDespertar: (LocalTime) -> Unit,
-    alCambiarDormir: (LocalTime) -> Unit,
-    alAjustarColchon: (Int) -> Unit,
-    alElegirApps: (TipoGrupoApps) -> Unit,
 ) {
     Tarjeta {
         Text("Tiempo bloqueado hoy", style = MaterialTheme.typography.titleMedium, color = ColoresTF.Blanco)
@@ -128,7 +103,7 @@ private fun ColumnScope.ContenidoEstadisticas(
         Text("Hoy en tus apps de distracción", style = MaterialTheme.typography.titleMedium, color = ColoresTF.Blanco)
         TextoContorno(duracion(e.usoHoyDistraccion.seconds), MaterialTheme.typography.displayMedium, ColoresTF.Amarillo, ColoresTF.AzulNoche, 2.dp)
         when {
-            !e.hayAppsElegidas -> Nota("Elige tus apps de distracción abajo para ver cuánto las usas.")
+            !e.hayAppsElegidas -> Nota("Elige tus apps de distracción en tu perfil para ver cuánto las usas.")
             e.appsHoy.isEmpty() -> Nota("Hoy no las has abierto. ¡Así se hace!")
             else -> e.appsHoy.take(5).forEach { FilaApp(it) }
         }
@@ -138,30 +113,6 @@ private fun ColumnScope.ContenidoEstadisticas(
 
     TextoContorno("Últimos 7 días", MaterialTheme.typography.displaySmall, ColoresTF.Blanco, ColoresTF.AzulNoche, 2.dp)
     Tarjeta { GraficaSemana(e.semana) }
-
-    TextoContorno("Configuración", MaterialTheme.typography.displaySmall, ColoresTF.Blanco, ColoresTF.AzulNoche, 2.dp)
-    Tarjeta {
-        Text("Límite diario", style = MaterialTheme.typography.titleMedium, color = ColoresTF.Blanco)
-        Ajustador(
-            valor = e.limiteDiarioSegundos?.let(::duracion) ?: "Sin límite",
-            alBajar = { alAjustarLimite(-5) },
-            alSubir = { alAjustarLimite(5) },
-        )
-        Nota("Ajusta de 5 en 5 minutos. Al llegar al límite, tus apps de distracción se bloquean el resto del día.")
-    }
-    Tarjeta {
-        Text("Horario de sueño", style = MaterialTheme.typography.titleMedium, color = ColoresTF.Blanco)
-        EtiquetaHora("Despierto a las", hora(e.sueno.horaInicioDia), alCambiarDespertar)
-        EtiquetaHora("Me duermo a las", hora(e.sueno.horaFinDia), alCambiarDormir)
-        Text("Colchón de tiempo", style = MaterialTheme.typography.titleSmall, color = ColoresTF.Blanco)
-        Ajustador("${e.sueno.colchonUso} min", alBajar = { alAjustarColchon(-5) }, alSubir = { alAjustarColchon(5) })
-        Nota("Antes de dormir y después de despertar tus apps de distracción se bloquean este tiempo. Va de 20 minutos a 2 horas.")
-    }
-    Tarjeta {
-        Text("Grupos de apps", style = MaterialTheme.typography.titleMedium, color = ColoresTF.Blanco)
-        BotonL(ColoresTF.Morado, "DISTRACCIÓN", alTocar = { alElegirApps(TipoGrupoApps.DISTRACCION) }, modifier = Modifier.align(Alignment.CenterHorizontally))
-        BotonL(ColoresTF.Verde, "EDUCATIVAS", alTocar = { alElegirApps(TipoGrupoApps.EDUCATIVAS) }, modifier = Modifier.align(Alignment.CenterHorizontally))
-    }
 }
 
 @Composable
@@ -175,15 +126,6 @@ private fun Tarjeta(contenido: @Composable ColumnScope.() -> Unit) {
 
 @Composable
 private fun Nota(texto: String) = Text(texto, style = MaterialTheme.typography.bodySmall, color = ColoresTF.Blanco.copy(alpha = 0.85f))
-
-@Composable
-private fun Ajustador(valor: String, alBajar: () -> Unit, alSubir: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        BotonS(ColoresTF.Morado, IconoBotonS.ABAJO, alTocar = alBajar, escala = 0.8f)
-        TextoContorno(valor, MaterialTheme.typography.displaySmall, ColoresTF.Blanco, ColoresTF.AzulNoche, 2.dp)
-        BotonS(ColoresTF.Verde, IconoBotonS.ARRIBA, alTocar = alSubir, escala = 0.8f)
-    }
-}
 
 @Composable
 private fun FilaApp(app: AppConUso) {
@@ -258,7 +200,7 @@ private fun GraficaSemana(semana: ResumenSemana) {
         }
         Nota(
             if (limite != null) "La línea punteada es tu límite diario (${duracion(limite)}). En naranja, los días que te pasaste."
-            else "Pon un límite diario abajo para verlo en la gráfica.",
+            else "Pon un límite diario en tu perfil para verlo en la gráfica.",
         )
     }
 }
@@ -272,8 +214,6 @@ private fun Dato(titulo: String, valor: String) {
 }
 
 private fun dia(fecha: LocalDate) = fecha.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale("es", "MX")).uppercase()
-
-private fun hora(minutos: Int): LocalTime = LocalTime.of(minutos / 60 % 24, minutos % 60)
 
 /** "1 h 25 min", "40 min", "0 min". */
 fun duracion(segundos: Long): String {
@@ -305,7 +245,6 @@ private fun EstadisticasPreview() = TiempoFueraTheme {
                 hayAppsElegidas = true,
             ),
             BalanceSemanal(distraccionMinutos = 900.0, provechoMinutos = 210.0, distraccionAnteriorMinutos = 1_020.0),
-            {}, {}, {}, {}, {},
         )
     }
 }
