@@ -79,7 +79,7 @@ internal fun SeguimientoMision(mision: Mision, estado: EstadoFlujo, viewModel: M
                 val origen = Offset(margen, margen)
                 // Guía tenue: marca por dónde se va llenando el anillo.
                 drawArc(ColoresTF.Blanco.copy(alpha = 0.2f), 0f, 360f, false, origen, lado, style = Stroke(grosor))
-                drawArc(ColoresTF.Celeste, -90f, 360f * progreso, false, origen, lado, style = trazo)
+                if (progreso > 0f) drawArc(ColoresTF.Celeste, -90f, 360f * progreso, false, origen, lado, style = trazo)
             }
             ImagenPixel(estado.luchador ?: R.drawable.ringo, 160.dp)
             androidx.compose.animation.AnimatedVisibility(
@@ -103,7 +103,7 @@ internal fun SeguimientoMision(mision: Mision, estado: EstadoFlujo, viewModel: M
             )
         }
         AvisoMisionVista(
-            AvisoMision.tracking(s.recompensasPendientes, s.pagaPorNoUsar),
+            if (s.sinAccesoAlUso) AvisoMision.sinAccesoAlUso else AvisoMision.tracking(s.recompensasPendientes, s.pagaPorNoUsar),
             Modifier.padding(horizontal = 24.dp).padding(top = 8.dp),
         )
         Spacer(Modifier.weight(1f))

@@ -24,6 +24,28 @@ class CalculoUsoTest {
     }
 
     @Test
+    fun `sesiones del grupo - pasar de una app del grupo a otra no corta y las demas no cuentan`() {
+        val min = 60_000L
+        val eventos = listOf(
+            EventoUso(REANUDADA, "fb", "Feed", 0),
+            EventoUso(REANUDADA, "ig", "Main", 4 * min),
+            EventoUso(PAUSADA, "fb", "Feed", 4 * min + 100),
+            EventoUso(PAUSADA, "ig", "Main", 10 * min),
+            EventoUso(REANUDADA, "mapas", "Main", 12 * min),
+            EventoUso(PAUSADA, "mapas", "Main", 15 * min),
+            EventoUso(REANUDADA, "fb", "Feed", 20 * min),
+            EventoUso(CIERRE_GENERAL, "android", "", 25 * min),
+            EventoUso(REANUDADA, "ig", "Main", 30 * min),
+        )
+        assertEquals(
+            listOf(0L to 10 * min, 20 * min to 25 * min, 30 * min to 40 * min),
+            CalculoUso.sesiones(eventos, setOf("fb", "ig"), inicio = 0, ahora = 40 * min),
+        )
+        // Lo de antes del inicio se recorta.
+        assertEquals(listOf(2 * min to 10 * min), CalculoUso.sesiones(eventos.take(4), setOf("fb", "ig"), inicio = 2 * min, ahora = 40 * min))
+    }
+
+    @Test
     fun `apagar el telefono cierra las sesiones abiertas`() {
         val eventos = listOf(
             EventoUso(REANUDADA, "ajustes", "Main", 0),

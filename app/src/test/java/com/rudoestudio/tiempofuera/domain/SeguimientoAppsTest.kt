@@ -1,6 +1,7 @@
 package com.rudoestudio.tiempofuera.domain
 
 import com.rudoestudio.tiempofuera.core.designsystem.ColoresTF
+import com.rudoestudio.tiempofuera.domain.bloqueo.PeriodoUso
 import com.rudoestudio.tiempofuera.domain.bloqueo.ProgresoSeguimientoGrupo
 import com.rudoestudio.tiempofuera.domain.configuracion.TipoGrupoApps
 import com.rudoestudio.tiempofuera.domain.misiones.ConfiguracionMision
@@ -41,7 +42,7 @@ class SeguimientoAppsTest {
 
     @Test
     fun `iOS - no cuenta lo dormido ni los usos fuera del horario`() {
-        assertEquals(0, SeguimientoApps.rachaSinUso(emptyList(), hora(6.0), hora(7.0), hora(23.0), 3600).ciclos)
+        assertEquals(0, SeguimientoApps.rachaSinUso(emptyList<Instant>(), hora(6.0), hora(7.0), hora(23.0), 3600).ciclos)
         // Un uso a las 6:00 no corta nada; después de dormir ya no se suma.
         assertEquals(16, SeguimientoApps.rachaSinUso(listOf(hora(6.0)), hora(23.9), hora(7.0), hora(23.0), 3600).ciclos)
     }
@@ -69,11 +70,24 @@ class SeguimientoAppsTest {
     }
 
     @Test
-    fun `progreso guardado sin lista de usos solo paga desde el ultimo uso`() {
-        val p = ProgresoSeguimientoGrupo(hoy, ultimoUsoEn = hora(17.0))
-        val e = SeguimientoApps.calcular(mision(TipoGrupoApps.DISTRACCION), p, hora(19.25), zona, null)
+    fun `con la proteccion apagada lo que dice Android corta la racha`() {
+        // El monitor no anotó nada, pero Android vio Facebook de 9:00 a 9:40.
+        val sesiones = listOf(PeriodoUso(hora(9.0), hora(9.0 + 40.0 / 60)))
+        val e = SeguimientoApps.calcular(mision(TipoGrupoApps.DISTRACCION), null, hora(10.0), zona, null, sesiones)
         assertEquals(2, e.vecesCompletado)
-        assertEquals((2.25 * 3600).toInt(), e.segundosAcumulados)
+        assertEquals(20 * 60, e.segundosAcumulados)
+        // Usándolas ahora mismo: la racha está en 0.
+        val enUso = listOf(PeriodoUso(hora(9.5), hora(10.0)))
+        assertEquals(0, SeguimientoApps.calcular(mision(TipoGrupoApps.DISTRACCION), null, hora(10.0), zona, null, enUso).segundosAcumulados)
+    }
+
+    @Test
+    fun `sin acceso al uso no paga por no usar y las educativas toman lo medido`() {
+        val e = SeguimientoApps.calcular(mision(TipoGrupoApps.DISTRACCION), null, hora(20.0), zona, null, accesoAlUso = false)
+        assertEquals(0, e.vecesCompletado)
+        assertTrue(e.sinAccesoAlUso)
+        val lectura = ProgresoSeguimientoGrupo(hoy, segundosAcumulados = 600)
+        assertEquals(3, SeguimientoApps.calcular(mision(TipoGrupoApps.EDUCATIVAS, ciclo = 300), lectura, hora(11.0), zona, null, usoMedido = 900).vecesCompletado)
     }
 
     @Test

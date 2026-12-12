@@ -105,6 +105,9 @@ data class AvisoMision(val titulo: String, val detalle: String? = null, val colo
             else -> AvisoMision("¡RECOMPENSAS LISTAS!", "Tienes $recompensasPendientes recompensas para recoger", ColoresTF.Verde)
         }
 
+        /** Sin "acceso al uso" no se ve si abriste tus apps (solo Android). */
+        val sinAccesoAlUso = AvisoMision("¡NO TE VEO!", "Dale a Tiempo Fuera el acceso al uso para contar tu tiempo", ColoresTF.Rojo)
+
         /** En iOS: `AvisoMision.secuencia(estado:)`. */
         fun secuencia(estado: EstadoSecuencia) = when (estado) {
             EstadoSecuencia.MOSTRANDO -> AvisoMision("¡MEMORIZA!", "Fíjate en el orden", ColoresTF.AzulNoche)

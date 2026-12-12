@@ -54,6 +54,7 @@ class MonitorBloqueoTest {
         var minutos = 0L
         override suspend fun usoDeHoy() = mapOf("com.instagram" to Duration.ofMinutes(minutos))
         override suspend fun enPrimerPlano() = emptySet<String>()
+        override suspend fun sesionesDeHoy(paquetes: Set<String>) = emptyList<PeriodoUso>()
     }
     private val tiempoBloqueado = object : TiempoBloqueadoRepository {
         var registro = RegistroTiempoBloqueado()

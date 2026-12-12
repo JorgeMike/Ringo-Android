@@ -61,6 +61,43 @@ object CalculoUso {
         return total
     }
 
+    /**
+     * Los ratos, desde [inicio], en que alguna de [paquetes] tuvo una actividad reanudada,
+     * como pares de ms. Cambiar de una app del grupo a otra no corta el rato.
+     */
+    fun sesiones(eventos: List<EventoUso>, paquetes: Set<String>, inicio: Long, ahora: Long): List<Pair<Long, Long>> {
+        val activas = HashMap<String, MutableSet<String>>()
+        var desde: Long? = null
+        val ratos = mutableListOf<Pair<Long, Long>>()
+
+        fun cerrarSiVacio(fin: Long) {
+            if (activas.values.any { it.isNotEmpty() }) return
+            val d = desde ?: return
+            desde = null
+            if (fin > inicio) ratos += maxOf(d, inicio) to fin
+        }
+
+        for (e in eventos) {
+            when (e.tipo) {
+                EventoUso.Tipo.REANUDADA -> if (e.paquete in paquetes) {
+                    activas.getOrPut(e.paquete) { HashSet() }.add(e.clase)
+                    if (desde == null) desde = e.ms
+                }
+                EventoUso.Tipo.PAUSADA -> if (e.paquete in paquetes) {
+                    activas[e.paquete]?.remove(e.clase)
+                    cerrarSiVacio(e.ms)
+                }
+                EventoUso.Tipo.CIERRE_GENERAL -> {
+                    activas.clear()
+                    cerrarSiVacio(e.ms)
+                }
+            }
+        }
+        activas.clear()
+        cerrarSiVacio(ahora)
+        return ratos
+    }
+
     /** Apps con alguna actividad reanudada al final de los [eventos]. */
     fun reanudadas(eventos: List<EventoUso>): Set<String> {
         val activas = HashMap<String, MutableSet<String>>()

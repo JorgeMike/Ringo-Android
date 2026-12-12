@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.domain.misiones
 
+import com.rudoestudio.tiempofuera.domain.bloqueo.PeriodoUso
 import com.rudoestudio.tiempofuera.domain.bloqueo.ProgresoSeguimientoGrupo
 import com.rudoestudio.tiempofuera.domain.configuracion.ConfiguracionHabitoSueno
 import com.rudoestudio.tiempofuera.domain.configuracion.TipoGrupoApps
@@ -21,6 +22,8 @@ data class EstadoSeguimiento(
     val unidadesReclamadas: Int = 0,
     val duracionCiclo: Int = SeguimientoApps.CICLO_PREDETERMINADO,
     val pagaPorNoUsar: Boolean = false,
+    /** Sin "acceso al uso" no se puede medir nada (solo Android). */
+    val sinAccesoAlUso: Boolean = false,
 ) {
     val recompensasPendientes: Int get() = maxOf(vecesCompletado - unidadesReclamadas, 0)
 
@@ -47,30 +50,38 @@ object SeguimientoApps {
     /** Las apps de distracción pagan por NO usarlas; las demás (educativas), por usarlas. */
     fun pagaPorNoUsar(mision: Mision): Boolean = mision.identificadorGrupoApps == TipoGrupoApps.DISTRACCION
 
-    /** En iOS: `TrackingViewModel.cargarProgreso()`. */
+    /**
+     * En iOS: `TrackingViewModel.cargarProgreso()`. Allá el sistema mide el uso por su cuenta;
+     * aquí el monitor solo lo anota con la protección prendida, así que además se leen de
+     * Android las [sesiones] de hoy y el [usoMedido] (segundos). Sin [accesoAlUso] no hay
+     * cómo saber si abriste tus apps: "sin distracciones" no paga.
+     */
     fun calcular(
         mision: Mision,
         progreso: ProgresoSeguimientoGrupo?,
         ahora: Instant,
         zona: ZoneId,
         sueno: ConfiguracionHabitoSueno?,
+        sesiones: List<PeriodoUso> = emptyList(),
+        usoMedido: Long = 0,
+        accesoAlUso: Boolean = true,
     ): EstadoSeguimiento {
         val ciclo = duracionCiclo(mision)
         val sinUso = pagaPorNoUsar(mision)
-        val base = EstadoSeguimiento(duracionCiclo = ciclo, pagaPorNoUsar = sinUso)
+        val base = EstadoSeguimiento(duracionCiclo = ciclo, pagaPorNoUsar = sinUso, sinAccesoAlUso = !accesoAlUso)
         if (mision.identificadorGrupoApps == null) return base
         val (segundos, veces) = if (sinUso) {
-            val (despertar, dormir) = horarioDespierto(LocalDate.ofInstant(ahora, zona), zona, sueno)
-            // En Android el uso se mide continuo: el último uso cierra la racha más reciente.
-            val usos = progreso?.usosDetectados.orEmpty() + listOfNotNull(progreso?.ultimoUsoEn)
-            // Guardado antes de que existiera la lista: no se sabe qué hubo antes del último
-            // uso, así que solo se paga lo de después (no regalar el día de la actualización).
-            val sinHistoria = progreso?.ultimoUsoEn != null && progreso.usosDetectados.isEmpty()
-            val desde = if (sinHistoria) maxOf(despertar, progreso!!.ultimoUsoEn!!) else despertar
-            val racha = rachaSinUso(usos, ahora, desde, dormir, ciclo)
-            racha.segundosRachaActual to racha.ciclos
+            if (!accesoAlUso) {
+                0 to 0
+            } else {
+                val (despertar, dormir) = horarioDespierto(LocalDate.ofInstant(ahora, zona), zona, sueno)
+                // Lo que anotó el monitor (el último uso cierra la racha más reciente) más lo que dice Android.
+                val usos = (progreso?.usosDetectados.orEmpty() + listOfNotNull(progreso?.ultimoUsoEn)).map { PeriodoUso(it, it) } + sesiones
+                val racha = rachaSinUso(usos, ahora, despertar, dormir, ciclo)
+                racha.segundosRachaActual to racha.ciclos
+            }
         } else {
-            val s = (progreso?.segundosAcumulados ?: 0).toInt()
+            val s = maxOf(progreso?.segundosAcumulados ?: 0, usoMedido).toInt()
             s to s / ciclo
         }
         return base.copy(
@@ -82,21 +93,25 @@ object SeguimientoApps {
 
     data class RachaSinUso(val ciclos: Int, val segundosRachaActual: Int)
 
+    /** Con usos sueltos, como iOS. */
+    fun rachaSinUso(usos: List<Instant>, ahora: Instant, despertar: Instant, dormir: Instant, ciclo: Int): RachaSinUso =
+        rachaSinUso(usos.map { PeriodoUso(it, it) }, ahora, despertar, dormir, ciclo)
+
     /**
      * Vueltas completas sin usar las apps entre que despiertas y te duermes, y los segundos de
-     * la racha en curso. Cada uso detectado corta la racha; la siguiente empieza ahí. En iOS:
-     * `TrackingViewModel.rachaSinUso`.
+     * la racha en curso. Cada rato de uso corta la racha; la siguiente empieza cuando termina.
+     * En iOS: `TrackingViewModel.rachaSinUso` (allá los usos son instantes).
      */
-    fun rachaSinUso(usos: List<Instant>, ahora: Instant, despertar: Instant, dormir: Instant, ciclo: Int): RachaSinUso {
+    @JvmName("rachaSinUsoPorPeriodos")
+    fun rachaSinUso(usos: List<PeriodoUso>, ahora: Instant, despertar: Instant, dormir: Instant, ciclo: Int): RachaSinUso {
         val fin = minOf(ahora, dormir)
         if (fin <= despertar) return RachaSinUso(0, 0)
         var inicio = despertar
         var ciclos = 0
-        for (uso in usos.sorted()) {
-            if (uso > inicio && uso < fin) {
-                ciclos += (Duration.between(inicio, uso).seconds / ciclo).toInt()
-                inicio = uso
-            }
+        for (uso in usos.sortedBy { it.inicio }) {
+            if (uso.fin <= inicio || uso.inicio >= fin) continue
+            if (uso.inicio > inicio) ciclos += (Duration.between(inicio, uso.inicio).seconds / ciclo).toInt()
+            inicio = minOf(maxOf(inicio, uso.fin), fin)
         }
         val actual = Duration.between(inicio, fin).seconds.toInt()
         return RachaSinUso(ciclos + actual / ciclo, actual)

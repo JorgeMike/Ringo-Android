@@ -106,4 +106,11 @@ interface UsoApps {
 
     /** Apps con una actividad en primer plano ahora (en pantalla dividida pueden ser varias). */
     suspend fun enPrimerPlano(): Set<String>
+
+    /**
+     * Los ratos de hoy con alguna de [paquetes] en primer plano, según Android: no depende de
+     * que la protección esté prendida (M6.10). Los eventos que Android pierde en un reinicio
+     * no salen.
+     */
+    suspend fun sesionesDeHoy(paquetes: Set<String>): List<PeriodoUso>
 }

@@ -9,6 +9,8 @@ import com.rudoestudio.tiempofuera.core.logging.AppLogger
 import com.rudoestudio.tiempofuera.domain.bloqueo.ErrorBloqueo
 import com.rudoestudio.tiempofuera.domain.bloqueo.ObtenerSeleccionAppsUseCase
 import com.rudoestudio.tiempofuera.domain.bloqueo.ProgresoSeguimientoRepository
+import com.rudoestudio.tiempofuera.domain.bloqueo.RevisorPermisos
+import com.rudoestudio.tiempofuera.domain.bloqueo.UsoApps
 import com.rudoestudio.tiempofuera.domain.configuracion.ConfiguracionHabitoSuenoRepository
 import com.rudoestudio.tiempofuera.domain.habitos.RegistrarAbandonoMisionUseCase
 import com.rudoestudio.tiempofuera.domain.misiones.CompletarMisionUseCase
@@ -78,6 +80,8 @@ class MisionFlujoViewModel @Inject constructor(
     private val progresoSeguimiento: ProgresoSeguimientoRepository,
     private val sueno: ConfiguracionHabitoSuenoRepository,
     private val reloj: Clock,
+    private val uso: UsoApps,
+    private val permisos: RevisorPermisos,
     @AlcanceApp private val alcance: CoroutineScope,
 ) : ViewModel() {
     private val misionId = estadoGuardado.toRoute<MisionFlujo>().misionId
@@ -183,7 +187,16 @@ class MisionFlujoViewModel @Inject constructor(
         val grupo = mision.identificadorGrupoApps
         val progreso = grupo?.let { runCatching { progresoSeguimiento.obtener(it.clave) }.onFailure { e -> AppLogger.error(e, "MisionFlujoViewModel") }.getOrNull() }
         val configuracion = runCatching { sueno.obtenerConfiguracionHabitoSueno() }.onFailure { AppLogger.error(it, "MisionFlujoViewModel") }.getOrNull()
-        return SeguimientoApps.calcular(mision, progreso, reloj.instant(), reloj.zone, configuracion)
+        // Lo que dice Android, aunque la protección esté apagada.
+        val paquetes = grupo?.let { runCatching { obtenerSeleccion(it)?.paquetes }.getOrNull() }.orEmpty()
+        val acceso = runCatching { permisos.estado().accesoAlUso }.getOrDefault(false)
+        val sesiones = if (acceso) runCatching { uso.sesionesDeHoy(paquetes) }.onFailure { AppLogger.error(it, "MisionFlujoViewModel") }.getOrDefault(emptyList()) else emptyList()
+        val medido = if (acceso && paquetes.isNotEmpty()) {
+            runCatching { uso.usoDeHoy() }.getOrDefault(emptyMap()).filterKeys { it in paquetes }.values.sumOf { it.seconds }
+        } else {
+            0L
+        }
+        return SeguimientoApps.calcular(mision, progreso, reloj.instant(), reloj.zone, configuracion, sesiones, medido, acceso)
     }
 
     /** [unidades]: vueltas en modo abierto, 1 en lo demás. */

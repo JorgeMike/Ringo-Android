@@ -178,6 +178,9 @@ data class ProgresoSeguimientoGrupo(
 /** Un rato con apps bloqueadas. */
 data class PeriodoBloqueo(val inicio: Instant, val fin: Instant)
 
+/** Un rato con alguna app de un grupo en primer plano. */
+data class PeriodoUso(val inicio: Instant, val fin: Instant)
+
 /**
  * Cuánto tiempo hubo apps bloqueadas, sin contar doble cuando se juntan varios motivos
  * (p. ej. límite y sueño a la vez). Se cuenta desde que se activa el primer motivo hasta

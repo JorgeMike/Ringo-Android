@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import com.rudoestudio.tiempofuera.core.logging.AppLogger
 import com.rudoestudio.tiempofuera.data.local.AlmacenJson
+import com.rudoestudio.tiempofuera.domain.bloqueo.PeriodoUso
 import com.rudoestudio.tiempofuera.domain.bloqueo.UsoApps
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -60,6 +61,14 @@ class UsoAppsUsageStats @Inject constructor(
     override suspend fun enPrimerPlano(): Set<String> {
         val ahora = reloj.millis()
         return CalculoUso.reanudadas(eventos(ahora - TRES_HORAS, ahora))
+    }
+
+    override suspend fun sesionesDeHoy(paquetes: Set<String>): List<PeriodoUso> {
+        if (paquetes.isEmpty()) return emptyList()
+        val inicioDia = LocalDate.now(reloj).atStartOfDay(reloj.zone).toInstant().toEpochMilli()
+        val ahora = reloj.millis()
+        return CalculoUso.sesiones(eventos(inicioDia - TRES_HORAS, ahora), paquetes, inicioDia, ahora)
+            .map { (inicio, fin) -> PeriodoUso(Instant.ofEpochMilli(inicio), Instant.ofEpochMilli(fin)) }
     }
 
     private suspend fun eventos(desde: Long, hasta: Long): List<EventoUso> = withContext(Dispatchers.IO) {

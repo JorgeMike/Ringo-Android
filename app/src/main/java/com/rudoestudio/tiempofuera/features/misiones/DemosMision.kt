@@ -500,7 +500,7 @@ private fun DemoSeguimientoVista(mision: Mision, luchador: Int) = ReplicaDemo { 
                 val lado = Size(size.width - grosor, size.height - grosor)
                 drawArc(Color.White.copy(alpha = 0.2f), 0f, 360f, false, origen, lado, style = Stroke(grosor))
                 // Blanco y no celeste como en la misión: el panel del tutorial es azul.
-                drawArc(Color.White, -90f, 360f * f.progreso.toFloat(), false, origen, lado, style = Stroke(grosor, cap = StrokeCap.Round))
+                if (f.progreso > 0) drawArc(Color.White, -90f, 360f * f.progreso.toFloat(), false, origen, lado, style = Stroke(grosor, cap = StrokeCap.Round))
             }
             ImagenPixel(luchador, 140.dp)
             UnidadesDemo(f.recompensasPendientes, Modifier.align(Alignment.TopEnd).offset(24.dp, (-10).dp))
