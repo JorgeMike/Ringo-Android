@@ -58,7 +58,12 @@ class MonitorBloqueo @Inject constructor(
                 progreso.registrarUltimoUso(grupoId, ahora)
             }
             val limite = MotorBloqueo.limiteAlcanzado(estado, grupoId)
-            if (limite) progreso.marcarLimiteAlcanzado(grupoId)
+            if (limite) {
+                progreso.marcarLimiteAlcanzado(grupoId)
+            } else if (anterior?.limiteMaximoAlcanzado == true) {
+                // El uso no baja en el día: si ya no se cumple es que subieron o quitaron el límite.
+                progreso.quitarLimiteAlcanzado(grupoId)
+            }
             if (grupoId == GRUPO_HABITOS) anotarHabitos(segundos, crecio, limite)
             avisarHito(estado, grupoId, segundos, anterior?.segundosUltimoHito ?: 0)
         }

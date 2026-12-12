@@ -68,6 +68,9 @@ interface ProgresoSeguimientoRepository {
 
     suspend fun marcarLimiteAlcanzado(grupoId: String)
 
+    /** El límite ya no se cumple (lo subieron o lo quitaron): la tienda deja de ofrecer tiempo extra. */
+    suspend fun quitarLimiteAlcanzado(grupoId: String)
+
     suspend fun otorgarTiempoExtra(grupoId: String, segundos: Int)
 
     suspend fun registrarUltimoUso(grupoId: String, fecha: Instant)

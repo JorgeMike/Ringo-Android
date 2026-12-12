@@ -199,6 +199,8 @@ class ProgresoSeguimientoDataStore @Inject constructor(
 
     override suspend fun marcarLimiteAlcanzado(grupoId: String) = cambiar(grupoId) { it.copy(limiteMaximoAlcanzado = true) }
 
+    override suspend fun quitarLimiteAlcanzado(grupoId: String) = cambiar(grupoId) { it.copy(limiteMaximoAlcanzado = false) }
+
     override suspend fun otorgarTiempoExtra(grupoId: String, segundos: Int) =
         cambiar(grupoId) { it.copy(segundosExtraOtorgados = it.segundosExtraOtorgados + segundos) }
 

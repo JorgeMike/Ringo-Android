@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Clock
@@ -73,6 +74,7 @@ class MonitorBloqueoTest {
             ProgresoSeguimientoGrupo(hoy, segundosAcumulados = acumulado, limiteMaximoAlcanzado = limite, ultimoUsoEn = ultimoUso, segundosUltimoHito = ultimoHito)
         override suspend fun registrarTiempoAcumulado(grupoId: String, segundosTotales: Long) { acumulado = maxOf(acumulado, segundosTotales) }
         override suspend fun marcarLimiteAlcanzado(grupoId: String) { limite = true }
+        override suspend fun quitarLimiteAlcanzado(grupoId: String) { limite = false }
         override suspend fun otorgarTiempoExtra(grupoId: String, segundos: Int) = Unit
         override suspend fun registrarUltimoUso(grupoId: String, fecha: Instant) { ultimoUso = fecha }
         override suspend fun registrarHitoAvisado(grupoId: String, segundos: Long) { ultimoHito = maxOf(ultimoHito, segundos) }
@@ -116,6 +118,19 @@ class MonitorBloqueoTest {
         configuraciones.eliminar(distraccion)
         assertTrue(monitor(reloj(hoy, 12, 20)).evaluar().isEmpty())
         assertEquals(15 * 60L, tiempoBloqueado.tiempoBloqueadoHoy(reloj(hoy, 13).instant()))
+        // Sin límite, la tienda ya no debe ofrecer tiempo extra.
+        assertFalse(progreso.limite)
+    }
+
+    @Test
+    fun `subir el limite despues de alcanzarlo quita la marca`() = runTest {
+        configuraciones.guardar(ConfiguracionGrupoApps(TipoGrupoApps.DISTRACCION, tiempoMaximoDiario = 60), distraccion)
+        uso.minutos = 41
+        monitor(reloj(hoy, 19)).evaluar()
+        assertTrue(progreso.limite)
+        configuraciones.guardar(ConfiguracionGrupoApps(TipoGrupoApps.DISTRACCION, tiempoMaximoDiario = 9000), distraccion)
+        assertTrue(monitor(reloj(hoy, 19, 1)).evaluar().isEmpty())
+        assertFalse(progreso.limite)
     }
 
     @Test
