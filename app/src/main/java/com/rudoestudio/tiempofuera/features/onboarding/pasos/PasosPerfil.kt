@@ -1,5 +1,10 @@
 package com.rudoestudio.tiempofuera.features.onboarding.pasos
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.CuadrilateroIrregular
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -312,12 +317,19 @@ private fun CampoTexto(valor: String, alCambiar: (String) -> Unit, pista: String
 @Composable
 fun MetaPaso(inicial: PropositoUsuario, alContinuar: (PropositoUsuario) -> Unit) {
     var elegido by rememberSaveable { mutableStateOf(inicial) }
+    // Luchador, pregunta, cada opción y el botón entran en orden (iOS 1.2).
+    val opciones = PropositoUsuario.entries
+    val visibles = rememberGuion(listOf(150L, 150L) + List(opciones.size) { 110L } + 150L)
+    val flote = rememberInfiniteTransition(label = "meta")
+    val y by flote.animateFloat(6f, -6f, infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "flote")
     FondoOnboarding {
-        Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            ImagenPixel(R.drawable.el_serenisimo, 180.dp)
-            PreguntaDecorada("¿Cuál es tu meta?", Modifier.padding(bottom = 24.dp))
-            PropositoUsuario.entries.forEach { proposito ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            ImagenPixel(R.drawable.el_serenisimo, 150.dp, Modifier.offset(y = y.dp).entrada(EntradaLucha.POP, visibles >= 1))
+            PreguntaDecorada("¿Cuál es tu meta?", Modifier.entrada(EntradaLucha.SELLO, visibles >= 2).semantics { heading() })
+            TextoPaso("Elige la que más te mueva.", Modifier.entrada(EntradaLucha.APARECE, visibles >= 2), tamano = 16)
+            Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            opciones.forEachIndexed { i, proposito ->
+                Row(Modifier.entrada(EntradaLucha.POP, visibles >= 3 + i), verticalAlignment = Alignment.CenterVertically) {
                     PlacaChueca(240.dp, 40.dp) {
                         Text(proposito.titulo, style = arvo(16), color = ColoresTF.Blanco, modifier = Modifier.align(Alignment.Center).offset(x = (-10).dp))
                     }
@@ -328,8 +340,9 @@ fun MetaPaso(inicial: PropositoUsuario, alContinuar: (PropositoUsuario) -> Unit)
                     )
                 }
             }
+            }
             Spacer(Modifier.weight(1f))
-            BotonL(ColoresTF.Amarillo, "SÍ SE PUEDE", alTocar = { alContinuar(elegido) })
+            BotonL(ColoresTF.Amarillo, "SÍ SE PUEDE", { alContinuar(elegido) }, Modifier.entrada(EntradaLucha.POP, visibles >= 3 + opciones.size))
         }
     }
 }
@@ -354,16 +367,20 @@ private const val INCLINACION_MAXIMA = 12f
 fun BandoPaso(inicial: TipoPersonalidad, alContinuar: (TipoPersonalidad) -> Unit) {
     val tipos = TipoPersonalidad.entries
     val pagina = rememberPagerState(initialPage = tipos.indexOf(inicial)) { tipos.size }
+    // Encabezado, cartas e indicador, y botón (iOS 1.2).
+    val visibles = rememberGuion(listOf(150L, 200L, 250L))
     FondoOnboarding(color = ColoresTF.Azul) {
         Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Titulo("Selecciona", "tu bando", Modifier.padding(top = 40.dp))
-            TextoPaso(
-                "Esto es para crear misiones diarias personalizadas, acorde a tu tipo de perfil.",
-                Modifier.padding(top = 18.dp).padding(horizontal = 22.dp),
-                tamano = 14,
-                alpha = 0.8f,
-            )
-            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+            Column(Modifier.entrada(EntradaLucha.SELLO, visibles >= 1), horizontalAlignment = Alignment.CenterHorizontally) {
+                Titulo("Selecciona", "tu bando", Modifier.padding(top = 40.dp).semantics { heading() })
+                TextoPaso(
+                    "Esto es para crear misiones diarias personalizadas, acorde a tu tipo de perfil.",
+                    Modifier.padding(top = 18.dp).padding(horizontal = 22.dp),
+                    tamano = 14,
+                    alpha = 0.8f,
+                )
+            }
+            BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).entrada(EntradaLucha.APARECE, visibles >= 2)) {
                 val lado = ((maxWidth - ANCHO_TARJETA) / 2).coerceAtLeast(0.dp)
                 HorizontalPager(
                     pagina,
@@ -388,10 +405,29 @@ fun BandoPaso(inicial: TipoPersonalidad, alContinuar: (TipoPersonalidad) -> Unit
                     )
                 }
             }
+            IndicadorBandos(pagina.currentPage, tipos, Modifier.padding(top = 16.dp).entrada(EntradaLucha.APARECE, visibles >= 2))
             BotonL(
                 ColoresTF.Amarillo, "TOTALMENTE YO",
                 alTocar = { alContinuar(tipos[pagina.currentPage]) },
-                modifier = Modifier.padding(top = 8.dp, bottom = 24.dp),
+                modifier = Modifier.padding(top = 16.dp, bottom = 24.dp).entrada(EntradaLucha.POP, visibles >= 3),
+            )
+        }
+    }
+}
+
+/** Una marca por bando; la del que está al centro se alarga con su color. En iOS: `BandoView.indicador`. */
+@Composable
+private fun IndicadorBandos(actual: Int, tipos: List<TipoPersonalidad>, modifier: Modifier = Modifier) {
+    Row(
+        modifier.clearAndSetSemantics { contentDescription = "Bando ${actual + 1} de ${tipos.size}" },
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        tipos.forEachIndexed { i, tipo ->
+            val ancho by animateDpAsState(if (i == actual) 28.dp else 12.dp, spring(0.7f, Spring.StiffnessMedium), label = "indicador")
+            Box(
+                Modifier
+                    .size(ancho, 10.dp)
+                    .background(if (i == actual) bando(tipo).color else ColoresTF.Blanco.copy(alpha = 0.4f), CuadrilateroIrregular.Etiqueta),
             )
         }
     }
@@ -440,17 +476,21 @@ fun DivisionesPaso(inicial: Set<DivisionMision>, alContinuar: (Set<DivisionMisio
     var seleccion by rememberSaveable { mutableStateOf(inicial.toList()) }
     var error by remember { mutableStateOf<String?>(null) }
     val faltantes = (ReglasOnboarding.DIVISIONES_REQUERIDAS - seleccion.size).coerceAtLeast(0)
+    // Pregunta, cada división y el botón entran en orden (iOS 1.2).
+    val divisiones = DivisionMision.entries
+    val visibles = rememberGuion(listOf(150L) + List(divisiones.size) { 80L } + 150L)
     FondoOnboarding {
-        Column(Modifier.fillMaxSize().padding(16.dp).padding(top = 48.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            PreguntaDecorada("¿Qué misiones prefieres?", bajarLineas = 20.dp)
-            TextoPaso("Elige ${ReglasOnboarding.DIVISIONES_REQUERIDAS} divisiones ($faltantes restantes)")
+        Column(Modifier.fillMaxSize().padding(16.dp).padding(top = 48.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            PreguntaDecorada("¿Qué misiones prefieres?", Modifier.entrada(EntradaLucha.SELLO, visibles >= 1).semantics { heading() }, bajarLineas = 20.dp)
+            ContadorDivisiones(faltantes, Modifier.entrada(EntradaLucha.APARECE, visibles >= 1))
+            val scroll = rememberScrollState()
             Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = 8.dp),
+                Modifier.weight(1f).desvanecidoInferior(scroll.canScrollForward).verticalScroll(scroll).padding(vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(30.dp),
             ) {
-                DivisionMision.entries.forEach { division ->
+                divisiones.forEachIndexed { i, division ->
                     val elegida = division in seleccion
-                    TarjetaDivision(division, elegida, habilitada = elegida || faltantes > 0) {
+                    TarjetaDivision(division, elegida, habilitada = elegida || faltantes > 0, Modifier.entrada(EntradaLucha.POP, visibles >= 2 + i)) {
                         seleccion = ReglasOnboarding.alternarDivision(seleccion.toSet(), division).let { nueva ->
                             seleccion.filter { it in nueva } + nueva.filter { it !in seleccion }
                         }
@@ -458,11 +498,32 @@ fun DivisionesPaso(inicial: Set<DivisionMision>, alContinuar: (Set<DivisionMisio
                     }
                 }
             }
-            error?.let { Text(it, style = arvo(12), color = ColoresTF.RojoError) }
-            BotonL(ColoresTF.Amarillo, "CONTINUAR", alTocar = {
+            BannerError(error)
+            BotonL(ColoresTF.Amarillo, "CONTINUAR", {
                 if (seleccion.size == ReglasOnboarding.DIVISIONES_REQUERIDAS) alContinuar(seleccion.toSet())
                 else error = "Elige exactamente ${ReglasOnboarding.DIVISIONES_REQUERIDAS} divisiones."
-            })
+            }, Modifier.entrada(EntradaLucha.POP, visibles >= 2 + divisiones.size))
+        }
+    }
+}
+
+/** Una casilla por división a elegir: se van llenando al seleccionar. En iOS: `DivisionesView.contador`. */
+@Composable
+private fun ContadorDivisiones(faltantes: Int, modifier: Modifier = Modifier) {
+    val total = ReglasOnboarding.DIVISIONES_REQUERIDAS
+    Column(
+        modifier.clearAndSetSemantics { contentDescription = "Elige $total divisiones, faltan $faltantes" },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        TextoPaso(if (faltantes == 0) "¡Listo! Ya elegiste tus $total" else "Elige $total divisiones", tamano = 16)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            repeat(total) { i ->
+                val color by animateColorAsState(
+                    if (i < total - faltantes) ColoresTF.Amarillo else ColoresTF.Blanco.copy(alpha = 0.35f), label = "casilla",
+                )
+                Box(Modifier.size(40.dp, 12.dp).background(color, CuadrilateroIrregular.Etiqueta))
+            }
         }
     }
 }
@@ -478,8 +539,8 @@ private fun icono(division: DivisionMision) = when (division) {
 }
 
 @Composable
-private fun TarjetaDivision(division: DivisionMision, elegida: Boolean, habilitada: Boolean, alAlternar: () -> Unit) {
-    Box(Modifier.width(330.dp), contentAlignment = Alignment.Center) {
+private fun TarjetaDivision(division: DivisionMision, elegida: Boolean, habilitada: Boolean, modifier: Modifier = Modifier, alAlternar: () -> Unit) {
+    Box(modifier.width(330.dp), contentAlignment = Alignment.Center) {
         PlacaChueca(260.dp, 84.dp) {
             Row(Modifier.fillMaxSize().padding(start = 16.dp, end = 40.dp), verticalAlignment = Alignment.CenterVertically) {
                 Image(painterResource(icono(division)), null, Modifier.size(56.dp))

@@ -1,5 +1,9 @@
 package com.rudoestudio.tiempofuera.features.galeria
 
+import com.rudoestudio.tiempofuera.features.onboarding.pasos.MetaPaso
+import com.rudoestudio.tiempofuera.features.onboarding.pasos.BandoPaso
+import com.rudoestudio.tiempofuera.features.onboarding.pasos.DivisionesPaso
+import com.rudoestudio.tiempofuera.domain.perfil.PropositoUsuario
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.rudoestudio.tiempofuera.features.onboarding.DatosViewModel
 import com.rudoestudio.tiempofuera.features.onboarding.pasos.BienvenidaPaso
@@ -420,7 +424,7 @@ fun GaleriaScreen(alVolver: () -> Unit) {
         Seccion("Onboarding · M15.3") {
             // Para ver los pasos rediseñados sin repetir el onboarding (que vuelve a mandar el perfil).
             var paso by remember { mutableStateOf<String?>(null) }
-            listOf("BIENVENIDA", "FICHA DE INSCRIPCIÓN", "GUÍA DE LUCHADORES").forEach { nombre ->
+            listOf("BIENVENIDA", "FICHA DE INSCRIPCIÓN", "META", "BANDO", "DIVISIONES", "GUÍA DE LUCHADORES").forEach { nombre ->
                 BotonLCompacto(ColoresTF.Celeste, nombre, escala = 0.8f, alTocar = { paso = nombre })
             }
             paso?.let { nombre ->
@@ -428,6 +432,9 @@ fun GaleriaScreen(alVolver: () -> Unit) {
                     when (nombre) {
                         "BIENVENIDA" -> BienvenidaPaso({ paso = null }, { paso = null })
                         "FICHA DE INSCRIPCIÓN" -> DatosPaso(hiltViewModel<DatosViewModel>()) { paso = null }
+                        "META" -> MetaPaso(PropositoUsuario.DEJAR_CELULAR) { paso = null }
+                        "BANDO" -> BandoPaso(TipoPersonalidad.DIPLOMATICO) { paso = null }
+                        "DIVISIONES" -> DivisionesPaso(emptySet()) { paso = null }
                         else -> GuiaLuchadoresPaso({ paso = null })
                     }
                 }
