@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.core.designsystem.componentes
 
+import androidx.compose.ui.platform.LocalContext
+import android.provider.Settings
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -66,4 +68,14 @@ fun rememberGuion(retardosMs: List<Long>): Int {
         }
     }
     return visibles
+}
+
+/**
+ * "Quitar animaciones" del sistema (el `accessibilityReduceMotion` de iOS). Las animaciones
+ * que se repiten solas se apagan con esto.
+ */
+@Composable
+fun animacionesReducidas(): Boolean {
+    val contexto = LocalContext.current
+    return remember { Settings.Global.getFloat(contexto.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
 }

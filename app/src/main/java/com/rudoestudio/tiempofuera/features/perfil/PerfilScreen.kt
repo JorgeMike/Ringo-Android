@@ -1,6 +1,6 @@
 package com.rudoestudio.tiempofuera.features.perfil
 
-import android.provider.Settings
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.animacionesReducidas
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -432,13 +431,6 @@ private fun FilaInfo(titulo: String, valor: String) {
 private fun Nota(texto: String) = Text(texto, style = TextStyle(fontFamily = Arvo, fontSize = 12.sp), color = ColoresTF.Blanco)
 
 private fun arvoBold(tamano: Int) = TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold, fontSize = tamano.sp)
-
-/** "Quitar animaciones" del sistema: el luchador deja de flotar (el `accessibilityReduceMotion` de iOS). */
-@Composable
-private fun animacionesReducidas(): Boolean {
-    val contexto = LocalContext.current
-    return remember { Settings.Global.getFloat(contexto.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
-}
 
 @Preview(heightDp = 1800)
 @Composable

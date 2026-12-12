@@ -1,5 +1,12 @@
 package com.rudoestudio.tiempofuera.core.designsystem.componentes
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -203,12 +210,7 @@ fun IndicadorNivelLuchador(
                 }
             }
             if (muestraIndicadorSubirNivel) {
-                Image(
-                    painterResource(R.drawable.sube_nivel_indicador),
-                    contentDescription = "Sube de nivel",
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.size(53.dp, 64.dp).centrarEn((N_ANCHO * 0.25f).dp, (N_ALTO * 0.53f).dp),
-                )
+                FlechaSubeNivel(Modifier.size(53.dp, 64.dp).centrarEn((N_ANCHO * 0.25f).dp, (N_ALTO * 0.53f).dp))
             } else {
                 TextoContorno(
                     "$nivel",
@@ -219,4 +221,34 @@ fun IndicadorNivelLuchador(
             }
         }
     }
+}
+
+/**
+ * La flecha de "sube de nivel": brinca para que se note qué luchadores pueden subir. Sube con
+ * resorte y baja despacio, sin parar. En iOS: el `phaseAnimator` de `IndicadorNivelLuchadorView`.
+ */
+@Composable
+private fun FlechaSubeNivel(modifier: Modifier) {
+    val reducidas = animacionesReducidas()
+    val arriba = remember { Animatable(0f) }
+    LaunchedEffect(reducidas) {
+        if (reducidas) return@LaunchedEffect
+        while (true) {
+            arriba.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 440f))
+            arriba.animateTo(0f, tween(350, easing = FastOutLinearInEasing))
+        }
+    }
+    Image(
+        painterResource(R.drawable.sube_nivel_indicador),
+        contentDescription = "Sube de nivel",
+        contentScale = ContentScale.Fit,
+        modifier = modifier.graphicsLayer {
+            val t = arriba.value
+            val escala = 0.95f + 0.17f * t
+            scaleX = escala
+            scaleY = escala
+            rotationZ = 4f - 12f * t
+            translationY = (1f - 6f * t) * density
+        },
+    )
 }
