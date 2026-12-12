@@ -57,7 +57,7 @@ import com.rudoestudio.tiempofuera.features.onboarding.HabitoInicialViewModel
 /**
  * Paso 15: ¿qué hábitos quieres formar? Las ligas de las divisiones que eligió salen marcadas;
  * las que no elija quedan bloqueadas y puede abrirlas cuando quiera (M15.6). En iOS:
- * `HabitoInicialView` (iOS 1.2). El rediseño de los paneles va con M15.3.
+ * `HabitoInicialView` (iOS 1.2).
  */
 @Composable
 fun HabitoInicialPaso(viewModel: HabitoInicialViewModel, divisiones: Set<DivisionMision>, alContinuar: () -> Unit) {

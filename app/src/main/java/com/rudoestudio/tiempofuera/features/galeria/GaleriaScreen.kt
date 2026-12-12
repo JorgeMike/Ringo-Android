@@ -1,5 +1,10 @@
 package com.rudoestudio.tiempofuera.features.galeria
 
+import com.rudoestudio.tiempofuera.domain.misiones.DivisionMision
+import com.rudoestudio.tiempofuera.features.onboarding.HabitoInicialViewModel
+import com.rudoestudio.tiempofuera.features.onboarding.pasos.FirmaPaso
+import com.rudoestudio.tiempofuera.features.onboarding.pasos.RecompensaPaso
+import com.rudoestudio.tiempofuera.features.onboarding.pasos.HabitoInicialPaso
 import com.rudoestudio.tiempofuera.features.onboarding.ConfPermisosViewModel
 import com.rudoestudio.tiempofuera.features.onboarding.ConfUsoMaxViewModel
 import com.rudoestudio.tiempofuera.features.onboarding.ConfHabitoViewModel
@@ -430,7 +435,7 @@ fun GaleriaScreen(alVolver: () -> Unit) {
         Seccion("Onboarding · M15.3") {
             // Para ver los pasos rediseñados sin repetir el onboarding (que vuelve a mandar el perfil).
             var paso by remember { mutableStateOf<String?>(null) }
-            listOf("BIENVENIDA", "FICHA DE INSCRIPCIÓN", "META", "BANDO", "DIVISIONES", "PERMISOS", "USO MÁXIMO", "HÁBITO", "GUÍA DE LUCHADORES").forEach { nombre ->
+            listOf("BIENVENIDA", "FICHA DE INSCRIPCIÓN", "META", "BANDO", "DIVISIONES", "PERMISOS", "USO MÁXIMO", "HÁBITO", "GUÍA DE LUCHADORES", "FIRMA", "SOBRE", "SOBRE POR REGRESAR", "HÁBITO INICIAL").forEach { nombre ->
                 BotonLCompacto(ColoresTF.Celeste, nombre, escala = 0.8f, alTocar = { paso = nombre })
             }
             paso?.let { nombre ->
@@ -445,6 +450,11 @@ fun GaleriaScreen(alVolver: () -> Unit) {
                         "PERMISOS" -> ConfPermisosPaso(hiltViewModel<ConfPermisosViewModel>(), {}, {}) { paso = null }
                         "USO MÁXIMO" -> ConfUsoMaxPaso(hiltViewModel<ConfUsoMaxViewModel>(), 300) { paso = null }
                         "HÁBITO" -> ConfHabitoPaso(hiltViewModel<ConfHabitoViewModel>()) { paso = null }
+                        "FIRMA" -> FirmaPaso { paso = null }
+                        // Solo para ver: abrir el sobre o "¡A ENTRENAR!" guardan de verdad.
+                        "SOBRE" -> RecompensaPaso(regresa = false) { paso = null }
+                        "SOBRE POR REGRESAR" -> RecompensaPaso(regresa = true) { paso = null }
+                        "HÁBITO INICIAL" -> HabitoInicialPaso(hiltViewModel<HabitoInicialViewModel>(), setOf(DivisionMision.LECTURA, DivisionMision.EJERCICIO)) { paso = null }
                         else -> GuiaLuchadoresPaso({ paso = null })
                     }
                 }

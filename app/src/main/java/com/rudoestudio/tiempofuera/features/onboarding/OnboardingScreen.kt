@@ -141,7 +141,7 @@ private fun CoordinadorOnboarding(
                     viewModel.continuar { it.copy(horaInicioDia = c.horaInicioDia, horaFinDia = c.horaFinDia, colchonInicioFin = c.colchonUso) }
                 }
                 PasoOnboarding.FIRMA -> FirmaPaso(viewModel::siguiente)
-                PasoOnboarding.RECOMPENSA -> RecompensaPaso(viewModel::siguiente)
+                PasoOnboarding.RECOMPENSA -> RecompensaPaso(b.cuentaExistente, viewModel::siguiente)
                 PasoOnboarding.GUIA_LUCHADORES -> GuiaLuchadoresPaso(viewModel::siguiente)
                 PasoOnboarding.HABITO_INICIAL -> HabitoInicialPaso(habitoInicial, b.divisionesSeleccionadas, viewModel::siguiente)
             }
