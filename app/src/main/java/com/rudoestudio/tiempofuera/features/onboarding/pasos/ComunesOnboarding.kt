@@ -115,36 +115,3 @@ internal fun PlacaChueca(ancho: Dp, alto: Dp, modifier: Modifier = Modifier, con
         Box(Modifier.fillMaxSize().offset((-6).dp, (-6).dp).background(ColoresTF.Azul, forma), content = contenido)
     }
 }
-
-/** Número grande con flechas para bajar y subir de 5 en 5. En iOS se repite en los pasos 11 y 12. */
-@Composable
-internal fun ContadorMinutos(
-    minutos: Int,
-    alBajar: () -> Unit,
-    alSubir: () -> Unit,
-    modifier: Modifier = Modifier,
-    colorBajar: Color = ColoresTF.Morado,
-    colorSubir: Color = ColoresTF.Morado,
-) {
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        BotonS(colorBajar, IconoBotonS.ABAJO, alBajar, escala = 0.9f)
-        Column(Modifier.widthIn(min = 64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            TextoConSombra("$minutos", pirata(30), colorSombra = ColoresTF.Azul)
-            Text("min", style = arvo(11), color = ColoresTF.Blanco.copy(alpha = 0.85f))
-        }
-        BotonS(colorSubir, IconoBotonS.ARRIBA, alSubir, escala = 0.9f)
-    }
-}
-
-/** Tarjeta con el listón de fondo (`Ribbon1-Form`) detrás del contenido. */
-@Composable
-internal fun ConListon(modifier: Modifier = Modifier, contenido: @Composable BoxScope.() -> Unit) {
-    Box(modifier, contentAlignment = Alignment.Center) {
-        Image(
-            painterResource(R.drawable.ribbon1_form), null,
-            contentScale = ContentScale.FillBounds,
-            modifier = Modifier.matchParentSize(),
-        )
-        contenido()
-    }
-}

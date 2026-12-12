@@ -1,5 +1,33 @@
 package com.rudoestudio.tiempofuera.features.onboarding.pasos
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextDecoration
+import com.rudoestudio.tiempofuera.R
+import com.rudoestudio.tiempofuera.core.designsystem.Arvo
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.DialogoPantallaCompleta
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.EntradaLucha
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.PanelOnboarding
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.TituloQueCabe
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.desvanecidoInferior
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.entrada
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.rememberGuion
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.saturacion
+import com.rudoestudio.tiempofuera.features.privacidad.AvisoPrivacidadSensibles
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.rudoestudio.tiempofuera.domain.privacidad.TratamientoSensible
 import com.rudoestudio.tiempofuera.features.privacidad.AvisoConsentimiento
@@ -113,41 +141,88 @@ private fun ContenidoConfPermisos(
     alElegirApps: (TipoGrupoApps) -> Unit,
     alContinuar: () -> Unit,
 ) {
+    var mostrandoAviso by remember { mutableStateOf(false) }
+    // Encabezado, permisos, cada grupo de apps y el pie entran en orden (iOS 1.2).
+    val visibles = rememberGuion(listOf(150L, 200L, 150L, 150L, 200L))
     FondoOnboarding {
-        Column(Modifier.fillMaxSize().padding(16.dp).padding(top = 40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            PreguntaDecorada("Ya meritooo")
-            TextoPaso("Necesitamos algunos permisos para poder ayudarte.", tamano = 20)
+        Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                Modifier.padding(top = 20.dp).entrada(EntradaLucha.SELLO, visibles >= 1),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(20.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                SeccionPaso(
-                    titulo = "Permisos",
-                    boton = if (estado.permisos.completos) "¡LISTOS!" else "DAR PERMISOS",
-                    colorBoton = if (estado.permisos.completos) ColoresTF.Verde else ColoresTF.Morado,
-                    alTocar = alAbrirPermisos,
-                    descripcion = resumenPermisos(estado.permisos),
-                )
-                SeccionPaso(
-                    titulo = "Apps de distracción",
-                    boton = textoApps(estado.appsDistraccion),
-                    colorBoton = if (estado.appsDistraccion > 0) ColoresTF.Verde else ColoresTF.Morado,
-                    alTocar = { alElegirApps(TipoGrupoApps.DISTRACCION) },
-                    descripcion = "Elige las apps a limitar. Se bloquean en las misiones con tiempo y al llegar a tu límite diario.",
-                )
-                SeccionPaso(
-                    titulo = "Apps educativas",
-                    boton = textoApps(estado.appsEducativas),
-                    colorBoton = if (estado.appsEducativas > 0) ColoresTF.Verde else ColoresTF.Morado,
-                    alTocar = { alElegirApps(TipoGrupoApps.EDUCATIVAS) },
-                    descripcion = "Elige las apps con las que quieres aprender. Cumple misiones y gana premios por usarlas.",
-                )
+                PreguntaDecorada("Ya meritooo", Modifier.semantics { heading() })
+                TextoPaso("Necesitamos algunos permisos para poder ayudarte.", tamano = 16)
+            }
+            val scroll = rememberScrollState()
+            Column(
+                Modifier.weight(1f).desvanecidoInferior(scroll.canScrollForward).verticalScroll(scroll).padding(horizontal = 6.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(22.dp),
+            ) {
+                // En iOS aquí va el switch de notificaciones; en Android los permisos son varios y
+                // se dan en Ajustes, desde PermisosBloqueoScreen.
+                PanelOnboarding(
+                    "Permisos",
+                    Modifier.entrada(EntradaLucha.POP, visibles >= 2),
+                    icono = R.drawable.simbolo_exclamacion_amarillo,
+                    info = "Con ellos bloqueamos tus apps de distracción, medimos tu tiempo de uso y te avisamos de tus misiones y premios. Se dan en Ajustes y te llevamos de la mano.",
+                ) {
+                    ListaPermisos(estado.permisos)
+                    BotonPanel(
+                        if (estado.permisos.completos) "¡LISTOS!" else "DAR PERMISOS",
+                        if (estado.permisos.completos) ColoresTF.Verde else ColoresTF.Morado,
+                        alAbrirPermisos,
+                    )
+                }
+                SeccionApps(
+                    R.drawable.ejercicio_icon, "Apps de distracción", "Las que te quitan más tiempo.",
+                    "Se bloquean durante las misiones con temporizador y cuando llegas a tu límite diario. En la liga Fuera de las cuerdas, cada hora sin abrirlas te da EXP.",
+                    estado.appsDistraccion, Modifier.entrada(EntradaLucha.POP, visibles >= 3),
+                ) { alElegirApps(TipoGrupoApps.DISTRACCION) }
+                SeccionApps(
+                    R.drawable.lectura_icon, "Apps educativas", "Las que usas para aprender.",
+                    "Nunca se bloquean: al contrario, cada 5 minutos de uso te dan EXP en la liga La llave del Saber.",
+                    estado.appsEducativas, Modifier.entrada(EntradaLucha.POP, visibles >= 4),
+                ) { alElegirApps(TipoGrupoApps.EDUCATIVAS) }
             }
             BannerError(estado.error)
-            TextoPaso("Aviso de Privacidad", tamano = 14)
-            BotonL(ColoresTF.Amarillo, "ESTOY DE ACUERDO", alTocar = alContinuar)
-            TextoPaso("Al continuar, aceptas nuestro aviso de privacidad", tamano = 14)
+            Column(
+                Modifier.entrada(EntradaLucha.POP, visibles >= 5),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    "Aviso de Privacidad",
+                    style = arvo(14).copy(textDecoration = TextDecoration.Underline),
+                    color = ColoresTF.Blanco,
+                    modifier = Modifier.clickable(role = Role.Button) { mostrandoAviso = true }.padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+                BotonL(ColoresTF.Amarillo, "ESTOY DE ACUERDO", alTocar = alContinuar)
+                TextoPaso("Antes de usar tus datos sensibles te pediremos tu autorización.", Modifier.padding(horizontal = 12.dp), tamano = 14)
+            }
+        }
+    }
+    if (mostrandoAviso) {
+        DialogoPantallaCompleta(alAtras = { mostrandoAviso = false }) {
+            AvisoPrivacidadSensibles(null, autorizando = false, alAutorizar = {}, alCerrar = { mostrandoAviso = false })
+        }
+    }
+}
+
+/** Cómo va cada permiso de Android, uno por renglón. */
+@Composable
+private fun ListaPermisos(p: EstadoPermisos) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        listOf(
+            p.accesibilidad to "Bloqueo de apps",
+            p.accesoAlUso to "Tiempo de uso",
+            p.notificaciones to "Notificaciones",
+        ).forEach { (listo, nombre) ->
+            Text(
+                (if (listo) "✓  " else "✗  ") + nombre,
+                style = arvo(14),
+                color = if (listo) ColoresTF.Blanco else ColoresTF.Blanco.copy(alpha = 0.7f),
+            )
         }
     }
 }
@@ -158,24 +233,28 @@ private fun textoApps(cantidad: Int) = when (cantidad) {
     else -> "$cantidad APPS ELEGIDAS"
 }
 
-private fun resumenPermisos(p: EstadoPermisos): String {
-    fun linea(listo: Boolean, nombre: String) = (if (listo) "✓ " else "✗ ") + nombre
-    return listOf(
-        linea(p.accesibilidad, "Bloqueo de apps"),
-        linea(p.accesoAlUso, "Tiempo de uso"),
-        linea(p.notificaciones, "Notificaciones"),
-    ).joinToString("   ")
+/** Un grupo de apps: para qué sirve y el botón para elegirlas. En iOS: `ConfPermisosView.seccionApps`. */
+@Composable
+private fun SeccionApps(
+    @DrawableRes icono: Int,
+    titulo: String,
+    descripcion: String,
+    info: String,
+    cantidad: Int,
+    modifier: Modifier = Modifier,
+    alElegir: () -> Unit,
+) {
+    PanelOnboarding(titulo, modifier, icono = icono, info = info) {
+        Text(descripcion, style = arvo(14), color = ColoresTF.Blanco)
+        BotonPanel(textoApps(cantidad), if (cantidad > 0) ColoresTF.Verde else ColoresTF.Morado, alElegir)
+    }
 }
 
-/** Título, botón y explicación sobre el listón. En iOS: `seccionApps` de `ConfPermisosView`. */
+/** El botón grande dentro de un panel, centrado y un poco más chico para que quepa. */
 @Composable
-private fun SeccionPaso(titulo: String, boton: String, colorBoton: Color, alTocar: () -> Unit, descripcion: String) {
-    ConListon(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(vertical = 12.dp, horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextoConSombra(titulo, pirata(24), colorSombra = ColoresTF.Azul)
-            BotonL(colorBoton, boton, alTocar = alTocar)
-            TextoPaso(descripcion, tamano = 14)
-        }
+private fun BotonPanel(texto: String, color: Color, alTocar: () -> Unit) {
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        BotonL(color, texto, alTocar, ancho = 280.dp)
     }
 }
 
@@ -204,33 +283,37 @@ private fun ContenidoConfUsoMax(
     alContinuar: () -> Unit,
 ) {
     FondoOnboarding {
-        Column(Modifier.fillMaxSize().padding(16.dp).padding(top = 40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            PreguntaDecorada("Configuración inicial")
+        Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(24.dp)) {
+            PreguntaDecorada("Configuración Inicial", Modifier.padding(top = 20.dp).semantics { heading() })
             TextoPaso("Define cuánto tiempo puedes usar cada grupo de apps al día.", tamano = 16)
+            val scroll = rememberScrollState()
             Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp),
+                Modifier.weight(1f).desvanecidoInferior(scroll.canScrollForward).verticalScroll(scroll).padding(horizontal = 4.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(24.dp),
             ) {
-                listOf(TipoGrupoApps.DISTRACCION, TipoGrupoApps.EDUCATIVAS).forEach { tipo ->
-                    TextoConSombra(tipo.nombreVisible, pirata(32), colorSombra = ColoresTF.Azul, modifier = Modifier.padding(top = 14.dp))
+                val distraccion = TipoGrupoApps.DISTRACCION
+                PanelOnboarding(distraccion.nombreVisible, icono = R.drawable.ejercicio_icon) {
                     val sugerencia = estado.limiteSugeridoMinutos
-                    if (tipo == TipoGrupoApps.DISTRACCION && sugerencia != null) {
-                        TextoPaso(
-                            "Sugerencia: $sugerencia min al día, 30 min menos que tus ${estado.tiempoInicialMinutos} min de ahora. Puedes ajustarlo.",
-                            tamano = 14,
+                    val usoInicial = estado.tiempoInicialMinutos
+                    if (sugerencia != null && usoInicial != null) {
+                        Text(
+                            "Te sugerimos ${duracionOnboarding(sugerencia)} al día: 30 min menos que tus ${duracionOnboarding(usoInicial)} actuales.",
+                            style = arvo(13), color = ColoresTF.Blanco,
                         )
                     }
-                    tipo.camposConfigurables.forEach { campo ->
-                        val minutos = ((estado.de(tipo).valor(campo) ?: 0L) / 60).toInt()
+                    distraccion.camposConfigurables.forEachIndexed { i, campo ->
+                        if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(ColoresTF.Blanco.copy(alpha = 0.2f)))
+                        val minutos = ((estado.de(distraccion).valor(campo) ?: 0L) / 60).toInt()
                         val maximo = if (campo == CampoConfiguracionGrupoApps.TIEMPO_MAXIMO_DIARIO) ConfiguracionGrupoApps.MINUTOS_MAXIMOS_DIARIOS else 600
-                        FilaCampo(
-                            campo = campo,
-                            minutos = minutos,
-                            alBajar = { alCambiar(tipo, campo, (minutos - ReglasOnboarding.PASO_MINUTOS).coerceAtLeast(0)) },
-                            alSubir = { alCambiar(tipo, campo, (minutos + ReglasOnboarding.PASO_MINUTOS).coerceAtMost(maximo)) },
-                        )
+                        FilaCampo(campo, minutos, maximo) { alCambiar(distraccion, campo, it) }
                     }
+                }
+                // Con apps educativas los avisos van cada 5 min fijos: son las vueltas que paga "Rastreo educativo".
+                PanelOnboarding(TipoGrupoApps.EDUCATIVAS.nombreVisible, icono = R.drawable.lectura_icon) {
+                    Text(
+                        "Te avisamos cada 5 min de uso, y cada vuelta te da EXP en la liga La llave del Saber.",
+                        style = arvo(13), color = ColoresTF.Blanco,
+                    )
                 }
             }
             BotonL(ColoresTF.Amarillo, "CONTINUAR", alTocar = alContinuar)
@@ -238,15 +321,41 @@ private fun ContenidoConfUsoMax(
     }
 }
 
-/** En iOS: `CampoConfiguracionRow`. */
+/** "45 min", "2 h", "1 h 30 min". En iOS: `ConfUsoMaxView.duracion(minutos:)`. */
+internal fun duracionOnboarding(minutos: Int): String = when {
+    minutos < 60 -> "$minutos min"
+    minutos % 60 == 0 -> "${minutos / 60} h"
+    else -> "${minutos / 60} h ${minutos % 60} min"
+}
+
+/** Un campo del grupo: amarillo baja, verde sube; en 0 queda apagado. En iOS: `CampoConfiguracionRow`. */
 @Composable
-private fun FilaCampo(campo: CampoConfiguracionGrupoApps, minutos: Int, alBajar: () -> Unit, alSubir: () -> Unit) {
-    ConListon(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(vertical = 12.dp, horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            TextoContorno(campo.titulo, arvo(16), ColoresTF.Blanco, ColoresTF.Azul, 3.dp, alineacion = TextAlign.Center)
-            ContadorMinutos(minutos, alBajar, alSubir)
-            TextoPaso(campo.descripcion, tamano = 14, alpha = 0.85f)
+private fun FilaCampo(campo: CampoConfiguracionGrupoApps, minutos: Int, maximo: Int, alCambiar: (Int) -> Unit) {
+    val valor = when {
+        minutos > 0 -> duracionOnboarding(minutos)
+        campo == CampoConfiguracionGrupoApps.TIEMPO_MAXIMO_DIARIO -> "Sin límite"
+        else -> "Sin avisos"
+    }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(campo.titulo, style = arvo(16), color = ColoresTF.Blanco)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            val puedeBajar = minutos > 0
+            val puedeSubir = minutos < maximo
+            BotonS(
+                ColoresTF.Amarillo, IconoBotonS.ABAJO,
+                { alCambiar((minutos - ReglasOnboarding.PASO_MINUTOS).coerceAtLeast(0)) },
+                Modifier.saturacion(if (puedeBajar) 1f else 0.3f).semantics { contentDescription = "Bajar ${campo.titulo.lowercase()}: $valor" },
+                habilitado = puedeBajar,
+            )
+            TituloQueCabe(valor, 36, Modifier.weight(1f), escalaMinima = 0.6f)
+            BotonS(
+                ColoresTF.Verde, IconoBotonS.ARRIBA,
+                { alCambiar((minutos + ReglasOnboarding.PASO_MINUTOS).coerceAtMost(maximo)) },
+                Modifier.saturacion(if (puedeSubir) 1f else 0.3f).semantics { contentDescription = "Subir ${campo.titulo.lowercase()}: $valor" },
+                habilitado = puedeSubir,
+            )
         }
+        Text(campo.descripcion, style = TextStyle(fontFamily = Arvo, fontSize = 12.sp), color = ColoresTF.Blanco.copy(alpha = 0.9f), textAlign = TextAlign.Center)
     }
 }
 
@@ -258,41 +367,57 @@ fun ConfHabitoPaso(
     alContinuar: (ConfiguracionHabitoSueno) -> Unit,
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // Encabezado, horario, colchón y botón entran en orden (iOS 1.2).
+    val visibles = rememberGuion(listOf(150L, 200L, 150L, 200L))
     FondoOnboarding {
-        Column(Modifier.fillMaxSize().padding(16.dp).padding(top = 40.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            PreguntaDecorada("Hábitos de sueño", tamano = 32.sp)
-            TextoPaso("Cuéntanos tus horarios para cuidar tu descanso.", tamano = 16)
+        Column(Modifier.fillMaxSize().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                Modifier.padding(top = 20.dp).entrada(EntradaLucha.SELLO, visibles >= 1),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(28.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                ConListon(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        TextoConSombra("Horario de sueño", pirata(24), colorSombra = ColoresTF.Azul)
-                        EtiquetaHora("Despiertas a las", hora(estado.horaInicioDia), alCambiar = { viewModel.cambiarInicio(it.hour * 60 + it.minute) })
-                        EtiquetaHora("Te duermes a las", hora(estado.horaFinDia), alCambiar = { viewModel.cambiarFin(it.hour * 60 + it.minute) })
-                    }
+                PreguntaDecorada("Hábitos de sueño", Modifier.semantics { heading() }, tamano = 32.sp)
+                TextoPaso("Cuéntanos tus horarios para cuidar tu descanso.", tamano = 16)
+            }
+            val scroll = rememberScrollState()
+            Column(
+                Modifier.weight(1f).desvanecidoInferior(scroll.canScrollForward).verticalScroll(scroll).padding(horizontal = 6.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(22.dp),
+            ) {
+                PanelOnboarding(
+                    "Horario de sueño",
+                    Modifier.entrada(EntradaLucha.POP, visibles >= 2),
+                    info = "Entre la hora en que te duermes y la hora en que despiertas, tus apps de distracción se bloquean para que descanses.",
+                ) {
+                    FilaHora(R.drawable.sol_icon, "Despiertas a las", hora(estado.horaInicioDia)) { viewModel.cambiarInicio(it.hour * 60 + it.minute) }
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(ColoresTF.Blanco.copy(alpha = 0.2f)))
+                    FilaHora(R.drawable.luna_icon, "Te duermes a las", hora(estado.horaFinDia)) { viewModel.cambiarFin(it.hour * 60 + it.minute) }
                 }
-                ConListon(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        TextoConSombra("Colchón de uso", pirata(24), colorSombra = ColoresTF.Azul)
-                        ContadorMinutos(
-                            estado.colchonUso,
-                            alBajar = { viewModel.cambiarColchon(-ReglasOnboarding.PASO_MINUTOS) },
-                            alSubir = { viewModel.cambiarColchon(ReglasOnboarding.PASO_MINUTOS) },
-                            colorBajar = ColoresTF.Amarillo,
-                            colorSubir = ColoresTF.Verde,
+                PanelOnboarding(
+                    "Colchón de uso",
+                    Modifier.entrada(EntradaLucha.POP, visibles >= 3),
+                    info = "Es el tiempo antes de dormir y después de despertar en el que no podrás usar el celular. Mínimo 20 min, máximo 2 horas.",
+                ) {
+                    Text("Sin celular justo antes de dormir y al despertar.", style = arvo(13), color = ColoresTF.Blanco)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                        BotonS(
+                            ColoresTF.Amarillo, IconoBotonS.ABAJO, { viewModel.cambiarColchon(-ReglasOnboarding.PASO_MINUTOS) },
+                            Modifier.semantics { contentDescription = "Menos 5 minutos" }, escala = 0.9f,
                         )
-                        TextoPaso("Tiempo antes de dormir y después de despertar en el que no podrás usar el celular.", tamano = 12, alpha = 0.85f)
-                        TextoPaso("Mínimo 20 min, máximo 2 horas.", tamano = 11, alpha = 0.7f)
+                        Box(Modifier.widthIn(min = 96.dp), contentAlignment = Alignment.Center) {
+                            TextoConSombra(duracionOnboarding(estado.colchonUso), pirata(30), colorSombra = ColoresTF.Azul)
+                        }
+                        BotonS(
+                            ColoresTF.Verde, IconoBotonS.ARRIBA, { viewModel.cambiarColchon(ReglasOnboarding.PASO_MINUTOS) },
+                            Modifier.semantics { contentDescription = "Más 5 minutos" }, escala = 0.9f,
+                        )
                     }
                 }
             }
             // El horario de sueño es un dato sensible: se guarda solo con consentimiento.
-            BotonL(ColoresTF.Amarillo, "CONTINUAR", alTocar = {
+            BotonL(ColoresTF.Amarillo, "CONTINUAR", {
                 consentimiento.pedir(TratamientoSensible.SUENO, alRechazar = { viewModel.omitir(alContinuar) }) { viewModel.guardar(alContinuar) }
-            })
+            }, Modifier.entrada(EntradaLucha.POP, visibles >= 4))
         }
     }
     AvisoConsentimiento(consentimiento)
@@ -302,6 +427,15 @@ fun ConfHabitoPaso(
         mensaje = recordarUltimo(estado.error).orEmpty(),
         alCerrar = viewModel::limpiarError,
     )
+}
+
+/** Ícono y [EtiquetaHora], que ya pinta el título a la izquierda y la hora a la derecha. En iOS: `ConfHabitoView.horaRow`. */
+@Composable
+private fun FilaHora(@DrawableRes icono: Int, titulo: String, valor: LocalTime, alCambiar: (LocalTime) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Image(painterResource(icono), null, Modifier.size(30.dp))
+        EtiquetaHora(titulo, valor, alCambiar, Modifier.weight(1f))
+    }
 }
 
 private fun hora(minutos: Int): LocalTime = LocalTime.of(minutos / 60 % 24, minutos % 60)

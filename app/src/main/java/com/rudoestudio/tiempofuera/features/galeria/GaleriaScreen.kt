@@ -1,5 +1,11 @@
 package com.rudoestudio.tiempofuera.features.galeria
 
+import com.rudoestudio.tiempofuera.features.onboarding.ConfPermisosViewModel
+import com.rudoestudio.tiempofuera.features.onboarding.ConfUsoMaxViewModel
+import com.rudoestudio.tiempofuera.features.onboarding.ConfHabitoViewModel
+import com.rudoestudio.tiempofuera.features.onboarding.pasos.ConfPermisosPaso
+import com.rudoestudio.tiempofuera.features.onboarding.pasos.ConfUsoMaxPaso
+import com.rudoestudio.tiempofuera.features.onboarding.pasos.ConfHabitoPaso
 import com.rudoestudio.tiempofuera.features.onboarding.pasos.MetaPaso
 import com.rudoestudio.tiempofuera.features.onboarding.pasos.BandoPaso
 import com.rudoestudio.tiempofuera.features.onboarding.pasos.DivisionesPaso
@@ -424,7 +430,7 @@ fun GaleriaScreen(alVolver: () -> Unit) {
         Seccion("Onboarding · M15.3") {
             // Para ver los pasos rediseñados sin repetir el onboarding (que vuelve a mandar el perfil).
             var paso by remember { mutableStateOf<String?>(null) }
-            listOf("BIENVENIDA", "FICHA DE INSCRIPCIÓN", "META", "BANDO", "DIVISIONES", "GUÍA DE LUCHADORES").forEach { nombre ->
+            listOf("BIENVENIDA", "FICHA DE INSCRIPCIÓN", "META", "BANDO", "DIVISIONES", "PERMISOS", "USO MÁXIMO", "HÁBITO", "GUÍA DE LUCHADORES").forEach { nombre ->
                 BotonLCompacto(ColoresTF.Celeste, nombre, escala = 0.8f, alTocar = { paso = nombre })
             }
             paso?.let { nombre ->
@@ -435,6 +441,10 @@ fun GaleriaScreen(alVolver: () -> Unit) {
                         "META" -> MetaPaso(PropositoUsuario.DEJAR_CELULAR) { paso = null }
                         "BANDO" -> BandoPaso(TipoPersonalidad.DIPLOMATICO) { paso = null }
                         "DIVISIONES" -> DivisionesPaso(emptySet()) { paso = null }
+                        // Solo para ver: sus botones de continuar guardan la configuración de verdad.
+                        "PERMISOS" -> ConfPermisosPaso(hiltViewModel<ConfPermisosViewModel>(), {}, {}) { paso = null }
+                        "USO MÁXIMO" -> ConfUsoMaxPaso(hiltViewModel<ConfUsoMaxViewModel>(), 300) { paso = null }
+                        "HÁBITO" -> ConfHabitoPaso(hiltViewModel<ConfHabitoViewModel>()) { paso = null }
                         else -> GuiaLuchadoresPaso({ paso = null })
                     }
                 }
