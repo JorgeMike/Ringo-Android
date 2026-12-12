@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.features.galeria
 
+import com.rudoestudio.tiempofuera.features.onboarding.pasos.FichaCodigoDemo
 import com.rudoestudio.tiempofuera.features.recompensas.RachaActivadaPantalla
 import com.rudoestudio.tiempofuera.features.recompensas.CompartibleRecompensa
 import com.rudoestudio.tiempofuera.domain.misiones.DivisionMision
@@ -437,7 +438,7 @@ fun GaleriaScreen(alVolver: () -> Unit) {
         Seccion("Onboarding · M15.3") {
             // Para ver los pasos rediseñados sin repetir el onboarding (que vuelve a mandar el perfil).
             var paso by remember { mutableStateOf<String?>(null) }
-            listOf("BIENVENIDA", "FICHA DE INSCRIPCIÓN", "META", "BANDO", "DIVISIONES", "PERMISOS", "USO MÁXIMO", "HÁBITO", "GUÍA DE LUCHADORES", "FIRMA", "SOBRE", "SOBRE POR REGRESAR", "HÁBITO INICIAL", "COMPARTIR RACHA").forEach { nombre ->
+            listOf("BIENVENIDA", "FICHA DE INSCRIPCIÓN", "FICHA · CÓDIGO", "META", "BANDO", "DIVISIONES", "PERMISOS", "USO MÁXIMO", "HÁBITO", "GUÍA DE LUCHADORES", "FIRMA", "SOBRE", "SOBRE POR REGRESAR", "HÁBITO INICIAL", "COMPARTIR RACHA").forEach { nombre ->
                 BotonLCompacto(ColoresTF.Celeste, nombre, escala = 0.8f, alTocar = { paso = nombre })
             }
             paso?.let { nombre ->
@@ -445,6 +446,7 @@ fun GaleriaScreen(alVolver: () -> Unit) {
                     when (nombre) {
                         "BIENVENIDA" -> BienvenidaPaso({ paso = null }, { paso = null })
                         "FICHA DE INSCRIPCIÓN" -> DatosPaso(hiltViewModel<DatosViewModel>()) { paso = null }
+                        "FICHA · CÓDIGO" -> FichaCodigoDemo()
                         "META" -> MetaPaso(PropositoUsuario.DEJAR_CELULAR) { paso = null }
                         "BANDO" -> BandoPaso(TipoPersonalidad.DIPLOMATICO) { paso = null }
                         "DIVISIONES" -> DivisionesPaso(emptySet()) { paso = null }

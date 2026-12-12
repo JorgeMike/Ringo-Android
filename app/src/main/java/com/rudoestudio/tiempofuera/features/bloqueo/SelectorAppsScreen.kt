@@ -97,7 +97,7 @@ private fun ContenidoSelector(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             BotonRegresar(alVolver)
             Spacer(Modifier.width(12.dp))
-            TextoContorno("Apps de ${grupo.nombreVisible.lowercase()}", MaterialTheme.typography.displaySmall, ColoresTF.Blanco, ColoresTF.AzulNoche, 2.dp)
+            TextoContorno(grupo.tituloApps, MaterialTheme.typography.displaySmall, ColoresTF.Blanco, ColoresTF.AzulNoche, 2.dp)
         }
         Text(descripcion(grupo), style = MaterialTheme.typography.bodyMedium, color = ColoresTF.Blanco)
         OutlinedTextField(

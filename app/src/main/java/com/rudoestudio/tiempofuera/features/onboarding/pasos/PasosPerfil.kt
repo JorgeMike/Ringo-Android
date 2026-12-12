@@ -1,5 +1,9 @@
 package com.rudoestudio.tiempofuera.features.onboarding.pasos
 
+import kotlinx.coroutines.delay
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -170,6 +174,15 @@ private fun ContenidoDatos(
                 TextoPaso("Dos datos y estás dentro del ring.", tamano = 16)
             }
             val scroll = rememberScrollState()
+            // Con el teclado arriba queda poco espacio: al pedir el código (y cada vez que sube el
+            // teclado) se baja hasta el final para que el campo, el correo y sus enlaces se vean
+            // completos y no bajo el desvanecido.
+            val tecladoAbajo = WindowInsets.ime.getBottom(LocalDensity.current)
+            LaunchedEffect(estado.pidiendoCodigo, tecladoAbajo) {
+                if (!estado.pidiendoCodigo) return@LaunchedEffect
+                delay(350) // lo que tarda en crecer el panel del código
+                scroll.animateScrollTo(scroll.maxValue)
+            }
             Column(
                 Modifier
                     .weight(1f)
@@ -558,6 +571,13 @@ private fun TarjetaDivision(division: DivisionMision, elegida: Boolean, habilita
             modifier = Modifier.offset(x = 120.dp),
         )
     }
+}
+
+/** La ficha ya pidiendo el código, sin API: para la galería (debug). */
+@Composable
+internal fun FichaCodigoDemo() {
+    var codigo by remember { mutableStateOf("") }
+    ContenidoDatos(EstadoDatos(email = "luchador@rudo.mx", codigo = codigo, fase = FaseDatos.INGRESANDO_CODIGO), {}, {}, { codigo = it }, {}, {}, {})
 }
 
 @Preview(heightDp = 860)

@@ -48,21 +48,27 @@ class ConfPermisosViewModel @Inject constructor(
         viewModelScope.launch {
             val distraccion = obtenerSeleccion(TipoGrupoApps.DISTRACCION)?.paquetes?.size ?: 0
             val educativas = obtenerSeleccion(TipoGrupoApps.EDUCATIVAS)?.paquetes?.size ?: 0
-            _estado.update { it.copy(appsDistraccion = distraccion, appsEducativas = educativas) }
+            _estado.update { e ->
+                val nuevo = e.copy(appsDistraccion = distraccion, appsEducativas = educativas)
+                // Un aviso que ya se resolvió (p. ej. volvió de Ajustes con los permisos) se quita,
+                // o cambia a lo que todavía falta. Sin aviso previo no se adelanta ninguno.
+                if (e.error == null) nuevo else nuevo.copy(error = errorDe(nuevo))
+            }
         }
     }
 
     /** Mismas condiciones que iOS, con los permisos de Android en lugar de Screen Time. */
     fun puedeContinuar(): Boolean {
-        val e = _estado.value
-        val error = when {
-            !e.permisos.completos -> "Te faltan permisos. Sin ellos no podemos echarte la mano."
-            e.appsDistraccion == 0 -> "Elige al menos una app de distracción."
-            e.appsEducativas == 0 -> "Elige al menos una app educativa."
-            else -> null
-        }
+        val error = errorDe(_estado.value)
         _estado.update { it.copy(error = error) }
         return error == null
+    }
+
+    private fun errorDe(e: EstadoConfPermisos): String? = when {
+        !e.permisos.completos -> "Te faltan permisos. Sin ellos no podemos echarte la mano."
+        e.appsDistraccion == 0 -> "Elige al menos una app de distracción."
+        e.appsEducativas == 0 -> "Elige al menos una app educativa."
+        else -> null
     }
 }
 

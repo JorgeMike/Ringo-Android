@@ -15,6 +15,13 @@ enum class TipoGrupoApps(val clave: String, val nombreVisible: String) {
     PRODUCTIVIDAD("productividad", "Productividad"),
     ;
 
+    /** "Apps de distracción", "Apps educativas": el título de sus pantallas. */
+    val tituloApps: String
+        get() = when (this) {
+            EDUCATIVAS -> "Apps educativas"
+            else -> "Apps de ${nombreVisible.lowercase()}"
+        }
+
     val camposConfigurables: List<CampoConfiguracionGrupoApps>
         get() = when (this) {
             DISTRACCION -> listOf(CampoConfiguracionGrupoApps.TIEMPO_MAXIMO_DIARIO, CampoConfiguracionGrupoApps.INTERVALO_HITO)
