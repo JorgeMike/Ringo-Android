@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.features.galeria
 
+import com.rudoestudio.tiempofuera.features.recompensas.PinataPantalla
 import com.rudoestudio.tiempofuera.features.onboarding.pasos.FichaCodigoDemo
 import com.rudoestudio.tiempofuera.features.recompensas.RachaActivadaPantalla
 import com.rudoestudio.tiempofuera.features.recompensas.CompartibleRecompensa
@@ -463,6 +464,16 @@ fun GaleriaScreen(alVolver: () -> Unit) {
                         "COMPARTIR RACHA" -> CompartibleRecompensa { RachaActivadaPantalla(7, R.drawable.ringo) { paso = null } }
                         else -> GuiaLuchadoresPaso({ paso = null })
                     }
+                }
+            }
+        }
+        Seccion("Recompensas · M7") {
+            // Solo la pantalla: no abre los sobres ni da nada.
+            var pinata by remember { mutableStateOf(false) }
+            BotonLCompacto(ColoresTF.Celeste, "PIÑATA", escala = 0.8f, alTocar = { pinata = true })
+            if (pinata) {
+                DialogoPantallaCompleta(alAtras = { pinata = false }) {
+                    CompartibleRecompensa { PinataPantalla(listOf(Rareza.COMUN, Rareza.RARO, Rareza.EPICO)) { pinata = false } }
                 }
             }
         }

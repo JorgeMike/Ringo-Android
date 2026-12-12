@@ -44,10 +44,12 @@ class PintorWidget(private val contexto: Context) {
             if (estado == null) return@lienzo sinDatos(w, h)
             if (ancho) {
                 // "¡N días de racha!" a la izquierda y el luchador completo a la derecha.
-                val anchoEncabezado = 184f
+                // 184 como iOS, pero sin encimarse con el luchador: en Samsung el 4 × 2 es más
+                // angosto y "días" quedaba sobre el puño.
+                val anchoEncabezado = min(184f, w - MARGEN * 2 - LADO_LUCHADOR_ANCHO - SEPARACION_LUCHADOR)
                 val altoEncabezado = 130f * anchoEncabezado / 280f
                 encabezadoRacha(estado.diasRacha, estado.estado, MARGEN, (h - altoEncabezado) / 2, anchoEncabezado)
-                luchadorConSombra(sprite, RectF(w - MARGEN - 124f, (h - 124f) / 2, w - MARGEN, (h + 124f) / 2))
+                luchadorConSombra(sprite, RectF(w - MARGEN - LADO_LUCHADOR_ANCHO, (h - LADO_LUCHADOR_ANCHO) / 2, w - MARGEN, (h + LADO_LUCHADOR_ANCHO) / 2))
             } else {
                 // La cara del luchador asomando desde la orilla de abajo, detrás de la racha.
                 luchadorConSombra(sprite, RectF(w / 2 - 62f, h - MARGEN + 30f - 124f, w / 2 + 62f, h - MARGEN + 30f))
@@ -353,6 +355,8 @@ class PintorWidget(private val contexto: Context) {
 
         /** Margen del contenido de un widget de iOS. */
         private const val MARGEN = 16f
+        private const val LADO_LUCHADOR_ANCHO = 124f
+        private const val SEPARACION_LUCHADOR = 20f
 
         private const val AZUL_NOCHE = 0xFF001A29.toInt()
         private const val AZUL = 0xFF002E49.toInt()
