@@ -37,7 +37,13 @@ class PresentadorRecompensas @Inject constructor() {
     private val _flujo = MutableStateFlow<FlujoRecompensa?>(null)
     val flujo: StateFlow<FlujoRecompensa?> = _flujo.asStateFlow()
 
-    fun presentar(flujo: FlujoRecompensa) {
+    /** Si al terminar toca "¡Listo por hoy!". En iOS: `recompensaFlow(salidaClara:)`. */
+    var conSalidaClara: Boolean = true
+        private set
+
+    /** @param salidaClara `false` para lo que no es una recompensa de verdad (el laboratorio). */
+    fun presentar(flujo: FlujoRecompensa, salidaClara: Boolean = true) {
+        conSalidaClara = salidaClara
         _flujo.value = flujo
     }
 
@@ -107,7 +113,9 @@ class RecompensasViewModel @Inject constructor(
     fun golpe() = audio.reproducir(Sonido.GOLPE)
 
     fun cerrar() {
+        val salidaClara = presentador.conSalidaClara
         presentador.cerrar()
+        if (!salidaClara) return
         viewModelScope.launch {
             if (runCatching { salidaClaraHoy.tocaHoy() }.onFailure { AppLogger.error(it, "RecompensasViewModel") }.getOrDefault(false)) {
                 _salidaClara.value = true

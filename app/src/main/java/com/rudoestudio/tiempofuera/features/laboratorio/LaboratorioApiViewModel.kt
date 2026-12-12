@@ -152,6 +152,8 @@ class LaboratorioApiViewModel @Inject constructor(
                         PantallaRecompensa.LuchaGanada(RecompensaNivel(puntosPoder = 120, monedas = 50, sobres = listOf(Rareza.RARO, Rareza.EPICO)), luchador, null),
                     )
                 },
+                // Solo para ver: no gasta el "¡Listo por hoy!" del día.
+                salidaClara = false,
             )
         }
     }
