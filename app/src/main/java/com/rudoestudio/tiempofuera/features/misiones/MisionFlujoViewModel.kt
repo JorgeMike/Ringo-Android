@@ -8,11 +8,15 @@ import com.rudoestudio.tiempofuera.core.designsystem.AssetsIos
 import com.rudoestudio.tiempofuera.core.logging.AppLogger
 import com.rudoestudio.tiempofuera.domain.bloqueo.ErrorBloqueo
 import com.rudoestudio.tiempofuera.domain.bloqueo.ObtenerSeleccionAppsUseCase
+import com.rudoestudio.tiempofuera.domain.bloqueo.ProgresoSeguimientoRepository
+import com.rudoestudio.tiempofuera.domain.configuracion.ConfiguracionHabitoSuenoRepository
 import com.rudoestudio.tiempofuera.domain.habitos.RegistrarAbandonoMisionUseCase
 import com.rudoestudio.tiempofuera.domain.misiones.CompletarMisionUseCase
 import com.rudoestudio.tiempofuera.domain.misiones.Mision
 import com.rudoestudio.tiempofuera.domain.misiones.ObtenerMisionPorIdUseCase
+import com.rudoestudio.tiempofuera.domain.misiones.EstadoSeguimiento
 import com.rudoestudio.tiempofuera.domain.misiones.RelojMision
+import com.rudoestudio.tiempofuera.domain.misiones.SeguimientoApps
 import com.rudoestudio.tiempofuera.domain.misiones.SesionTiempo
 import com.rudoestudio.tiempofuera.domain.misiones.SesionesMision
 import com.rudoestudio.tiempofuera.domain.misiones.TipoMision
@@ -30,6 +34,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.Clock
 import java.time.Instant
 import javax.inject.Inject
 
@@ -44,6 +49,8 @@ data class EstadoFlujo(
     /** Otra misión con reloj está en curso: esta no se puede empezar. */
     val otraEnCurso: Boolean = false,
     val hayAppsDistraccion: Boolean = true,
+    /** Cómo va hoy, si es de seguimiento de apps (M6.10). */
+    val seguimiento: EstadoSeguimiento? = null,
     val guardando: Boolean = false,
     val error: String? = null,
     /** Ya se reclamó: la pantalla se cierra. */
@@ -68,6 +75,9 @@ class MisionFlujoViewModel @Inject constructor(
     private val presentador: PresentadorRecompensas,
     private val ejercicio: EstadisticasEjercicioRepository,
     private val registrarAbandono: RegistrarAbandonoMisionUseCase,
+    private val progresoSeguimiento: ProgresoSeguimientoRepository,
+    private val sueno: ConfiguracionHabitoSuenoRepository,
+    private val reloj: Clock,
     @AlcanceApp private val alcance: CoroutineScope,
 ) : ViewModel() {
     private val misionId = estadoGuardado.toRoute<MisionFlujo>().misionId
@@ -80,13 +90,16 @@ class MisionFlujoViewModel @Inject constructor(
             val mision = obtenerMision(misionId)
             val luchador = runCatching { perfiles.obtenerPerfil().luchadorSeleccionado }.getOrNull()
             val sesion = sesiones.actual()
+            val seguimiento = mision?.takeIf { it.tipoMision == TipoMision.TRACKING }?.let { calcularSeguimiento(it) }
             _estado.update {
                 it.copy(
                     cargando = false,
                     mision = mision,
                     luchador = luchador?.let { l -> AssetsIos.imagen(l.imagen) ?: AssetsIos.imagen(l.nombre) },
                     // Si ya está corriendo, se salta el tutorial (como iOS con la Live Activity).
-                    tutorialVisto = sesion?.misionId == misionId,
+                    // Y el seguimiento con avance de hoy (iOS: `trackingConProgresoHoy`).
+                    tutorialVisto = sesion?.misionId == misionId || seguimiento?.tieneProgresoHoy == true,
+                    seguimiento = seguimiento,
                 )
             }
             sesiones.sesion.collect { s ->
@@ -152,12 +165,36 @@ class MisionFlujoViewModel @Inject constructor(
         }
     }
 
+    /** Relee el uso de hoy; la pantalla lo pide cada 15 s, como iOS. */
+    fun actualizarSeguimiento() = conMision { mision ->
+        val seguimiento = calcularSeguimiento(mision)
+        _estado.update { it.copy(seguimiento = seguimiento) }
+    }
+
+    /** Cobra solo las vueltas nuevas y las anota para no volver a pagarlas. En iOS: `TrackingViewModel.completarMision()`. */
+    fun reclamarSeguimiento() = conMision { mision ->
+        val grupo = mision.identificadorGrupoApps ?: return@conMision
+        val unidades = calcularSeguimiento(mision).recompensasPendientes
+        if (unidades <= 0) return@conMision
+        reclamarDe(mision, unidades) { progresoSeguimiento.registrarUnidadesTrackingReclamadas(grupo.clave, mision.id, unidades) }
+    }
+
+    private suspend fun calcularSeguimiento(mision: Mision): EstadoSeguimiento {
+        val grupo = mision.identificadorGrupoApps
+        val progreso = grupo?.let { runCatching { progresoSeguimiento.obtener(it.clave) }.onFailure { e -> AppLogger.error(e, "MisionFlujoViewModel") }.getOrNull() }
+        val configuracion = runCatching { sueno.obtenerConfiguracionHabitoSueno() }.onFailure { AppLogger.error(it, "MisionFlujoViewModel") }.getOrNull()
+        return SeguimientoApps.calcular(mision, progreso, reloj.instant(), reloj.zone, configuracion)
+    }
+
     /** [unidades]: vueltas en modo abierto, 1 en lo demás. */
-    fun reclamar(unidades: Int = 1) = conMision { mision ->
-        if (_estado.value.guardando) return@conMision
+    fun reclamar(unidades: Int = 1) = conMision { reclamarDe(it, unidades) }
+
+    private suspend fun reclamarDe(mision: Mision, unidades: Int, alGuardar: suspend () -> Unit = {}) {
+        if (_estado.value.guardando) return
         _estado.update { it.copy(guardando = true, error = null) }
         try {
             val resultado = completarMision(mision, unidades)
+            alGuardar()
             presentador.presentar(
                 FlujoRecompensa.alCompletarMision(resultado.racha.activada, resultado.racha.diasDeRacha, resultado.recompensaOtorgada, resultado.racha.protectorGanado),
             )
@@ -204,7 +241,7 @@ class MisionFlujoViewModel @Inject constructor(
     }
 
     private companion object {
-        /** Los tipos que ya tienen pantalla y no siguen corriendo al salir (seguimiento, lecturas y carrera aún no). */
+        /** Los tipos que ya tienen pantalla y no siguen corriendo al salir (el seguimiento sigue midiendo; lecturas y carrera aún no existen). */
         val ABANDONO_AL_SALIR = setOf(TipoMision.ACCIONES, TipoMision.SECUENCIA, TipoMision.ESCENA, TipoMision.TOMAR_FOTO, TipoMision.LAGARTIJAS)
     }
 }

@@ -152,6 +152,7 @@ data class ProgresoSeguimientoGuardado(
     val segundosExtraOtorgados: Long = 0,
     val limiteMaximoAlcanzado: Boolean = false,
     val ultimoUsoEnMs: Long? = null,
+    val usosDetectadosMs: List<Long> = emptyList(),
     val ultimaRachaRecompensadaEnMs: Long? = null,
     val unidadesTrackingReclamadas: Map<String, Int> = emptyMap(),
     val segundosUltimoHito: Long = 0,
@@ -162,6 +163,7 @@ data class ProgresoSeguimientoGuardado(
         segundosExtraOtorgados = segundosExtraOtorgados,
         limiteMaximoAlcanzado = limiteMaximoAlcanzado,
         ultimoUsoEn = ultimoUsoEnMs?.let(Instant::ofEpochMilli),
+        usosDetectados = usosDetectadosMs.map(Instant::ofEpochMilli),
         ultimaRachaRecompensadaEn = ultimaRachaRecompensadaEnMs?.let(Instant::ofEpochMilli),
         unidadesTrackingReclamadas = unidadesTrackingReclamadas.mapKeys { it.key.toInt() },
         segundosUltimoHito = segundosUltimoHito,
@@ -174,6 +176,7 @@ data class ProgresoSeguimientoGuardado(
             segundosExtraOtorgados = p.segundosExtraOtorgados,
             limiteMaximoAlcanzado = p.limiteMaximoAlcanzado,
             ultimoUsoEnMs = p.ultimoUsoEn?.toEpochMilli(),
+            usosDetectadosMs = p.usosDetectados.map(Instant::toEpochMilli),
             ultimaRachaRecompensadaEnMs = p.ultimaRachaRecompensadaEn?.toEpochMilli(),
             unidadesTrackingReclamadas = p.unidadesTrackingReclamadas.mapKeys { it.key.toString() },
             segundosUltimoHito = p.segundosUltimoHito,
@@ -199,7 +202,12 @@ class ProgresoSeguimientoDataStore @Inject constructor(
     override suspend fun otorgarTiempoExtra(grupoId: String, segundos: Int) =
         cambiar(grupoId) { it.copy(segundosExtraOtorgados = it.segundosExtraOtorgados + segundos) }
 
-    override suspend fun registrarUltimoUso(grupoId: String, fecha: Instant) = cambiar(grupoId) { it.copy(ultimoUsoEn = fecha) }
+    /** El monitor avisa cada pocos segundos de uso: a la lista va uno por minuto como mucho. */
+    override suspend fun registrarUltimoUso(grupoId: String, fecha: Instant) = cambiar(grupoId) {
+        val ultimo = it.usosDetectados.lastOrNull()
+        val anotar = ultimo == null || Duration.between(ultimo, fecha) >= SEPARACION_USOS
+        it.copy(ultimoUsoEn = fecha, usosDetectados = if (anotar) it.usosDetectados + fecha else it.usosDetectados)
+    }
 
     override suspend fun marcarRachaRecompensada(grupoId: String, fecha: Instant) =
         cambiar(grupoId) { it.copy(ultimaRachaRecompensadaEn = fecha) }
@@ -235,6 +243,7 @@ class ProgresoSeguimientoDataStore @Inject constructor(
 
     private companion object {
         const val CLAVE = "progresoSeguimiento"
+        val SEPARACION_USOS: Duration = Duration.ofMinutes(1)
     }
 }
 

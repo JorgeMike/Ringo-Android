@@ -67,6 +67,7 @@ import com.rudoestudio.tiempofuera.core.designsystem.componentes.saturacion
 import com.rudoestudio.tiempofuera.domain.misiones.ConfiguracionMision
 import com.rudoestudio.tiempofuera.domain.misiones.Mision
 import com.rudoestudio.tiempofuera.domain.misiones.SesionLagartijas
+import com.rudoestudio.tiempofuera.domain.misiones.SeguimientoApps
 import com.rudoestudio.tiempofuera.domain.misiones.TipoMision
 import com.rudoestudio.tiempofuera.features.ligas.PunoDemo
 
@@ -81,7 +82,7 @@ private val ALTO_REAL = 400.dp
 /** Los tipos que ya tienen demo; los demás siguen con el texto de instrucciones. */
 internal fun tieneDemo(tipo: TipoMision?): Boolean = tipo in setOf(
     TipoMision.TIEMPO, TipoMision.ACCIONES, TipoMision.ESCENA, TipoMision.LAGARTIJAS,
-    TipoMision.TOMAR_FOTO, TipoMision.MEDITACION, TipoMision.SECUENCIA,
+    TipoMision.TOMAR_FOTO, TipoMision.MEDITACION, TipoMision.SECUENCIA, TipoMision.TRACKING,
 )
 
 /** La demo de cada tipo de misión. En iOS: `MisionPreviaView.demo`. */
@@ -96,6 +97,7 @@ internal fun DemoMision(mision: Mision, luchador: Int) {
         TipoMision.ESCENA -> DemoEscenaVista()
         TipoMision.LAGARTIJAS -> DemoLagartijasVista(c, luchador)
         TipoMision.TOMAR_FOTO -> DemoTomarFotoVista(c)
+        TipoMision.TRACKING -> DemoSeguimientoVista(mision, luchador)
         else -> Unit
     }
 }
@@ -481,6 +483,42 @@ private fun CamaraDemo(f: DemoTomarFoto.Fotograma, color: String) {
                     PunoDemo(f.acercamientoPuno, f.presionando, Modifier.offset(26.dp, 26.dp))
                 }
             }
+        }
+    }
+}
+
+/** En iOS: `DemoTrackingView`. */
+@Composable
+private fun DemoSeguimientoVista(mision: Mision, luchador: Int) = ReplicaDemo { t ->
+    // Mismo valor por defecto que la misión.
+    val f = DemoTracking.fotograma(t, SeguimientoApps.duracionCiclo(mision))
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.size(200.dp), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val grosor = 14.dp.toPx()
+                val origen = Offset(grosor / 2, grosor / 2)
+                val lado = Size(size.width - grosor, size.height - grosor)
+                drawArc(Color.White.copy(alpha = 0.2f), 0f, 360f, false, origen, lado, style = Stroke(grosor))
+                // Blanco y no celeste como en la misión: el panel del tutorial es azul.
+                drawArc(Color.White, -90f, 360f * f.progreso.toFloat(), false, origen, lado, style = Stroke(grosor, cap = StrokeCap.Round))
+            }
+            ImagenPixel(luchador, 140.dp)
+            UnidadesDemo(f.recompensasPendientes, Modifier.align(Alignment.TopEnd).offset(24.dp, (-10).dp))
+        }
+        Row(Modifier.offset(y = (-28).dp), verticalAlignment = Alignment.CenterVertically) {
+            LineaDecorativa(espejada = false)
+            TemporizadorBadges("%02d".format(f.segundos / 60))
+            LineaDecorativa(espejada = true)
+        }
+        AvisoMisionVista(AvisoMision.tracking(f.recompensasPendientes))
+        Spacer(Modifier.weight(1f))
+        if (f.recompensasPendientes > 0) {
+            BotonDemo(
+                ColoresTF.Amarillo, "RECLAMAR ${(mision.recompensa.exp ?: 0) * f.recompensasPendientes} EXP",
+                f.presionando, f.acercamientoPuno to f.presionando,
+            )
+        } else {
+            Box(Modifier.height(66.dp))
         }
     }
 }

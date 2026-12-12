@@ -74,6 +74,16 @@ class BloqueoRepositoriosTest {
     }
 
     @Test
+    fun `usos detectados - uno por minuto como mucho y el ultimo siempre`() = runTest {
+        val progreso = ProgresoSeguimientoDataStore(almacen, mediodia)
+        val inicio = mediodia.instant()
+        for (s in 0L..150L step 5) progreso.registrarUltimoUso("distraccion", inicio.plusSeconds(s))
+        val p = progreso.obtener("distraccion")!!
+        assertEquals(listOf(0L, 60L, 120L).map(inicio::plusSeconds), p.usosDetectados)
+        assertEquals(inicio.plusSeconds(150), p.ultimoUsoEn)
+    }
+
+    @Test
     fun `tiempo extra activo hasta que vence`() = runTest {
         val selecciones = AppSelectionDataStore(almacen)
         val progreso = ProgresoSeguimientoDataStore(almacen, mediodia)

@@ -160,6 +160,11 @@ data class ProgresoSeguimientoGrupo(
     val segundosExtraOtorgados: Long = 0,
     val limiteMaximoAlcanzado: Boolean = false,
     val ultimoUsoEn: Instant? = null,
+    /**
+     * Cuándo se vieron en uso las apps hoy; cada uso corta la racha sin uso (M6.10). En iOS
+     * hay uno por "heartbeat" (cada 15 min de uso); aquí, uno por minuto de uso como mucho.
+     */
+    val usosDetectados: List<Instant> = emptyList(),
     val ultimaRachaRecompensadaEn: Instant? = null,
     /** Vueltas ya cobradas por misión de tracking (id de misión → vueltas). */
     val unidadesTrackingReclamadas: Map<Int, Int> = emptyMap(),

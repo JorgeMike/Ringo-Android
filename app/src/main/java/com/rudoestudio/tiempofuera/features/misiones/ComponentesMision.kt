@@ -94,6 +94,17 @@ internal fun MisionLayout(
 /** Un aviso de estado: título en una placa chueca de color y, abajo, el detalle. En iOS: `AvisoMision`. */
 data class AvisoMision(val titulo: String, val detalle: String? = null, val color: Color) {
     companion object {
+        /** En iOS: `AvisoMision.tracking(recompensasPendientes:sinUso:)`. */
+        fun tracking(recompensasPendientes: Int, sinUso: Boolean = false) = when (recompensasPendientes) {
+            0 -> AvisoMision(
+                "¡SIGUE SUMANDO!",
+                if (sinUso) "No abras tus apps de distracción para acumular tiempo" else "Continúa usando tus apps para acumular tiempo",
+                ColoresTF.Amarillo,
+            )
+            1 -> AvisoMision("¡RECOMPENSA LISTA!", "Tienes 1 recompensa para recoger", ColoresTF.Verde)
+            else -> AvisoMision("¡RECOMPENSAS LISTAS!", "Tienes $recompensasPendientes recompensas para recoger", ColoresTF.Verde)
+        }
+
         /** En iOS: `AvisoMision.secuencia(estado:)`. */
         fun secuencia(estado: EstadoSecuencia) = when (estado) {
             EstadoSecuencia.MOSTRANDO -> AvisoMision("¡MEMORIZA!", "Fíjate en el orden", ColoresTF.AzulNoche)

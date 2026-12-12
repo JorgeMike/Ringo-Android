@@ -479,3 +479,45 @@ object DemoTomarFoto {
         }
     }
 }
+
+/** Seguimiento de apps: los minutos suben, se juntan dos vueltas y se reclaman. En iOS: `DemoTracking`. */
+object DemoTracking {
+    data class Fotograma(
+        val segundos: Int = 0,
+        val progreso: Double = 0.0,
+        val recompensasPendientes: Int = 0,
+        val acercamientoPuno: Double = 0.0,
+        val presionando: Boolean = false,
+    )
+
+    /** Vueltas que se completan en la demo. */
+    const val VUELTAS_DEMO = 2
+    const val DURACION_CICLO = 5.0
+    const val INSTANTE_ESTATICO = 2.4
+    private const val INICIO_CONTEO = 0.4
+    private const val FIN_CONTEO = 3.4
+    private const val TOQUE_RECLAMAR = 3.9
+    private const val LLEGADA_PUNO = 0.4
+    private const val DURACION_TOQUE = 0.3
+
+    /** [segundosPorRecompensa]: lo que dura cada vuelta en la misión. */
+    fun fotograma(tiempo: Double, segundosPorRecompensa: Int): Fotograma {
+        val t = tiempo.cicloDe(DURACION_CICLO)
+        val vuelta = max(segundosPorRecompensa, 1)
+        val avance = ((t - INICIO_CONTEO) / (FIN_CONTEO - INICIO_CONTEO)).coerceIn(0.0, 1.0)
+        val segundos = (avance * vuelta * VUELTAS_DEMO).toInt()
+        var acercamiento = 0.0
+        var presionando = false
+        if (t >= TOQUE_RECLAMAR - LLEGADA_PUNO) {
+            acercamiento = RitmoDemo.acercamiento(t - (TOQUE_RECLAMAR - LLEGADA_PUNO), LLEGADA_PUNO, DURACION_TOQUE)
+            presionando = t >= TOQUE_RECLAMAR && t < TOQUE_RECLAMAR + DURACION_TOQUE
+        }
+        return Fotograma(
+            segundos = segundos,
+            progreso = (segundos % vuelta).toDouble() / vuelta,
+            recompensasPendientes = segundos / vuelta,
+            acercamientoPuno = acercamiento,
+            presionando = presionando,
+        )
+    }
+}

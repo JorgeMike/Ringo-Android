@@ -139,6 +139,7 @@ private fun ContenidoMision(mision: Mision, estado: EstadoFlujo, viewModel: Misi
             TipoMision.SECUENCIA -> SecuenciaMision(mision, estado.luchador, alReclamar = { viewModel.reclamar() })
             TipoMision.ESCENA -> EscenaMision(mision, alReclamar = { viewModel.reclamar() })
             TipoMision.TOMAR_FOTO -> TomarFotoMision(mision, estado.luchador, alReclamar = { viewModel.reclamar() })
+            TipoMision.TRACKING -> SeguimientoMision(mision, estado, viewModel)
             TipoMision.LAGARTIJAS -> LagartijasMision(
                 mision, estado.luchador,
                 alGuardarMarca = viewModel::registrarLagartijas,
@@ -157,7 +158,6 @@ private fun tareaPendiente(tipo: TipoMision?) = when (tipo) {
     TipoMision.LECTURAS -> "M6.5"
     TipoMision.TOMAR_FOTO -> "M6.8"
     TipoMision.LAGARTIJAS -> "M6.9"
-    TipoMision.TRACKING -> "M6.10"
     TipoMision.CARRERA -> "M6.11"
     else -> "M6"
 }
