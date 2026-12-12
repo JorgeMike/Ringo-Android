@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.ligas
 
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.EntradaLucha
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.entrada
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState

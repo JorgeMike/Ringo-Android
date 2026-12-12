@@ -38,6 +38,9 @@ enum class PasoOnboarding {
     FIRMA,
     RECOMPENSA,
 
+    /** Qué son los luchadores, sus tipos, las misiones y las ligas (solo cuentas nuevas, iOS 1.2). */
+    GUIA_LUCHADORES,
+
     /** Lleva a la primera liga. */
     HABITO_INICIAL,
     ;
@@ -46,7 +49,7 @@ enum class PasoOnboarding {
     val anterior: PasoOnboarding? get() = entries.getOrNull(ordinal - 1)
 
     val puedeRegresar: Boolean
-        get() = this !in setOf(BIENVENIDA, META, CONF_USO_INICIAL, RECOMPENSA, HABITO_INICIAL)
+        get() = this !in setOf(BIENVENIDA, META, CONF_USO_INICIAL, FIRMA, RECOMPENSA, GUIA_LUCHADORES, HABITO_INICIAL)
 }
 
 data class EstadoOnboarding(val pasoActual: PasoOnboarding, val completado: Boolean)

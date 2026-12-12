@@ -12,10 +12,15 @@ import org.junit.Test
 class OnboardingTest {
     @Test
     fun `los pasos van en el orden de iOS y no se regresa desde los que cierran una etapa`() {
-        assertEquals(16, PasoOnboarding.entries.size)
+        assertEquals(17, PasoOnboarding.entries.size)
         assertEquals(PasoOnboarding.CONF_PERMISOS, PasoOnboarding.CONF_USO_INICIAL.siguiente)
+        // iOS 1.2: la guía va entre el sobre y la liga, y desde la firma ya no se regresa.
+        assertEquals(PasoOnboarding.GUIA_LUCHADORES, PasoOnboarding.RECOMPENSA.siguiente)
+        assertEquals(PasoOnboarding.HABITO_INICIAL, PasoOnboarding.GUIA_LUCHADORES.siguiente)
         assertNull(PasoOnboarding.HABITO_INICIAL.siguiente)
         assertFalse(PasoOnboarding.META.puedeRegresar)
+        assertFalse(PasoOnboarding.FIRMA.puedeRegresar)
+        assertFalse(PasoOnboarding.GUIA_LUCHADORES.puedeRegresar)
         assertTrue(PasoOnboarding.CONF_PERMISOS.puedeRegresar)
     }
 

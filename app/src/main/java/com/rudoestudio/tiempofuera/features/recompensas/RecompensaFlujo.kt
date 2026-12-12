@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.features.recompensas
 
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.rememberGuion
 import com.rudoestudio.tiempofuera.domain.servicios.Sonido
 import com.rudoestudio.tiempofuera.core.audio.LocalAudio
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -128,22 +129,6 @@ fun RecompensaFlujo(flujo: FlujoRecompensa, alTerminar: () -> Unit, viewModel: R
         }
         }
     }
-}
-
-/**
- * Aparecen los elementos uno tras otro: cada uno espera su retardo después del anterior.
- * Regresa cuántos van. En iOS: el `guion` de cada vista.
- */
-@Composable
-internal fun rememberGuion(retardosMs: List<Long>): Int {
-    var visibles by remember { mutableIntStateOf(0) }
-    LaunchedEffect(Unit) {
-        retardosMs.forEach {
-            delay(it)
-            visibles++
-        }
-    }
-    return visibles
 }
 
 /** Entra en espiral cuando [visible] (en iOS: `EspiralEffect` con resorte de 1.1 s). */

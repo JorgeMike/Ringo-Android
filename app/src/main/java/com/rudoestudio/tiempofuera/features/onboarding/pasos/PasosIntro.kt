@@ -1,5 +1,15 @@
 package com.rudoestudio.tiempofuera.features.onboarding.pasos
 
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDecoration
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.EntradaLucha
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.entrada
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.rememberGuion
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -113,18 +123,40 @@ fun BienvenidaPaso(alContinuar: () -> Unit, alYaTengoPerfil: () -> Unit) {
         }
 
         Column(
-            Modifier.fillMaxSize().padding(bottom = 24.dp).padding(top = 56.dp),
+            Modifier.fillMaxSize().padding(bottom = 24.dp).padding(top = 80.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            TextoConSombra("Bienvenido a", pirata(32), colorSombra = ColoresTF.Azul, modifier = Modifier.offset(y = 18.dp))
-            Image(painterResource(R.drawable.logotipo), "Tiempo Fuera", modifier = Modifier.width(320.dp))
+            // Entran uno tras otro: saludo, logotipo como sello y botones (iOS 1.2).
+            val visibles = rememberGuion(listOf(200L, 150L, 200L))
+            TextoConSombra(
+                "Bienvenido a", pirata(32), colorSombra = ColoresTF.Azul,
+                modifier = Modifier.entrada(EntradaLucha.APARECE, visibles >= 1),
+            )
+            Box(
+                Modifier
+                    .entrada(EntradaLucha.SELLO, visibles >= 2)
+                    .semantics(mergeDescendants = true) { heading() },
+            ) {
+                // Sombra con la silueta del logotipo (en iOS: `.shadow(radius: 10, y: 6)`); el
+                // desenfoque solo existe desde Android 12, antes queda una sombra nítida.
+                Image(
+                    painterResource(R.drawable.logotipo), null,
+                    colorFilter = ColorFilter.tint(Color.Black.copy(alpha = 0.25f)),
+                    modifier = Modifier.width(330.dp).offset(y = 6.dp).blur(10.dp, BlurredEdgeTreatment.Unbounded),
+                )
+                Image(painterResource(R.drawable.logotipo), "Tiempo Fuera", Modifier.width(330.dp))
+            }
             Spacer(Modifier.weight(1f))
-            BotonL(ColoresTF.Amarillo, "¡A DARLE!", alTocar = alContinuar)
+            BotonL(ColoresTF.Amarillo, "¡A DARLE!", alContinuar, Modifier.entrada(EntradaLucha.POP, visibles >= 3))
             Text(
-                "Ya tenía mi perfil",
-                style = arvo(20),
+                "Ya tengo cuenta",
+                style = arvo(18).copy(textDecoration = TextDecoration.Underline),
                 color = ColoresTF.Blanco,
-                modifier = Modifier.padding(top = 10.dp).clickable(onClick = alYaTengoPerfil).padding(8.dp),
+                modifier = Modifier
+                    .entrada(EntradaLucha.APARECE, visibles >= 3)
+                    .padding(bottom = 8.dp)
+                    .clickable(onClick = alYaTengoPerfil)
+                    .padding(vertical = 12.dp, horizontal = 24.dp),
             )
         }
     }

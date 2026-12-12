@@ -125,6 +125,7 @@ data class ProgresoOnboardingGuardado(
     val horaInicioDia: Int = 0,
     val horaFinDia: Int = 0,
     val colchonInicioFin: Int = 0,
+    val cuentaExistente: Boolean = false,
 ) {
     /** `null` si el paso ya no existe en esta versión. */
     fun aDominio(): ProgresoOnboarding? {
@@ -142,6 +143,7 @@ data class ProgresoOnboardingGuardado(
             horaInicioDia = horaInicioDia,
             horaFinDia = horaFinDia,
             colchonInicioFin = colchonInicioFin,
+            cuentaExistente = cuentaExistente,
         )
         return ProgresoOnboarding(paso, borrador)
     }
@@ -161,6 +163,7 @@ data class ProgresoOnboardingGuardado(
                 horaInicioDia = horaInicioDia,
                 horaFinDia = horaFinDia,
                 colchonInicioFin = colchonInicioFin,
+                cuentaExistente = cuentaExistente,
             )
         }
     }

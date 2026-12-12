@@ -1,9 +1,10 @@
 package com.rudoestudio.tiempofuera.features.recompensas
 
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.EntradaLucha
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.entrada
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.rememberGuion
 import com.rudoestudio.tiempofuera.domain.servicios.Sonido
 import com.rudoestudio.tiempofuera.core.audio.LocalAudio
-import com.rudoestudio.tiempofuera.features.ligas.EntradaLucha
-import com.rudoestudio.tiempofuera.features.ligas.entrada
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.FondoTienda
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.EtiquetaIrregular
 import androidx.compose.ui.semantics.contentDescription

@@ -38,6 +38,9 @@ data class EstadoDatos(
     val error: String? = null,
 ) {
     val ocupado: Boolean get() = fase in setOf(FaseDatos.ENVIANDO_CODIGO, FaseDatos.VERIFICANDO, FaseDatos.SINCRONIZANDO)
+
+    /** Ya se mandó el código: sale su panel. */
+    val pidiendoCodigo: Boolean get() = fase in setOf(FaseDatos.INGRESANDO_CODIGO, FaseDatos.VERIFICANDO, FaseDatos.SINCRONIZANDO)
 }
 
 /**
@@ -62,6 +65,17 @@ class DatosViewModel @Inject constructor(
     fun cambiarEmail(email: String) = _estado.update { it.copy(email = email) }
 
     fun cambiarCodigo(codigo: String) = _estado.update { it.copy(codigo = codigo.filter(Char::isDigit)) }
+
+    /** "Reenviar código": lo pide otra vez al mismo correo. En iOS: `reintentarEnvioCodigo()`. */
+    fun reenviarCodigo() {
+        if (_estado.value.fase == FaseDatos.INGRESANDO_CODIGO) solicitarCodigo()
+    }
+
+    /** Vuelve a capturar el correo, si se equivocó al escribirlo (iOS 1.2). */
+    fun cambiarCorreo() {
+        sesionVerificada = null
+        _estado.update { it.copy(codigo = "", error = null, fase = FaseDatos.INGRESANDO_DATOS) }
+    }
 
     /** El botón hace una cosa u otra según la fase. */
     fun continuar(alTerminar: (DatosCapturados) -> Unit) = when (_estado.value.fase) {

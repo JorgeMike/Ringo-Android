@@ -58,7 +58,11 @@ class OnboardingViewModel @Inject constructor(
     }
 
     fun siguiente() {
-        val siguiente = _estado.value.paso.siguiente
+        var siguiente = _estado.value.paso.siguiente
+        // Quien ya tenía cuenta ya conoce a los luchadores (iOS 1.2).
+        if (siguiente == PasoOnboarding.GUIA_LUCHADORES && _estado.value.borrador.cuentaExistente) {
+            siguiente = PasoOnboarding.HABITO_INICIAL
+        }
         if (siguiente == null) finalizar() else ir(siguiente)
     }
 
@@ -68,7 +72,7 @@ class OnboardingViewModel @Inject constructor(
         paso.anterior?.let(::ir)
     }
 
-    /** "Ya tenía mi perfil": salta al paso de datos, donde se inicia sesión. */
+    /** "Ya tengo cuenta": salta al paso de datos, donde se inicia sesión. */
     fun yaTengoPerfil() = ir(PasoOnboarding.DATOS)
 
     /** Un paso guarda su respuesta en el borrador y se avanza. En iOS: `continuar(_:en:)`. */
@@ -79,7 +83,7 @@ class OnboardingViewModel @Inject constructor(
 
     fun datosCompletados(datos: DatosCapturados) = continuar { borrador ->
         val base = datos.perfilExistente?.let(borrador::precargar) ?: borrador
-        base.copy(fechaNacimiento = datos.fechaNacimiento, email = datos.email)
+        base.copy(fechaNacimiento = datos.fechaNacimiento, email = datos.email, cuentaExistente = datos.perfilExistente != null)
     }
 
     fun limpiarError() = _estado.update { it.copy(error = null) }

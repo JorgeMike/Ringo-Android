@@ -1,5 +1,8 @@
 package com.rudoestudio.tiempofuera.core.designsystem.componentes
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
@@ -89,6 +92,33 @@ fun TituloGrande(texto: String, tamano: Int, modifier: Modifier = Modifier, alin
 }
 
 /**
+ * [TituloGrande] en un solo renglón: si no cabe, se encoge hasta [escalaMinima] del tamaño. En
+ * iOS: `.lineLimit(1).minimumScaleFactor(…)`.
+ */
+@Composable
+fun TituloQueCabe(
+    texto: String,
+    tamano: Int,
+    modifier: Modifier = Modifier,
+    alineacion: Alignment = Alignment.Center,
+    escalaMinima: Float = 0.5f,
+) {
+    val medidor = rememberTextMeasurer()
+    val densidad = LocalDensity.current
+    BoxWithConstraints(modifier, contentAlignment = alineacion) {
+        val ancho = with(densidad) { maxWidth.toPx() }
+        val minimo = (tamano * escalaMinima).toInt()
+        val cabe = remember(texto, tamano, ancho, minimo) {
+            (tamano downTo minimo).firstOrNull { t ->
+                // Lo que ocupa la sombra y el contorno también cuenta.
+                medidor.measure(texto, TextStyle(fontFamily = PirataOne, fontSize = t.sp), maxLines = 1).size.width <= ancho - with(densidad) { 6.dp.toPx() }
+            } ?: minimo
+        }
+        TituloGrande(texto, cabe)
+    }
+}
+
+/**
  * Etiqueta azul chueca con sombra y borde blanco. En iOS: `EtiquetaIrregular`
  * (CuadrilateroIrregular.swift).
  */
@@ -174,8 +204,7 @@ fun PanelOnboarding(
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 icono?.let { Image(painterResource(it), null, Modifier.size(36.dp)) }
-                TituloGrande(titulo, 26, Modifier.weight(1f, fill = false))
-                Spacer(Modifier.weight(1f))
+                TituloQueCabe(titulo, 26, Modifier.weight(1f), Alignment.CenterStart, escalaMinima = 0.7f)
                 if (info != null) {
                     Box(
                         Modifier

@@ -186,6 +186,8 @@ data class UserProfileBorrador(
     val horaInicioDia: Int = 0,
     val horaFinDia: Int = 0,
     val colchonInicioFin: Int = 0,
+    /** Inició sesión con una cuenta que ya existía: no ve la guía y el sobre es "por regresar" (iOS 1.2). */
+    val cuentaExistente: Boolean = false,
 ) {
     /** Rellena lo que ya existe en la nube para que el usuario vea sus elecciones previas. */
     fun precargar(desde: PerfilOnboardingExistente) = copy(

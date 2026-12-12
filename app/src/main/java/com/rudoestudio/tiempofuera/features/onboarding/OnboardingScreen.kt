@@ -39,6 +39,7 @@ import com.rudoestudio.tiempofuera.features.bloqueo.SelectorAppsScreen
 import com.rudoestudio.tiempofuera.features.onboarding.pasos.AyudaPaso
 import com.rudoestudio.tiempofuera.features.onboarding.pasos.BandoPaso
 import com.rudoestudio.tiempofuera.features.onboarding.pasos.BienvenidaPaso
+import com.rudoestudio.tiempofuera.features.onboarding.pasos.GuiaLuchadoresPaso
 import com.rudoestudio.tiempofuera.features.onboarding.pasos.ConfHabitoPaso
 import com.rudoestudio.tiempofuera.features.onboarding.pasos.ConfPermisosPaso
 import com.rudoestudio.tiempofuera.features.onboarding.pasos.ConfUsoInicialPaso
@@ -141,6 +142,7 @@ private fun CoordinadorOnboarding(
                 }
                 PasoOnboarding.FIRMA -> FirmaPaso(viewModel::siguiente)
                 PasoOnboarding.RECOMPENSA -> RecompensaPaso(viewModel::siguiente)
+                PasoOnboarding.GUIA_LUCHADORES -> GuiaLuchadoresPaso(viewModel::siguiente)
                 PasoOnboarding.HABITO_INICIAL -> HabitoInicialPaso(habitoInicial, b.divisionesSeleccionadas, viewModel::siguiente)
             }
         }

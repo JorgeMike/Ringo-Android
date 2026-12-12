@@ -67,6 +67,7 @@ import com.rudoestudio.tiempofuera.core.designsystem.componentes.EtiquetaHora
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.IconoBotonS
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.PanelIrregular
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.TituloGrande
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.TituloQueCabe
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.formaDetras
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.saturacion
 import com.rudoestudio.tiempofuera.domain.configuracion.TipoGrupoApps
@@ -175,22 +176,6 @@ private fun BotonAjuste(subir: Boolean, habilitado: Boolean, alTocar: () -> Unit
         escala = 0.8f,
         habilitado = habilitado,
     )
-}
-
-/** [TituloGrande] que se achica hasta la mitad si no cabe en una línea (el `minimumScaleFactor(0.5)` de iOS). */
-@Composable
-private fun TituloQueCabe(texto: String, tamano: Int, modifier: Modifier = Modifier, alineacion: Alignment = Alignment.Center) {
-    val medidor = rememberTextMeasurer()
-    val densidad = LocalDensity.current
-    BoxWithConstraints(modifier, contentAlignment = alineacion) {
-        val ancho = with(densidad) { maxWidth.toPx() }
-        val cabe = remember(texto, tamano, ancho) {
-            (tamano downTo tamano / 2).firstOrNull { t ->
-                medidor.measure(texto, TextStyle(fontFamily = PirataOne, fontSize = t.sp), maxLines = 1).size.width <= ancho - with(densidad) { 6.dp.toPx() }
-            } ?: (tamano / 2)
-        }
-        TituloGrande(texto, cabe)
-    }
 }
 
 // MARK: Horario de sueño

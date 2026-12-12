@@ -1,5 +1,27 @@
 package com.rudoestudio.tiempofuera.features.onboarding.pasos
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.sp
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.EntradaLucha
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.PanelOnboarding
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.desvanecidoInferior
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.entrada
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.rememberGuion
+import com.rudoestudio.tiempofuera.domain.perfil.ValidadorEdad
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -100,6 +122,8 @@ fun DatosPaso(viewModel: DatosViewModel, alContinuar: (DatosCapturados) -> Unit)
         alCambiarFecha = viewModel::cambiarFecha,
         alCambiarEmail = viewModel::cambiarEmail,
         alCambiarCodigo = viewModel::cambiarCodigo,
+        alCambiarCorreo = viewModel::cambiarCorreo,
+        alReenviar = viewModel::reenviarCodigo,
         alContinuar = { viewModel.continuar(alContinuar) },
     )
 }
@@ -111,6 +135,8 @@ private fun ContenidoDatos(
     alCambiarFecha: (LocalDate) -> Unit,
     alCambiarEmail: (String) -> Unit,
     alCambiarCodigo: (String) -> Unit,
+    alCambiarCorreo: () -> Unit,
+    alReenviar: () -> Unit,
     alContinuar: () -> Unit,
 ) {
     var eligiendoFecha by remember { mutableStateOf(false) }
@@ -121,27 +147,57 @@ private fun ContenidoDatos(
         FaseDatos.VERIFICANDO -> "VERIFICANDO..."
         FaseDatos.SINCRONIZANDO -> "BAJANDO TUS DATOS..."
     }
+    // Título, fecha, correo y botón entran uno tras otro (iOS 1.2).
+    val visibles = rememberGuion(listOf(150L, 200L, 150L, 200L))
+    val focoCodigo = remember { FocusRequester() }
+    // Al llegar el código, el cursor salta a su campo (en iOS: `codigoEnFoco = true`).
+    LaunchedEffect(estado.fase) {
+        if (estado.fase == FaseDatos.INGRESANDO_CODIGO) runCatching { focoCodigo.requestFocus() }
+    }
     FondoOnboarding {
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).padding(top = 48.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
-            TextoPaso("Empecemos con algunas preguntas", tamano = 24)
-            CampoFormulario("Fecha de nacimiento", alTocar = { eligiendoFecha = true }) {
-                Text(estado.fechaNacimiento.format(formatoFecha), style = arvo(16), color = Color.Black)
+        Column(Modifier.fillMaxSize().imePadding().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(
+                Modifier.padding(top = 20.dp).entrada(EntradaLucha.SELLO, visibles >= 1),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                PreguntaDecorada("Ficha de inscripción", Modifier.semantics { heading() })
+                TextoPaso("Dos datos y estás dentro del ring.", tamano = 16)
             }
-            CampoFormulario("Correo electrónico") {
-                CampoTexto(estado.email, alCambiarEmail, "Correo electrónico", KeyboardType.Email, habilitado = estado.fase == FaseDatos.INGRESANDO_DATOS)
-            }
-            if (estado.fase == FaseDatos.INGRESANDO_CODIGO || estado.fase == FaseDatos.VERIFICANDO) {
-                CampoFormulario("Código de verificación") {
-                    CampoTexto(estado.codigo, alCambiarCodigo, "Código", KeyboardType.NumberPassword, habilitado = estado.fase == FaseDatos.INGRESANDO_CODIGO)
+            val scroll = rememberScrollState()
+            Column(
+                Modifier
+                    .weight(1f)
+                    .desvanecidoInferior(scroll.canScrollForward)
+                    .verticalScroll(scroll)
+                    .padding(horizontal = 6.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(22.dp),
+            ) {
+                CampoFormulario(
+                    "Fecha de nacimiento",
+                    "Tiempo Fuera es para mayores de ${ValidadorEdad.EDAD_MINIMA} años. Solo la usamos para confirmar tu edad.",
+                    Modifier.entrada(EntradaLucha.POP, visibles >= 2),
+                    alTocar = { eligiendoFecha = true }.takeIf { estado.fase == FaseDatos.INGRESANDO_DATOS },
+                ) {
+                    Text(estado.fechaNacimiento.format(formatoFecha), style = arvo(16), color = Color.Black)
+                }
+                CampoFormulario(
+                    "Correo electrónico",
+                    "Te mandamos un código para entrar, sin contraseñas. Con tu correo recuperas tu progreso si cambias de teléfono.",
+                    Modifier.entrada(EntradaLucha.POP, visibles >= 3),
+                ) {
+                    CampoTexto(estado.email, alCambiarEmail, "tu@correo.com", KeyboardType.Email, habilitado = estado.fase == FaseDatos.INGRESANDO_DATOS)
+                }
+                AnimatedVisibility(
+                    estado.pidiendoCodigo,
+                    enter = scaleIn(spring(0.7f, Spring.StiffnessMediumLow), 0.8f) + fadeIn(),
+                    exit = scaleOut(targetScale = 0.8f) + fadeOut(),
+                ) {
+                    PanelCodigo(estado, alCambiarCodigo, alCambiarCorreo, alReenviar, focoCodigo)
                 }
             }
-            Spacer(Modifier.height(40.dp))
             BannerError(estado.error)
-            BotonL(ColoresTF.Amarillo, titulo, alTocar = alContinuar, habilitado = !estado.ocupado)
+            BotonL(ColoresTF.Amarillo, titulo, alContinuar, Modifier.entrada(EntradaLucha.POP, visibles >= 4), habilitado = !estado.ocupado)
         }
     }
 
@@ -161,25 +217,78 @@ private fun ContenidoDatos(
     }
 }
 
-/** Ícono, título y campo blanco chueco sobre el listón. En iOS: `CampoFormulario`. */
+/** El código llega al correo: se dice a cuál, y se puede corregir o pedir otro. En iOS: `DatosView.panelCodigo`. */
 @Composable
-private fun CampoFormulario(titulo: String, alTocar: (() -> Unit)? = null, contenido: @Composable () -> Unit) {
-    ConListon(Modifier.fillMaxWidth().height(130.dp).padding(end = 7.dp, bottom = 7.dp)) {
-        Column(Modifier.fillMaxSize().padding(start = 24.dp, end = 16.dp, top = 14.dp, bottom = 10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(painterResource(R.drawable.moneda_icon), null, Modifier.size(48.dp).offset(x = (-14).dp))
-                Text(titulo, style = arvo(18), color = ColoresTF.Blanco, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.offset(x = (-10).dp))
+private fun PanelCodigo(
+    estado: EstadoDatos,
+    alCambiarCodigo: (String) -> Unit,
+    alCambiarCorreo: () -> Unit,
+    alReenviar: () -> Unit,
+    foco: FocusRequester,
+) {
+    val habilitado = estado.fase == FaseDatos.INGRESANDO_CODIGO
+    CampoFormulario(
+        "Código de verificación",
+        "Revisa tu bandeja de entrada y la de spam. El código llega en unos segundos.",
+        pie = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Te lo enviamos a ${estado.email.trim()}", style = arvo(13), color = ColoresTF.Blanco, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                    EnlaceDatos("Cambiar correo", habilitado, alCambiarCorreo)
+                    EnlaceDatos("Reenviar código", habilitado, alReenviar)
+                }
             }
-            Box(
-                Modifier
+        },
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            val estilo = arvo(22).copy(color = Color.Black, textAlign = TextAlign.Center, letterSpacing = 6.sp)
+            if (estado.codigo.isEmpty()) Text("······", style = estilo.copy(color = Color.Black.copy(alpha = 0.35f)))
+            BasicTextField(
+                estado.codigo,
+                alCambiarCodigo,
+                enabled = habilitado,
+                singleLine = true,
+                textStyle = estilo,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, autoCorrectEnabled = false),
+                modifier = Modifier
                     .fillMaxWidth()
-                    .height(46.dp)
-                    .background(ColoresTF.Blanco, ParalelogramoShape(10.dp))
-                    .let { if (alTocar != null) it.clickable(onClick = alTocar) else it }
-                    .padding(horizontal = 18.dp),
-                contentAlignment = Alignment.Center,
-            ) { contenido() }
+                    .focusRequester(foco),
+            )
         }
+    }
+}
+
+@Composable
+private fun EnlaceDatos(texto: String, habilitado: Boolean, alTocar: () -> Unit) {
+    Text(
+        texto,
+        style = arvo(14).copy(textDecoration = TextDecoration.Underline),
+        color = ColoresTF.Amarillo.copy(alpha = if (habilitado) 1f else 0.5f),
+        modifier = Modifier.clickable(enabled = habilitado, role = Role.Button, onClick = alTocar).padding(vertical = 6.dp),
+    )
+}
+
+/** El panel de configuración con el campo blanco chueco adentro. En iOS: `CampoFormulario` (1.2). */
+@Composable
+private fun CampoFormulario(
+    titulo: String,
+    info: String,
+    modifier: Modifier = Modifier,
+    alTocar: (() -> Unit)? = null,
+    pie: @Composable () -> Unit = {},
+    contenido: @Composable () -> Unit,
+) {
+    PanelOnboarding(titulo, modifier, info = info) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(50.dp)
+                .background(ColoresTF.Blanco, ParalelogramoShape(10.dp))
+                .let { if (alTocar != null) it.clickable(role = Role.Button, onClickLabel = "Abre el selector de fecha", onClick = alTocar) else it }
+                .padding(horizontal = 18.dp),
+            contentAlignment = Alignment.Center,
+        ) { contenido() }
+        pie()
     }
 }
 
@@ -393,7 +502,7 @@ private fun TarjetaDivision(division: DivisionMision, elegida: Boolean, habilita
 @Preview(heightDp = 860)
 @Composable
 private fun DatosPreview() = TiempoFueraTheme {
-    ContenidoDatos(EstadoDatos(email = "luchador@rudo.mx", fase = FaseDatos.INGRESANDO_CODIGO), {}, {}, {}, {})
+    ContenidoDatos(EstadoDatos(email = "luchador@rudo.mx", fase = FaseDatos.INGRESANDO_CODIGO), {}, {}, {}, {}, {}, {})
 }
 
 @Preview(heightDp = 860)

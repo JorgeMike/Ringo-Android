@@ -130,39 +130,6 @@ internal fun PunoDemo(acercamiento: Double, presionando: Boolean, modifier: Modi
     )
 }
 
-/** Cómo entra cada pieza de las pantallas de lucha. En iOS: `EntradaLucha`. */
-internal enum class EntradaLucha {
-    /** Se infla desde el centro, con rebote. */
-    POP,
-
-    /** Fade con una leve subida, para textos. */
-    APARECE,
-
-    /** Cae desde grande, como sello: para los títulos. */
-    SELLO,
-}
-
-/** En iOS: `.entrada(_:visible:)` (ResumenLucha.swift). */
-internal fun Modifier.entrada(estilo: EntradaLucha, visible: Boolean): Modifier = composed {
-    val v by animateFloatAsState(
-        if (visible) 1f else 0f,
-        if (estilo == EntradaLucha.APARECE) tween(450, easing = FastOutSlowInEasing) else spring(0.55f, Spring.StiffnessMediumLow),
-        label = "entrada",
-    )
-    graphicsLayer {
-        val inicial = when (estilo) {
-            EntradaLucha.POP -> 0.001f
-            EntradaLucha.APARECE -> 0.92f
-            EntradaLucha.SELLO -> 2.6f
-        }
-        val escala = inicial + (1 - inicial) * v
-        scaleX = escala
-        scaleY = escala
-        alpha = v.coerceIn(0f, 1f)
-        if (estilo == EntradaLucha.APARECE) translationY = (1 - v) * 18 * density
-    }
-}
-
 /** Color de la barra de vida: verde casi llena, amarilla a media vida y roja al final. En iOS: `MinijuegoBarreraView.colorVida`. */
 internal fun colorVida(vida: Double): Color = when {
     // Umbrales lejos de 1/3 y 2/3 para que `1 - 1/3` no se cuente como llena.

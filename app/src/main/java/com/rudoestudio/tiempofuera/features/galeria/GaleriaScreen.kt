@@ -1,5 +1,10 @@
 package com.rudoestudio.tiempofuera.features.galeria
 
+import androidx.hilt.navigation.compose.hiltViewModel
+import com.rudoestudio.tiempofuera.features.onboarding.DatosViewModel
+import com.rudoestudio.tiempofuera.features.onboarding.pasos.BienvenidaPaso
+import com.rudoestudio.tiempofuera.features.onboarding.pasos.DatosPaso
+import com.rudoestudio.tiempofuera.features.onboarding.pasos.GuiaLuchadoresPaso
 import java.time.LocalDate
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.recordarUltimo
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.DialogoPantallaCompleta
@@ -409,6 +414,22 @@ fun GaleriaScreen(alVolver: () -> Unit) {
                         ResumenSemanal(LocalDate.now(), 640, 790, diasSinLimite = 5, diasConDatos = 7, mejorDia = LocalDate.now().minusDays(3), diasRacha = 6),
                         luchador = null, nombreLuchador = "Ringo", alCerrar = { resumen = false },
                     )
+                }
+            }
+        }
+        Seccion("Onboarding · M15.3") {
+            // Para ver los pasos rediseñados sin repetir el onboarding (que vuelve a mandar el perfil).
+            var paso by remember { mutableStateOf<String?>(null) }
+            listOf("BIENVENIDA", "FICHA DE INSCRIPCIÓN", "GUÍA DE LUCHADORES").forEach { nombre ->
+                BotonLCompacto(ColoresTF.Celeste, nombre, escala = 0.8f, alTocar = { paso = nombre })
+            }
+            paso?.let { nombre ->
+                DialogoPantallaCompleta(alAtras = { paso = null }) {
+                    when (nombre) {
+                        "BIENVENIDA" -> BienvenidaPaso({ paso = null }, { paso = null })
+                        "FICHA DE INSCRIPCIÓN" -> DatosPaso(hiltViewModel<DatosViewModel>()) { paso = null }
+                        else -> GuiaLuchadoresPaso({ paso = null })
+                    }
                 }
             }
         }

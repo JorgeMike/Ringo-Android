@@ -239,7 +239,7 @@ class DominioTest {
 
     @Test
     fun `pasos del onboarding`() {
-        assertEquals(16, PasoOnboarding.entries.size)
+        assertEquals(17, PasoOnboarding.entries.size)
         assertEquals(PasoOnboarding.ESTADISTICA, PasoOnboarding.BIENVENIDA.siguiente)
         assertNull(PasoOnboarding.HABITO_INICIAL.siguiente)
         assertFalse(PasoOnboarding.META.puedeRegresar)
