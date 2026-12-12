@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.galeria
 
+import com.rudoestudio.tiempofuera.features.recompensas.RachaActivadaPantalla
+import com.rudoestudio.tiempofuera.features.recompensas.CompartibleRecompensa
 import com.rudoestudio.tiempofuera.domain.misiones.DivisionMision
 import com.rudoestudio.tiempofuera.features.onboarding.HabitoInicialViewModel
 import com.rudoestudio.tiempofuera.features.onboarding.pasos.FirmaPaso
@@ -435,7 +437,7 @@ fun GaleriaScreen(alVolver: () -> Unit) {
         Seccion("Onboarding · M15.3") {
             // Para ver los pasos rediseñados sin repetir el onboarding (que vuelve a mandar el perfil).
             var paso by remember { mutableStateOf<String?>(null) }
-            listOf("BIENVENIDA", "FICHA DE INSCRIPCIÓN", "META", "BANDO", "DIVISIONES", "PERMISOS", "USO MÁXIMO", "HÁBITO", "GUÍA DE LUCHADORES", "FIRMA", "SOBRE", "SOBRE POR REGRESAR", "HÁBITO INICIAL").forEach { nombre ->
+            listOf("BIENVENIDA", "FICHA DE INSCRIPCIÓN", "META", "BANDO", "DIVISIONES", "PERMISOS", "USO MÁXIMO", "HÁBITO", "GUÍA DE LUCHADORES", "FIRMA", "SOBRE", "SOBRE POR REGRESAR", "HÁBITO INICIAL", "COMPARTIR RACHA").forEach { nombre ->
                 BotonLCompacto(ColoresTF.Celeste, nombre, escala = 0.8f, alTocar = { paso = nombre })
             }
             paso?.let { nombre ->
@@ -455,6 +457,8 @@ fun GaleriaScreen(alVolver: () -> Unit) {
                         "SOBRE" -> RecompensaPaso(regresa = false) { paso = null }
                         "SOBRE POR REGRESAR" -> RecompensaPaso(regresa = true) { paso = null }
                         "HÁBITO INICIAL" -> HabitoInicialPaso(hiltViewModel<HabitoInicialViewModel>(), setOf(DivisionMision.LECTURA, DivisionMision.EJERCICIO)) { paso = null }
+                        // La imagen que se comparte lleva el logotipo (M15.1); no guarda nada.
+                        "COMPARTIR RACHA" -> CompartibleRecompensa { RachaActivadaPantalla(7, R.drawable.ringo) { paso = null } }
                         else -> GuiaLuchadoresPaso({ paso = null })
                     }
                 }

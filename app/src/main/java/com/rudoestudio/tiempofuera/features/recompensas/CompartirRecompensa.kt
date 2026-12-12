@@ -1,5 +1,10 @@
 package com.rudoestudio.tiempofuera.features.recompensas
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.ui.platform.LocalDensity
+import androidx.core.content.ContextCompat
+import com.rudoestudio.tiempofuera.R
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.AlertaRingo
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.AccionPopup
 import android.content.Context
@@ -61,6 +66,8 @@ internal fun CompartibleRecompensa(contenido: @Composable () -> Unit) {
     val capa = rememberGraphicsLayer()
     var preparando by remember { mutableStateOf(false) }
     var fallo by remember { mutableStateOf(false) }
+    val densidad = LocalDensity.current
+    val margenSuperior = WindowInsets.safeDrawing.getTop(densidad)
 
     Box(Modifier.fillMaxSize()) {
         Box(
@@ -82,7 +89,9 @@ internal fun CompartibleRecompensa(contenido: @Composable () -> Unit) {
                         // Dos cuadros: uno para esconder los botones y otro ya dibujado sin ellos.
                         withFrameNanos { }
                         withFrameNanos { }
-                        val imagen = runCatching { capa.toImageBitmap().asAndroidBitmap() }
+                        val imagen = runCatching {
+                            capa.toImageBitmap().asAndroidBitmap().conMarca(contexto, margenSuperior, densidad.density)
+                        }
                         preparando = false
                         imagen.mapCatching { compartir(contexto, it) }.onFailure {
                             AppLogger.error(it, "CompartibleRecompensa")
@@ -101,6 +110,24 @@ internal fun CompartibleRecompensa(contenido: @Composable () -> Unit) {
         alCerrar = { fallo = false },
         acciones = listOf(AccionPopup("ACEPTAR")),
     )
+}
+
+/**
+ * El logotipo que firma las recompensas compartidas, en la esquina del botón de compartir
+ * (que en la captura queda libre). Solo va en la imagen: en pantalla nunca aparece.
+ * En iOS: `MarcaCompartida`.
+ */
+private fun Bitmap.conMarca(contexto: Context, margenSuperior: Int, densidad: Float): Bitmap {
+    val logo = ContextCompat.getDrawable(contexto, R.drawable.logotipo) ?: return this
+    if (logo.intrinsicWidth <= 0) return this
+    val firmada = copy(Bitmap.Config.ARGB_8888, true)
+    val ancho = (130 * densidad).toInt()
+    val alto = ancho * logo.intrinsicHeight / logo.intrinsicWidth
+    val x = firmada.width - ancho - (12 * densidad).toInt()
+    val y = margenSuperior + (8 * densidad).toInt()
+    logo.setBounds(x, y, x + ancho, y + alto)
+    logo.draw(android.graphics.Canvas(firmada))
+    return firmada
 }
 
 /** Guarda la imagen en el caché (se reescribe cada vez) y abre el menú de compartir. */

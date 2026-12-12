@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícono adaptativo hecho con el de iOS 1.2 (AppIcon: la campana de Tiempo Fuera, M15.1).
+     El PNG de iOS ya trae su fondo de rayos: va completo en la zona visible (72 de 108 dp);
+     el fondo sólido es el azul de sus orillas y solo se asoma con el efecto de paralaje. -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/fondo_icono" />
+    <foreground>
+        <inset android:drawable="@mipmap/icono_app_frente" android:inset="16.667%" />
+    </foreground>
+    <monochrome>
+        <inset android:drawable="@mipmap/icono_app_silueta" android:inset="22%" />
+    </monochrome>
+</adaptive-icon>
