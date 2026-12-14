@@ -72,6 +72,8 @@ import com.rudoestudio.tiempofuera.core.designsystem.componentes.formaDetras
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.saturacion
 import com.rudoestudio.tiempofuera.domain.configuracion.TipoGrupoApps
 import com.rudoestudio.tiempofuera.domain.privacidad.TratamientoSensible
+import com.rudoestudio.tiempofuera.features.bloqueo.PermisosBloqueoViewModel
+import com.rudoestudio.tiempofuera.features.bloqueo.recordarPedirNotificaciones
 import com.rudoestudio.tiempofuera.features.privacidad.AvisoConsentimiento
 import com.rudoestudio.tiempofuera.features.privacidad.ConsentimientoViewModel
 import java.time.LocalTime
@@ -88,12 +90,20 @@ fun ConfiguracionSeccion(
     alElegirApps: (TipoGrupoApps) -> Unit,
     viewModel: ConfiguracionViewModel = hiltViewModel(),
     consentimiento: ConsentimientoViewModel = hiltViewModel(),
+    permisos: PermisosBloqueoViewModel = hiltViewModel(),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    val estadoPermisos by permisos.estado.collectAsStateWithLifecycle()
+    val pedirNotificaciones = recordarPedirNotificaciones(permisos::abrirNotificaciones, permisos::refrescar)
     // Al volver del selector de apps, las cuentas ya cambiaron.
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.cargar() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.cargar()
+        permisos.refrescar()
+    }
     ContenidoConfiguracion(
         estado,
+        faltanNotificaciones = !estadoPermisos.notificaciones,
+        alPedirNotificaciones = pedirNotificaciones,
         alAjustarLimite = viewModel::ajustarLimite,
         alCambiarDespertar = viewModel::cambiarHoraDespertar,
         alCambiarDormir = viewModel::cambiarHoraDormir,
@@ -108,6 +118,8 @@ fun ConfiguracionSeccion(
 @Composable
 private fun ContenidoConfiguracion(
     estado: EstadoConfiguracion,
+    faltanNotificaciones: Boolean,
+    alPedirNotificaciones: () -> Unit,
     alAjustarLimite: (Int) -> Unit,
     alCambiarDespertar: (LocalTime) -> Unit,
     alCambiarDormir: (LocalTime) -> Unit,
@@ -117,6 +129,7 @@ private fun ContenidoConfiguracion(
 ) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(28.dp)) {
         Encabezado()
+        if (faltanNotificaciones) NotificacionesApagadas(alPedirNotificaciones)
         LimiteDiario(estado, alAjustarLimite)
         HorarioSueno(estado, alCambiarDespertar, alCambiarDormir, alCambiarColchon, alPedirConsentimiento)
         GruposDeAplicaciones(estado.appsElegidas, alElegirApps)
@@ -140,6 +153,24 @@ private fun Encabezado() {
 private fun Panel(modifier: Modifier = Modifier, contenido: @Composable ColumnScope.() -> Unit) {
     PanelIrregular(modifier.fillMaxWidth(), relleno = ColoresTF.PanelConfiguracion) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 20.dp), content = contenido)
+    }
+}
+
+// MARK: Notificaciones
+
+/** Solo sale si falta el permiso (M12.1). No existe en iOS: allá solo se pide en el onboarding. */
+@Composable
+private fun NotificacionesApagadas(alActivar: () -> Unit) {
+    Panel {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            TituloQueCabe("Tu esquina está muda", 24, Modifier.fillMaxWidth())
+            Text(
+                "Sin notificaciones no podemos gritarte que tu racha está contra las cuerdas ni que se apagó tu protección.",
+                style = ArvoNormal.copy(fontSize = 12.sp),
+                color = ColoresTF.Blanco,
+            )
+            BotonL(ColoresTF.Amarillo, "ACTIVAR", alTocar = alActivar)
+        }
     }
 }
 
@@ -362,7 +393,8 @@ private fun ConfiguracionPreview() = TiempoFueraTheme {
     Column(Modifier.background(ColoresTF.AzulTienda).padding(20.dp)) {
         ContenidoConfiguracion(
             EstadoConfiguracion(limiteDiarioSegundos = 75 * 60, appsElegidas = mapOf(TipoGrupoApps.DISTRACCION to 4)),
-            {}, {}, {}, {}, {}, {},
+            faltanNotificaciones = true,
+            {}, {}, {}, {}, {}, {}, {},
         )
     }
 }

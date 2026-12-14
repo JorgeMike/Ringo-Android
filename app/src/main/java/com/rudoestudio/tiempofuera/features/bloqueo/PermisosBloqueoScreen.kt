@@ -1,9 +1,6 @@
 package com.rudoestudio.tiempofuera.features.bloqueo
 
-import android.Manifest
 import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -53,21 +50,14 @@ fun PermisosBloqueoScreen(
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refrescar() }
-    val pedirNotificaciones = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { viewModel.refrescar() }
+    val pedirNotificaciones = recordarPedirNotificaciones(viewModel::abrirNotificaciones, viewModel::refrescar)
 
     ContenidoPermisos(
         estado = estado,
         guia = GuiasFabricante.para(Build.MANUFACTURER),
         alActivarAccesibilidad = alAbrirAvisoAccesibilidad,
         alActivarAccesoAlUso = viewModel::abrirAccesoAlUso,
-        alActivarNotificaciones = {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !viewModel.notificacionesPedidas) {
-                viewModel.marcarNotificacionesPedidas()
-                pedirNotificaciones.launch(Manifest.permission.POST_NOTIFICATIONS)
-            } else {
-                viewModel.abrirNotificaciones()
-            }
-        },
+        alActivarNotificaciones = pedirNotificaciones,
         alActivarBateria = viewModel::abrirBateria,
         alTerminar = alTerminar,
         alVolver = alVolver,

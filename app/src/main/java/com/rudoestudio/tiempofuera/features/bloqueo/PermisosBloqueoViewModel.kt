@@ -22,10 +22,6 @@ class PermisosBloqueoViewModel @Inject constructor(
     private val _estado = MutableStateFlow(revisor.estado())
     val estado: StateFlow<EstadoPermisos> = _estado.asStateFlow()
 
-    /** Si ya se mostró el diálogo de notificaciones: Android no lo vuelve a mostrar si lo negaron dos veces. */
-    var notificacionesPedidas = false
-        private set
-
     fun refrescar() {
         _estado.value = revisor.estado()
     }
@@ -37,8 +33,4 @@ class PermisosBloqueoViewModel @Inject constructor(
     fun abrirBateria() = permisos.abrirBateria()
 
     fun abrirNotificaciones() = permisos.abrirNotificaciones()
-
-    fun marcarNotificacionesPedidas() {
-        notificacionesPedidas = true
-    }
 }
