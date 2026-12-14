@@ -1,6 +1,9 @@
 package com.rudoestudio.tiempofuera.features.recompensas
 
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.rudoestudio.tiempofuera.domain.habitos.SalidaClaraUseCase
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -45,6 +48,15 @@ class PresentadorRecompensas @Inject constructor() {
     fun presentar(flujo: FlujoRecompensa, salidaClara: Boolean = true) {
         conSalidaClara = salidaClara
         _flujo.value = flujo
+    }
+
+    /**
+     * Deja terminar una animación antes del festejo. No se cancela si se cierra la pantalla: el
+     * festejo trae los sobres y sin él se perderían.
+     */
+    suspend fun presentarTras(esperaMs: Long, flujo: FlujoRecompensa) = withContext(NonCancellable) {
+        delay(esperaMs)
+        presentar(flujo)
     }
 
     fun cerrar() {

@@ -233,13 +233,18 @@ class LigaNivelesViewModel @Inject constructor(
         }
     }
 
-    /** Cobra un nivel y festeja: subida del luchador y sobres. En iOS: `recolectarRecompensa` + `mostrarRecompensaPendiente`. */
-    fun cobrar(nivel: NivelLiga) = cobrar(nivel, ganoLucha = false)
+    /**
+     * Cobra un nivel y festeja: subida del luchador y sobres. En iOS: `recolectarRecompensa` +
+     * `mostrarRecompensaPendiente`.
+     * @param esperaMs lo que falta de la animación de cobro ([AnimacionCobro]) antes del festejo.
+     */
+    fun cobrar(nivel: NivelLiga, esperaMs: Long) =
+        cobrar(nivel, ganoLucha = false) { it?.let { flujo -> presentador.presentarTras(esperaMs, flujo) } }
 
     /** El rival de una barrera; si no trae, el luchador estrella de la liga (como iOS). */
     fun rival(nivel: NivelLiga): Luchador? = nivel.luchadorBarrera ?: _estado.value.liga?.luchadorEstrella
 
-    private fun cobrar(nivel: NivelLiga, ganoLucha: Boolean, alCobrar: (FlujoRecompensa?) -> Unit = { it?.let(presentador::presentar) }) {
+    private fun cobrar(nivel: NivelLiga, ganoLucha: Boolean, alCobrar: suspend (FlujoRecompensa?) -> Unit = { it?.let(presentador::presentar) }) {
         viewModelScope.launch {
             try {
                 val antes = _estado.value.luchador

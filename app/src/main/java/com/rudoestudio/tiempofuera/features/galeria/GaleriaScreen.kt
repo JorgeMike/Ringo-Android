@@ -1,5 +1,8 @@
 package com.rudoestudio.tiempofuera.features.galeria
 
+import com.rudoestudio.tiempofuera.domain.ligas.RecompensaNivel
+import com.rudoestudio.tiempofuera.features.ligas.VueloDePremios
+import com.rudoestudio.tiempofuera.features.ligas.AnimacionCobro
 import com.rudoestudio.tiempofuera.features.recompensas.PinataPantalla
 import com.rudoestudio.tiempofuera.features.onboarding.pasos.FichaCodigoDemo
 import com.rudoestudio.tiempofuera.features.recompensas.RachaActivadaPantalla
@@ -475,6 +478,20 @@ fun GaleriaScreen(alVolver: () -> Unit) {
                 DialogoPantallaCompleta(alAtras = { pinata = false }) {
                     CompartibleRecompensa { PinataPantalla(listOf(Rareza.COMUN, Rareza.RARO, Rareza.EPICO)) { pinata = false } }
                 }
+            }
+        }
+        Seccion("Cobrar nivel · M9.2") {
+            // Solo la animación: no cobra nada.
+            val alcance = rememberCoroutineScope()
+            listOf(false, true).forEach { par ->
+                val cobro = remember { AnimacionCobro() }
+                Box(Modifier.size(260.dp, 110.dp).background(ColoresTF.AzulNoche)) {
+                    VueloDePremios(cobro, RecompensaNivel(10, 20, emptyList()), R.drawable.ringo, par, Modifier.matchParentSize())
+                }
+                BotonLCompacto(
+                    ColoresTF.Verde, if (par) "RECLAMAR (PAR)" else "RECLAMAR (IMPAR)", escala = 0.8f,
+                    alTocar = { alcance.launch { cobro.correr(cobrar = {}, seCobro = { true }, alRecibir = {}) } },
+                )
             }
         }
         Spacer(Modifier.height(32.dp))

@@ -8,6 +8,13 @@ import androidx.compose.ui.unit.DpOffset
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.DialogoPantallaCompleta
 import com.rudoestudio.tiempofuera.domain.luchadores.TipoLuchador
 import androidx.compose.runtime.key
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.animacionesReducidas
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -308,7 +315,7 @@ private fun BarraPruebas(alSumar: (Double) -> Unit, alConstancia: () -> Unit, al
  * en el nivel actual.
  */
 @Composable
-private fun Camino(estado: EstadoLiga, modifier: Modifier, alCobrar: (NivelLiga) -> Unit, alPelear: (NivelLiga) -> Unit) {
+private fun Camino(estado: EstadoLiga, modifier: Modifier, alCobrar: (NivelLiga, Long) -> Unit, alPelear: (NivelLiga) -> Unit) {
     val desplazamiento = rememberScrollState()
     val posiciones = remember { mutableStateMapOf<Int, Pair<Float, Int>>() }
     val actual = estado.progreso?.nivelActualId
@@ -341,15 +348,16 @@ private fun Camino(estado: EstadoLiga, modifier: Modifier, alCobrar: (NivelLiga)
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             estado.visibles.reversed().forEach { nivel ->
-                FilaNivel(
+                // Con llave: al avanzar cambian los niveles a la vista y la animación de cobro es de cada uno.
+                key(nivel.id) { FilaNivel(
                     nivel, estado.estado(nivel), estado.luchador, estado.textoConstancia,
                     Modifier
                         .onGloballyPositioned { posiciones[nivel.id] = it.positionInParent().y to it.size.height }
                         // El adelanto del tramo siguiente se ve apagado (iOS 1.2).
                         .alpha(if (estado.enTramoCerrado(nivel)) 0.45f else 1f),
-                    alCobrar = { alCobrar(nivel) },
+                    alCobrar = { espera -> alCobrar(nivel, espera) },
                     alPelear = { alPelear(nivel) },
-                )
+                ) }
                 // El cartel abre su tramo: va debajo de su primer nivel.
                 estado.tramoQueAbre(nivel)?.let { tramo ->
                     CartelTramo(
@@ -411,14 +419,34 @@ private fun FilaNivel(
     /** Lo que falta de constancia para pelear; `null` si ya se puede. */
     textoConstancia: String?,
     modifier: Modifier,
-    alCobrar: () -> Unit,
+    /** Recibe cuánto esperar antes del festejo, en ms. */
+    alCobrar: (Long) -> Unit,
     alPelear: () -> Unit,
 ) {
+    val cobro = remember { AnimacionCobro() }
+    val alcance = rememberCoroutineScope()
+    val sinAnimaciones = animacionesReducidas()
+    val estadoActual by rememberUpdatedState(estado)
     val haptics = LocalHaptics.current
     val par = nivel.id % 2 == 0
     val barrera = nivel.tipo == TipoNivel.BARRERA
     val actual = estado == EstadoNivel.ACTUAL
-    Column(modifier.offset(x = if (barrera) 0.dp else if (par) (-32).dp else 32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    fun reclamar() {
+        if (sinAnimaciones) {
+            haptics.impacto(EstiloImpacto.MEDIO)
+            alCobrar(0)
+            return
+        }
+        alcance.launch {
+            cobro.correr(
+                cobrar = { alCobrar(AnimacionCobro.SACUDIDA_MS) },
+                seCobro = { withTimeoutOrNull(1_000) { snapshotFlow { estadoActual }.first { it != EstadoNivel.RECOMPENSA_PENDIENTE } } != null },
+                alRecibir = { haptics.impacto(EstiloImpacto.MEDIO) },
+            )
+        }
+    }
+    Box(modifier.offset(x = if (barrera) 0.dp else if (par) (-32).dp else 32.dp)) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
         if (!barrera) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (!par && actual) ImagenPixel(imagenDe(luchador), 94.dp)
@@ -438,10 +466,12 @@ private fun FilaNivel(
                 EstadoNivel.BARRERA_PENDIENTE ->
                     if (textoConstancia == null) BotonL(ColoresTF.Rojo, "A PELEAR", alTocar = alPelear)
                     else BotonL(ColoresTF.Rojo, "A PELEAR", alTocar = {}, habilitado = false)
-                EstadoNivel.RECOMPENSA_PENDIENTE -> BotonL(ColoresTF.Verde, "RECLAMAR", alTocar = { haptics.impacto(EstiloImpacto.MEDIO); alCobrar() })
+                EstadoNivel.RECOMPENSA_PENDIENTE -> BotonL(ColoresTF.Verde, "RECLAMAR", alTocar = ::reclamar, habilitado = !cobro.enCurso)
                 else -> Unit
             }
         }
+    }
+    VueloDePremios(cobro, nivel.recompensa, imagenDe(luchador), par, Modifier.matchParentSize())
     }
 }
 
