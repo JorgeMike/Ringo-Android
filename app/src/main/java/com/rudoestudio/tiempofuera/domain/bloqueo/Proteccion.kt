@@ -12,6 +12,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import javax.inject.Inject
+import javax.inject.Qualifier
 
 // M3.12 y M3.13. En iOS el bloqueo lo aplica el sistema y no se puede apagar sin quitar
 // Screen Time; en Android basta con apagar la accesibilidad (21 s en el spike) o tocar
@@ -99,6 +100,14 @@ class PenalizarProteccionApagadaUseCase @Inject constructor(
 }
 
 /**
+ * Si apagar la protección cuesta la racha. En desarrollo no: reinstalar con `installDebug`
+ * puede apagar la accesibilidad sin que nadie la toque (así se perdió una racha real).
+ */
+@Qualifier
+@Retention(AnnotationRetention.BINARY)
+annotation class CobraProteccionApagada
+
+/**
  * Revisa la protección y actúa: si la apagaron cobra la consecuencia (una vez) y avisa;
  * si está atorada, avisa. Lo llaman el servicio al desconectarse, el vigilante cada
  * 15 min y la app al abrirse (después de "Forzar detención" no corre nada hasta entonces).
@@ -110,6 +119,7 @@ class AtenderProteccionUseCase @Inject constructor(
     private val penalizar: PenalizarProteccionApagadaUseCase,
     private val notificaciones: NotificationService,
     private val reloj: Clock,
+    @param:CobraProteccionApagada private val cobrar: Boolean,
 ) {
     /**
      * @param avisarAtorada `false` al abrir la app: justo después de prender el teléfono el
@@ -135,6 +145,18 @@ class AtenderProteccionUseCase @Inject constructor(
     private suspend fun alApagarse(ahora: Instant) {
         proteccion.registrarApagado(ahora)
         if (proteccion.estado().consecuenciaAplicada) return
+        if (!cobrar) {
+            // También se marca: así avisa una sola vez por apagado.
+            proteccion.marcarConsecuenciaAplicada()
+            AppLogger.warning("Protección apagada: en desarrollo no se cobra")
+            notificaciones.mostrar(
+                ID_NOTIFICACION,
+                "Se apagó tu protección",
+                "Versión de desarrollo: tu racha sigue intacta. Vuelve a prenderla en Tiempo Fuera.",
+                CanalNotificacion.PROTECCION,
+            )
+            return
+        }
         val resultado = penalizar()
         proteccion.marcarConsecuenciaAplicada()
         AppLogger.warning("Protección apagada: $resultado")

@@ -62,7 +62,7 @@ class ProteccionTest {
         override suspend fun marcarConsecuenciaAplicada() { estado = estado.copy(consecuenciaAplicada = true) }
     }
 
-    private fun atender(proteccion: ProteccionRepository, accesibilidad: Boolean, minuto: Int = 0) = AtenderProteccionUseCase(
+    private fun atender(proteccion: ProteccionRepository, accesibilidad: Boolean, minuto: Int = 0, cobrar: Boolean = true) = AtenderProteccionUseCase(
         permisos = object : RevisorPermisos {
             override fun estado() = EstadoPermisos(accesibilidad, accesoAlUso = true, notificaciones = true, sinAhorroBateria = true)
         },
@@ -76,6 +76,7 @@ class ProteccionTest {
         penalizar = penalizar(),
         notificaciones = notificaciones,
         reloj = reloj(hoy, 12, minuto),
+        cobrar = cobrar,
     )
 
     @Test
@@ -90,6 +91,18 @@ class ProteccionTest {
         proteccion.registrarConexion(ahora)
         atender(proteccion, accesibilidad = false, minuto = 30)()
         assertEquals(0, perfiles.actual.protectoresRacha)
+    }
+
+    @Test
+    fun `en desarrollo avisa una vez pero no cobra`() = runTest {
+        perfiles.actual = perfiles.actual.copy(diasRacha = 7, protectoresRacha = 2)
+        val proteccion = ProteccionFake(conectada)
+        assertEquals(DiagnosticoProteccion.APAGADA, atender(proteccion, accesibilidad = false, cobrar = false)())
+        atender(proteccion, accesibilidad = false, minuto = 15, cobrar = false)()
+        assertEquals(7, perfiles.actual.diasRacha)
+        assertEquals(2, perfiles.actual.protectoresRacha)
+        assertEquals(null, historico.obtenerRegistro(hoy))
+        assertEquals(1, notificaciones.mostradas.size)
     }
 
     @Test

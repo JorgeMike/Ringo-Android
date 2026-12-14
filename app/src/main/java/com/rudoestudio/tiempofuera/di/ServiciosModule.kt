@@ -1,9 +1,11 @@
 package com.rudoestudio.tiempofuera.di
 
+import com.rudoestudio.tiempofuera.BuildConfig
 import com.rudoestudio.tiempofuera.core.audio.AudioServiceAndroid
 import com.rudoestudio.tiempofuera.domain.servicios.AudioService
 import com.rudoestudio.tiempofuera.core.hapticos.HapticServiceAndroid
 import com.rudoestudio.tiempofuera.core.notificaciones.NotificationServiceAndroid
+import com.rudoestudio.tiempofuera.domain.bloqueo.CobraProteccionApagada
 import com.rudoestudio.tiempofuera.domain.luchadores.CalculadorDeNivel
 import com.rudoestudio.tiempofuera.domain.luchadores.NivelPoderCalculator
 import com.rudoestudio.tiempofuera.domain.servicios.AlcanceApp
@@ -46,6 +48,11 @@ abstract class ServiciosModule {
 
         @Provides
         fun calculadorDeNivel(): CalculadorDeNivel = NivelPoderCalculator()
+
+        /** Solo la versión publicada cobra la racha al apagar la protección (M3.12). */
+        @Provides
+        @CobraProteccionApagada
+        fun cobraProteccionApagada(): Boolean = !BuildConfig.DEBUG
 
         @Provides
         @Singleton
