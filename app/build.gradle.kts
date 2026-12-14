@@ -9,14 +9,14 @@ plugins {
 
 android {
     namespace = "com.rudoestudio.tiempofuera"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         // ID permanente en Google Play: no cambiarlo después de publicar.
         applicationId = "com.rudoestudio.tiempofuera"
         // 29 = Android 10: los eventos ACTIVITY_RESUMED/PAUSED de UsageStats que usa M3.
         minSdk = 29
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
 

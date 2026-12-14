@@ -22,8 +22,9 @@ tipadas (kotlinx.serialization). Un solo módulo `:app`. Versiones en
 - `applicationId` = `com.rudoestudio.tiempofuera`: es el ID permanente en Google Play,
   **no cambiarlo**.
 - `minSdk 29` (Android 10), porque M3 necesita los eventos `ACTIVITY_RESUMED`/`PAUSED`
-  de UsageStats. `compileSdk`/`targetSdk 35`: falta subirlo al que exija Play al
-  publicar.
+  de UsageStats. `compileSdk`/`targetSdk 36`
+  (Android 16): lo que Play pide a apps nuevas desde el 31/08/2026. Las librerías nativas
+  ya soportan páginas de 16 KB; revisarlo al agregar una nueva.
 
 ## Estructura (espejo de iOS)
 
