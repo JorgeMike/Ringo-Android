@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.features.onboarding.pasos
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -174,6 +175,7 @@ fun FirmaPaso(alContinuar: () -> Unit) {
                 }
             },
     ) {
+        val altoPantalla = maxHeight
         val diametroMax = hypot(maxWidth.value, maxHeight.value) * 1.15f
         val diametro = DIAMETRO_BASE + progreso.value * (diametroMax - DIAMETRO_BASE)
         val recorteCirculo = Modifier.drawWithContent {
@@ -220,7 +222,8 @@ fun FirmaPaso(alContinuar: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            Box(Modifier.padding(top = 100.dp).entrada(EntradaLucha.SELLO, visibles >= 2), contentAlignment = Alignment.Center) {
+            // En pantallas bajas sube, para que el compromiso no tape al luchador.
+            Box(Modifier.padding(top = (altoPantalla - 720.dp).coerceIn(32.dp, 100.dp)).entrada(EntradaLucha.SELLO, visibles >= 2), contentAlignment = Alignment.Center) {
                 Image(painterResource(R.drawable.fondo_titulos2), null)
                 TextoConSombra(
                     "¡Todo listo!", pirata(46), Modifier.offset(y = (-5).dp),
@@ -267,7 +270,7 @@ private fun Estrellas(color: Color) {
     // Sin `unbounded`, la caja las encogería al tamaño de la pantalla.
     Image(painterResource(R.drawable.estrella_fondo), null, colorFilter = filtro, modifier = Modifier.wrapContentSize(unbounded = true))
     Image(painterResource(R.drawable.estrella2_fondo), null, colorFilter = filtro, modifier = Modifier.wrapContentSize(unbounded = true).offset(40.dp, (-50).dp))
-    Image(painterResource(R.drawable.estrella3_fondo), null, colorFilter = filtro, modifier = Modifier.wrapContentSize(unbounded = true).offset(30.dp, (-60).dp))
+    Image(painterResource(R.drawable.estrella3_fondo), null, colorFilter = filtro, modifier = Modifier.wrapContentSize(unbounded = true).size(1472.dp, 1638.dp).offset(30.dp, (-60).dp))
 }
 
 /**
@@ -300,13 +303,16 @@ fun RecompensaPaso(regresa: Boolean, alContinuar: () -> Unit) {
             contentScale = ContentScale.Crop,
             modifier = Modifier.width(maxWidth).height(maxHeight * 1.4f).offset(y = (-220).dp),
         )
-        Column(Modifier.fillMaxSize().padding(top = 56.dp, bottom = 36.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        val baja = this.maxHeight < 800.dp
+        val escalaGrupo = (this.maxHeight / 800.dp).coerceIn(0.75f, 1f)
+        Column(Modifier.fillMaxSize().padding(top = if (baja) 32.dp else 56.dp, bottom = if (baja) 20.dp else 36.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Titulo(
                 if (regresa) "¡Qué bueno" else "¡Felicidades!", if (regresa) "verte!" else "terminaste",
                 Modifier.entrada(EntradaLucha.SELLO, visibles >= 1),
             )
-            Spacer(Modifier.weight(1f))
-            Box(Modifier.padding(top = 15.dp), contentAlignment = Alignment.Center) {
+            // El sobre cuelga por debajo del grupo: en pantallas bajas el aire va abajo.
+            Spacer(Modifier.weight(if (baja) 0.3f else 1f))
+            Box(Modifier.padding(top = 15.dp).graphicsLayer { scaleX = escalaGrupo; scaleY = escalaGrupo }, contentAlignment = Alignment.Center) {
                 ImagenPixel(
                     R.drawable.flay_fernandez, 160.dp,
                     Modifier.offset(x = (-110).dp, y = yIzq.dp).entrada(EntradaLucha.POP, visibles >= 2).rotate(-15f),

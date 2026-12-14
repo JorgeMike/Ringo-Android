@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import com.rudoestudio.tiempofuera.R
 import com.rudoestudio.tiempofuera.core.designsystem.AssetsIos
 import com.rudoestudio.tiempofuera.core.designsystem.ColoresTF
+import com.rudoestudio.tiempofuera.core.designsystem.ConLetraFija
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonL
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonS
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.DiagonalShape
@@ -66,8 +67,8 @@ import com.rudoestudio.tiempofuera.core.designsystem.componentes.centrarEn
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.saturacion
 import com.rudoestudio.tiempofuera.domain.misiones.ConfiguracionMision
 import com.rudoestudio.tiempofuera.domain.misiones.Mision
-import com.rudoestudio.tiempofuera.domain.misiones.SesionLagartijas
 import com.rudoestudio.tiempofuera.domain.misiones.SeguimientoApps
+import com.rudoestudio.tiempofuera.domain.misiones.SesionLagartijas
 import com.rudoestudio.tiempofuera.domain.misiones.TipoMision
 import com.rudoestudio.tiempofuera.features.ligas.PunoDemo
 
@@ -87,7 +88,7 @@ internal fun tieneDemo(tipo: TipoMision?): Boolean = tipo in setOf(
 
 /** La demo de cada tipo de misión. En iOS: `MisionPreviaView.demo`. */
 @Composable
-internal fun DemoMision(mision: Mision, luchador: Int) {
+internal fun DemoMision(mision: Mision, luchador: Int) = ConLetraFija {
     val c = mision.configuracion
     when (mision.tipoMision) {
         TipoMision.TIEMPO -> DemoTiempoVista(c, luchador)
@@ -390,11 +391,11 @@ private fun DemoLagartijasVista(c: ConfiguracionMision, luchador: Int) = Replica
         SesionLagartijas.Estado.LISTO, SesionLagartijas.Estado.COMPLETADO -> ColoresTF.Verde
         SesionLagartijas.Estado.EN_PROGRESO -> if (f.cerca) ColoresTF.Verde else ColoresTF.Amarillo
     }
-    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.padding(top = 8.dp, bottom = 34.dp)) {
-            Box(Modifier.size(200.dp).offset(10.dp, 15.dp).rotate(-2f).background(Color.Black, DiagonalShape(18.dp)))
+    Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Box(Modifier.padding(top = 8.dp, bottom = 30.dp)) {
+            Box(Modifier.size(172.dp).offset(10.dp, 15.dp).rotate(-2f).background(Color.Black, DiagonalShape(18.dp)))
             Box(
-                Modifier.size(200.dp).background(Color(0xFF2E2E2E)).clipToBounds().border(if (f.cerca) 5.dp else 3.dp, borde),
+                Modifier.size(172.dp).background(Color(0xFF2E2E2E)).clipToBounds().border(if (f.cerca) 5.dp else 3.dp, borde),
                 contentAlignment = Alignment.Center,
             ) {
                 ImagenPixel(luchador, 110.dp, Modifier.graphicsLayer { val e = 0.7f + f.cercania.toFloat() * 0.75f; scaleX = e; scaleY = e })

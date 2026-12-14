@@ -186,7 +186,7 @@ internal fun PinataPantalla(rarezas: List<Rareza>, alAbrir: () -> Unit) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Image(painterResource(R.drawable.estrella_fondo), null, colorFilter = celeste, modifier = Modifier.wrapContentSize(unbounded = true))
             Image(painterResource(R.drawable.estrella2_fondo), null, colorFilter = celeste, modifier = Modifier.wrapContentSize(unbounded = true).offset(40.dp, (-50).dp))
-            Image(painterResource(R.drawable.estrella3_fondo), null, colorFilter = celeste, modifier = Modifier.wrapContentSize(unbounded = true).offset(30.dp, (-60).dp))
+            Image(painterResource(R.drawable.estrella3_fondo), null, colorFilter = celeste, modifier = Modifier.wrapContentSize(unbounded = true).size(1472.dp, 1638.dp).offset(30.dp, (-60).dp))
         }
         Box(Modifier.fillMaxSize().alpha(destello.value).background(Color.White))
         if (explotando) {

@@ -165,7 +165,7 @@ fun MisionCard(
                         mision.titulo,
                         TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold, fontSize = 16.sp),
                         ColoresTF.Blanco, ColoresTF.Negro, 4.dp,
-                        maxLineas = 1,
+                        maxLineas = 2,
                     )
                     Text(
                         aviso ?: mision.descripcion,

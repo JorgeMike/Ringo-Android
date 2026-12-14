@@ -34,6 +34,5 @@ fun TiempoFueraTheme(contenido: @Composable () -> Unit) {
     MaterialTheme(
         colorScheme = esquemaTF,
         typography = TipografiaTF,
-        content = contenido,
-    )
+    ) { ConDensidadDeDiseno(contenido) }
 }

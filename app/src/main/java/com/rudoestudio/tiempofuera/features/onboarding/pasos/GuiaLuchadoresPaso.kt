@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -45,6 +46,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -55,6 +57,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.rudoestudio.tiempofuera.R
 import com.rudoestudio.tiempofuera.core.designsystem.ColoresTF
+import com.rudoestudio.tiempofuera.core.designsystem.ConLetraFija
 import com.rudoestudio.tiempofuera.core.designsystem.TiempoFueraTheme
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.BarraProgresoParalelogramo
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonL
@@ -109,14 +112,18 @@ fun GuiaLuchadoresPaso(alContinuar: () -> Unit, @DrawableRes luchador: Int = R.d
             contentScale = ContentScale.Crop,
             modifier = Modifier.width(maxWidth).height(maxHeight * 1.4f).offset(y = (-220).dp),
         )
+        // En pantallas bajas se aprieta el aire y luego la demo, para que el botón siempre quepa.
+        val extraLetra = 130.dp * (LocalDensity.current.fontScale - 1f).coerceAtLeast(0f)
+        val baja = maxHeight - extraLetra < 800.dp
+        val escalaDemo = ((maxHeight - extraLetra - 750.dp + ALTO_DEMO) / ALTO_DEMO).coerceIn(0.6f, 1f)
         // Cada página repite su entrada: título, demo, texto y botón.
         key(pagina) {
             val p = PaginasGuia[pagina]
             val visibles = rememberGuion(listOf(150L, 200L, 250L, 350L))
             Column(
-                Modifier.fillMaxSize().padding(top = 64.dp, bottom = 36.dp),
+                Modifier.fillMaxSize().padding(top = if (baja) 32.dp else 64.dp, bottom = if (baja) 20.dp else 36.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(20.dp),
+                verticalArrangement = Arrangement.spacedBy(if (baja) 12.dp else 20.dp),
             ) {
                 Titulo(
                     p.primario, p.secundario,
@@ -131,12 +138,23 @@ fun GuiaLuchadoresPaso(alContinuar: () -> Unit, @DrawableRes luchador: Int = R.d
                         .fillMaxWidth()
                         .entrada(EntradaLucha.POP, visibles >= 2),
                 ) {
-                    Box(Modifier.fillMaxWidth().height(290.dp).padding(vertical = 20.dp), contentAlignment = Alignment.Center) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(ALTO_DEMO * escalaDemo)
+                            .wrapContentHeight(unbounded = true)
+                            .height(ALTO_DEMO)
+                            .graphicsLayer { scaleX = escalaDemo; scaleY = escalaDemo }
+                            .padding(vertical = 20.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        ConLetraFija {
                         when (pagina) {
                             0 -> DemoLuchador(luchador)
                             1 -> DemoTipos()
                             2 -> DemoMisiones(luchador)
                             else -> DemoLiga()
+                        }
                         }
                     }
                 }
@@ -155,6 +173,8 @@ fun GuiaLuchadoresPaso(alContinuar: () -> Unit, @DrawableRes luchador: Int = R.d
         }
     }
 }
+
+private val ALTO_DEMO = 290.dp
 
 @Composable
 private fun IndicadorPaginas(pagina: Int, total: Int) {

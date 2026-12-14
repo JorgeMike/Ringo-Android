@@ -88,6 +88,7 @@ import com.rudoestudio.tiempofuera.R
 import com.rudoestudio.tiempofuera.core.designsystem.Arvo
 import com.rudoestudio.tiempofuera.core.designsystem.AssetsIos
 import com.rudoestudio.tiempofuera.core.designsystem.ColoresTF
+import com.rudoestudio.tiempofuera.core.designsystem.ConLetraFija
 import com.rudoestudio.tiempofuera.core.designsystem.TiempoFueraTheme
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.AccionPopup
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.AlertaRingo
@@ -730,7 +731,7 @@ private object MedidasVendedor {
 }
 
 @Composable
-private fun BurbujaDialogo(texto: String, modifier: Modifier = Modifier) {
+private fun BurbujaDialogo(texto: String, modifier: Modifier = Modifier) = ConLetraFija { // su alto es fijo
     val forma = remember { BurbujaShape() }
     Text(
         texto,

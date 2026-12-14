@@ -1,42 +1,20 @@
 package com.rudoestudio.tiempofuera.features.onboarding.pasos
 
-import kotlinx.coroutines.delay
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.CuadrilateroIrregular
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.unit.sp
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.EntradaLucha
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.PanelOnboarding
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.desvanecidoInferior
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.entrada
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.rememberGuion
-import com.rudoestudio.tiempofuera.domain.perfil.ValidadorEdad
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -49,9 +27,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
@@ -71,6 +52,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -80,33 +62,51 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rudoestudio.tiempofuera.R
 import com.rudoestudio.tiempofuera.core.designsystem.ColoresTF
 import com.rudoestudio.tiempofuera.core.designsystem.TiempoFueraTheme
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.BannerError
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonL
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.ImagenPixel
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonS
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.CuadrilateroIrregular
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.DiagonalShape
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.EntradaLucha
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.IconoBotonS
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.ImagenPixel
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.PanelOnboarding
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.ParalelogramoShape
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.TextoConSombra
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.TextoQueCabe
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.Titulo
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.desvanecidoInferior
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.entrada
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.rememberGuion
 import com.rudoestudio.tiempofuera.domain.misiones.DivisionMision
 import com.rudoestudio.tiempofuera.domain.onboarding.ReglasOnboarding
 import com.rudoestudio.tiempofuera.domain.perfil.PropositoUsuario
 import com.rudoestudio.tiempofuera.domain.perfil.TipoPersonalidad
+import com.rudoestudio.tiempofuera.domain.perfil.ValidadorEdad
 import com.rudoestudio.tiempofuera.features.onboarding.DatosCapturados
 import com.rudoestudio.tiempofuera.features.onboarding.DatosViewModel
 import com.rudoestudio.tiempofuera.features.onboarding.EstadoDatos
@@ -117,6 +117,7 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlin.math.absoluteValue
+import kotlinx.coroutines.delay
 
 // Pasos 4 a 7 del onboarding: quién eres y qué quieres.
 
@@ -344,7 +345,7 @@ fun MetaPaso(inicial: PropositoUsuario, alContinuar: (PropositoUsuario) -> Unit)
             opciones.forEachIndexed { i, proposito ->
                 Row(Modifier.entrada(EntradaLucha.POP, visibles >= 3 + i), verticalAlignment = Alignment.CenterVertically) {
                     PlacaChueca(240.dp, 40.dp) {
-                        Text(proposito.titulo, style = arvo(16), color = ColoresTF.Blanco, modifier = Modifier.align(Alignment.Center).offset(x = (-10).dp))
+                        TextoQueCabe(proposito.titulo, arvo(16), ColoresTF.Blanco, Modifier.align(Alignment.Center).padding(start = 18.dp, end = 30.dp))
                     }
                     BotonS(
                         ColoresTF.Amarillo,
@@ -372,6 +373,7 @@ private fun bando(tipo: TipoPersonalidad) = when (tipo) {
 
 private val ANCHO_TARJETA = 260.dp
 private val ALTO_TARJETA = 420.dp
+private val ALTO_TARJETA_MINIMO = 300.dp
 private val SEPARACION_TARJETAS = 20.dp
 private const val INCLINACION_MAXIMA = 12f
 
@@ -395,6 +397,8 @@ fun BandoPaso(inicial: TipoPersonalidad, alContinuar: (TipoPersonalidad) -> Unit
             }
             BoxWithConstraints(Modifier.fillMaxWidth().weight(1f).entrada(EntradaLucha.APARECE, visibles >= 2)) {
                 val lado = ((maxWidth - ANCHO_TARJETA) / 2).coerceAtLeast(0.dp)
+                // 20 dp de la sombra y 20 de aire: en pantallas bajas la carta se acorta.
+                val alto = (maxHeight - 60.dp).coerceIn(ALTO_TARJETA_MINIMO, ALTO_TARJETA)
                 HorizontalPager(
                     pagina,
                     pageSize = PageSize.Fixed(ANCHO_TARJETA),
@@ -405,6 +409,7 @@ fun BandoPaso(inicial: TipoPersonalidad, alContinuar: (TipoPersonalidad) -> Unit
                     val distancia = (pagina.currentPage - i) + pagina.currentPageOffsetFraction
                     TarjetaBando(
                         tipos[i],
+                        alto,
                         Modifier.graphicsLayer {
                             val d = -distancia
                             rotationZ = d * INCLINACION_MAXIMA
@@ -447,7 +452,7 @@ private fun IndicadorBandos(actual: Int, tipos: List<TipoPersonalidad>, modifier
 }
 
 @Composable
-private fun TarjetaBando(tipo: TipoPersonalidad, modifier: Modifier = Modifier) {
+private fun TarjetaBando(tipo: TipoPersonalidad, alto: Dp, modifier: Modifier = Modifier) {
     val b = bando(tipo)
     val forma = DiagonalShape(10.dp)
     val flote = rememberInfiniteTransition(label = "bando")
@@ -455,7 +460,7 @@ private fun TarjetaBando(tipo: TipoPersonalidad, modifier: Modifier = Modifier) 
     val y2 by flote.animateFloat(18f, 6f, infiniteRepeatable(tween(1900, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "der")
     val y3 by flote.animateFloat(8f, -8f, infiniteRepeatable(tween(2200, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "centro")
 
-    Box(modifier.size(ANCHO_TARJETA, ALTO_TARJETA)) {
+    Box(modifier.size(ANCHO_TARJETA, alto)) {
         Box(Modifier.fillMaxSize().offset(20.dp, 20.dp).background(Color.Black, forma))
         Column(
             Modifier
@@ -465,19 +470,17 @@ private fun TarjetaBando(tipo: TipoPersonalidad, modifier: Modifier = Modifier) 
                 .border(BorderStroke(2.dp, Color.Black), forma),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.fillMaxWidth().height(ALTO_TARJETA * 0.45f).padding(top = 15.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().height(alto * 0.45f).padding(top = 15.dp), contentAlignment = Alignment.Center) {
                 Image(painterResource(b.fondo), null, contentScale = ContentScale.Fit, modifier = Modifier.requiredSize(b.anchoFondo, 195.dp))
                 ImagenPixel(b.luchadores[0], 125.dp, Modifier.offset(x = ANCHO_TARJETA * -0.28f, y = y1.dp).rotate(-15f))
                 ImagenPixel(b.luchadores[1], 125.dp, Modifier.offset(x = ANCHO_TARJETA * 0.28f, y = y2.dp).rotate(15f).graphicsLayer { scaleX = -1f })
                 ImagenPixel(b.luchadores[2], 145.dp, Modifier.offset(y = y3.dp))
             }
             TextoConSombra(tipo.nombreVisible, pirata(36), colorSombra = b.colorObscuro)
-            Text(
-                tipo.descripcion,
-                style = arvo(16),
-                color = ColoresTF.Blanco.copy(alpha = 0.9f),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 24.dp).padding(top = 6.dp),
+            TextoQueCabe(
+                tipo.descripcion, arvo(16), ColoresTF.Blanco.copy(alpha = 0.9f),
+                Modifier.padding(horizontal = 24.dp).padding(top = 6.dp, bottom = 10.dp),
+                maxLineas = Int.MAX_VALUE, alineacion = TextAlign.Center,
             )
         }
     }
@@ -558,8 +561,8 @@ private fun TarjetaDivision(division: DivisionMision, elegida: Boolean, habilita
             Row(Modifier.fillMaxSize().padding(start = 16.dp, end = 40.dp), verticalAlignment = Alignment.CenterVertically) {
                 Image(painterResource(icono(division)), null, Modifier.size(56.dp))
                 Column(Modifier.padding(start = 10.dp)) {
-                    Text(division.titulo, style = pirata(22), color = ColoresTF.Blanco, maxLines = 1)
-                    Text(division.descripcion, style = arvo(13), color = ColoresTF.Blanco, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    TextoQueCabe(division.titulo, pirata(22), ColoresTF.Blanco)
+                    TextoQueCabe(division.descripcion, arvo(13), ColoresTF.Blanco, maxLineas = 2)
                 }
             }
         }

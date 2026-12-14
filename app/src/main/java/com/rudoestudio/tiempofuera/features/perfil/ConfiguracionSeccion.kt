@@ -1,7 +1,5 @@
 package com.rudoestudio.tiempofuera.features.perfil
 
-import com.rudoestudio.tiempofuera.domain.servicios.Sonido
-import com.rudoestudio.tiempofuera.core.audio.LocalAudio
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -55,6 +53,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rudoestudio.tiempofuera.R
+import com.rudoestudio.tiempofuera.core.audio.LocalAudio
 import com.rudoestudio.tiempofuera.core.designsystem.Arvo
 import com.rudoestudio.tiempofuera.core.designsystem.ColoresTF
 import com.rudoestudio.tiempofuera.core.designsystem.PirataOne
@@ -66,12 +65,14 @@ import com.rudoestudio.tiempofuera.core.designsystem.componentes.CuadrilateroIrr
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.EtiquetaHora
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.IconoBotonS
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.PanelIrregular
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.TextoQueCabe
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.TituloGrande
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.TituloQueCabe
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.formaDetras
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.saturacion
 import com.rudoestudio.tiempofuera.domain.configuracion.TipoGrupoApps
 import com.rudoestudio.tiempofuera.domain.privacidad.TratamientoSensible
+import com.rudoestudio.tiempofuera.domain.servicios.Sonido
 import com.rudoestudio.tiempofuera.features.bloqueo.PermisosBloqueoViewModel
 import com.rudoestudio.tiempofuera.features.bloqueo.recordarPedirNotificaciones
 import com.rudoestudio.tiempofuera.features.privacidad.AvisoConsentimiento
@@ -211,6 +212,7 @@ private fun BotonAjuste(subir: Boolean, habilitado: Boolean, alTocar: () -> Unit
 
 // MARK: Horario de sueño
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HorarioSueno(
     estado: EstadoConfiguracion,
@@ -225,19 +227,28 @@ private fun HorarioSueno(
         Panel {
             Column(Modifier.alpha(if (autorizado) 1f else 0.5f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 TituloQueCabe("Z z z...  Horario de sueño", 24, Modifier.fillMaxWidth(), Alignment.CenterStart)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Si no caben las dos horas, la de dormir baja de renglón.
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Image(painterResource(R.drawable.sol_icon), null, Modifier.size(28.dp))
                     EtiquetaHora("Despiertas a las", hora(estado.sueno.horaInicioDia), alCambiarDespertar, compacta = true, habilitada = autorizado)
-                    Spacer(Modifier.width(18.dp))
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Image(painterResource(R.drawable.luna_icon), null, Modifier.size(18.dp, 28.dp))
                     EtiquetaHora("Te duermes a las", hora(estado.sueno.horaFinDia), alCambiarDormir, compacta = true, habilitada = autorizado)
+                    }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Tiempo de colchón", style = ArvoBold.copy(fontSize = 15.sp), color = ColoresTF.Blanco)
+                    TextoQueCabe("Tiempo de colchón", ArvoBold.copy(fontSize = 15.sp), ColoresTF.Blanco, Modifier.weight(1f, fill = false))
                     Text(
                         "${estado.sueno.colchonUso} min",
                         style = ArvoBold.copy(fontSize = 15.sp),
                         color = ColoresTF.Blanco,
+                        maxLines = 1,
+                        softWrap = false,
                         modifier = Modifier
                             .background(ColoresTF.CajaValor)
                             .clickable(enabled = autorizado, role = Role.Button) { editandoColchon = true }
@@ -335,7 +346,7 @@ private fun Grupo(@DrawableRes icono: Int, nombre: String, cantidad: Int, modifi
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Image(painterResource(icono), null, Modifier.size(34.dp))
-            Text(nombre, style = ArvoBold.copy(fontSize = 16.sp), color = ColoresTF.Blanco)
+            TextoQueCabe(nombre, ArvoBold.copy(fontSize = 16.sp), ColoresTF.Blanco)
         }
         BotonEtiquetaApps(if (cantidad > 0) "$cantidad ${if (cantidad == 1) "app seleccionada" else "apps seleccionadas"}" else "Elegir apps", nombre, alTocar)
     }

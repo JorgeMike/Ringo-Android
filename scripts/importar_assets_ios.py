@@ -14,7 +14,9 @@ recursos (no hace falta Inkscape): solo regenera la tabla y `AssetsIos.kt`.
 - PNG  -> res/drawable-nodpi/  (iOS los tiene en una sola escala "1x": no se reescalan)
 - SVG  -> res/drawable-xxxhdpi/ rasterizados a 4x con Inkscape. 9 SVG traen imágenes
           incrustadas y otros usan máscaras, que VectorDrawable no soporta; así todos
-          quedan igual que en iOS. 1 pt de iOS = 1 dp de Android.
+          quedan igual que en iOS. 1 pt de iOS = 1 dp de Android. Los que a 4x ocupan más de
+          100 MB en memoria van a drawable-nodpi/ con 2560 px de lado mayor: Android truena al
+          dibujar algo más grande. Esos no traen su tamaño en dp: hay que darlo en Compose.
 - WAV  -> res/raw/
 - JPEG -> res/drawable-nodpi/ como .jpg, igual que los PNG (fotos de ejemplo de las demos).
 - Nombre del recurso = nombre del imageset/dataset en snake_case (Android solo acepta
@@ -23,6 +25,7 @@ recursos (no hace falta Inkscape): solo regenera la tabla y `AssetsIos.kt`.
 import json
 import re
 import shutil
+import struct
 import subprocess
 import sys
 import unicodedata
@@ -35,6 +38,9 @@ XCASSETS_DEFAULT = RAIZ.parent / "TiempoFuera-iOS/Ringo-iOS/Assets.xcassets"
 # se traen los que la app no tiene (p. ej. FondoEstrellaWidget), con la carpeta "Ringo-Widget".
 XCASSETS_WIDGET = RAIZ.parent / "TiempoFuera-iOS/Ringo-Widget/Assets.xcassets"
 ESCALA_SVG = 4  # xxxhdpi
+# `RecordingCanvas.MAX_BITMAP_SIZE` de Android: un bitmap más grande cierra la app.
+BYTES_MAXIMOS = 100 * 1024 * 1024
+LADO_MAXIMO = 2560
 # Lo que generó la última corrida, para borrarlo antes de la siguiente.
 LISTA_GENERADOS = RAIZ / "scripts/assets_importados.txt"
 MAPA_KOTLIN = RAIZ / "app/src/main/java/com/rudoestudio/tiempofuera/core/designsystem/AssetsIos.kt"
@@ -51,6 +57,25 @@ def snake(nombre: str) -> str:
     if not s or s[0].isdigit():
         s = "img_" + s
     return s
+
+
+def tamano_png(ruta: Path) -> tuple[int, int]:
+    return struct.unpack(">II", ruta.read_bytes()[16:24])
+
+
+def rasterizar(svg: Path, nombre: str) -> Path:
+    """El SVG a 4x, o a [LADO_MAXIMO] en drawable-nodpi si a 4x no cabe en memoria."""
+    destino = RES / "drawable-xxxhdpi" / f"{nombre}.png"
+    exportar = ["inkscape", str(svg), "--export-type=png"]
+    subprocess.run([*exportar, f"--export-dpi={96 * ESCALA_SVG}", f"--export-filename={destino}"], check=True, capture_output=True)
+    ancho, alto = tamano_png(destino)
+    if ancho * alto * 4 <= BYTES_MAXIMOS:
+        return destino
+    destino.unlink()
+    destino = RES / "drawable-nodpi" / f"{nombre}.png"
+    lado = "width" if ancho >= alto else "height"
+    subprocess.run([*exportar, f"--export-{lado}={LADO_MAXIMO}", f"--export-filename={destino}"], check=True, capture_output=True)
+    return destino
 
 
 def archivo_de(set_dir: Path, extension: str) -> Path | None:
@@ -121,16 +146,13 @@ def main() -> int:
         carpeta = destinos[tipo]
         if solo_tablas:
             destino = carpeta / f"{nombre}.{tipo if tipo in ('wav', 'jpg') else 'png'}"
+            if not destino.exists():  # un SVG que no cupo a 4x
+                destino = RES / "drawable-nodpi" / destino.name
         elif tipo in ("png", "jpg"):
             destino = carpeta / f"{nombre}.{tipo}"
             shutil.copyfile(origen, destino)
         elif tipo == "svg":
-            destino = carpeta / f"{nombre}.png"
-            subprocess.run(
-                ["inkscape", str(origen), "--export-type=png",
-                 f"--export-dpi={96 * ESCALA_SVG}", f"--export-filename={destino}"],
-                check=True, capture_output=True,
-            )
+            destino = rasterizar(origen, nombre)
         else:
             destino = carpeta / f"{nombre}.wav"
             shutil.copyfile(origen, destino)

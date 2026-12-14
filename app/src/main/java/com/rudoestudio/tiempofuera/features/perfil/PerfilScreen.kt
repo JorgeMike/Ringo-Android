@@ -1,6 +1,5 @@
 package com.rudoestudio.tiempofuera.features.perfil
 
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.animacionesReducidas
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -25,6 +24,8 @@ import com.rudoestudio.tiempofuera.core.designsystem.componentes.EtiquetaSeccion
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.FondoTienda
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.PanelIrregular
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.TituloGrande
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.TituloQueCabe
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.animacionesReducidas
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.desvanecidoInferior
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.fondoFranja
 
@@ -257,6 +258,7 @@ private fun ContenidoPerfil(
  * Tu luchador flotando, tu correo y tus cuatro números sobre una franja. En iOS:
  * `UserProfileEditView.resumenPerfil`.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ResumenPerfil(perfil: UserProfile, email: String) {
     val l = perfil.luchadorSeleccionado
@@ -275,9 +277,9 @@ private fun ResumenPerfil(perfil: UserProfile, email: String) {
             modifier = Modifier.graphicsLayer { translationY = flotando * density },
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            TituloGrande(email.ifBlank { l.nombre }, if (email.length > 18) 20 else 26)
+            TituloQueCabe(email.ifBlank { l.nombre }, 26, Modifier.fillMaxWidth(), Alignment.CenterStart)
             val racha = RachaVigencia.diasVigentes(perfil.diasRacha, perfil.lastActivityDate)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Dato(R.drawable.moneda_icon, perfil.monedas, "monedas")
                 Dato(R.drawable.protector_racha_icon, perfil.protectoresRacha, "protectores de racha")
                 Dato(R.drawable.puntos_poder_icon, perfil.puntosPoder, "puntos de poder")
@@ -352,7 +354,7 @@ private fun FilaNavegable(titulo: String, detalle: String, alTocar: () -> Unit) 
             .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(titulo, style = arvoBold(14), color = ColoresTF.Blanco)
             Text(detalle, style = TextStyle(fontFamily = Arvo, fontSize = 12.sp), color = ColoresTF.Blanco.copy(alpha = 0.8f))
         }

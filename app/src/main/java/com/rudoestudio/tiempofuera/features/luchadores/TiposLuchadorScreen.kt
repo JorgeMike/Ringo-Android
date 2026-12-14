@@ -6,6 +6,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -110,6 +112,7 @@ private fun Ciclo() {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun Fila(tipo: TipoLuchador, esTuyo: Boolean) {
     Row(
@@ -133,7 +136,7 @@ private fun Fila(tipo: TipoLuchador, esTuyo: Boolean) {
                 }
             }
             Text(tipo.estilo, style = TextStyle(fontFamily = Arvo, fontSize = 13.sp), color = ColoresTF.Blanco)
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Enfrentamiento("Le gana a", tipo.leGanaA, siNadie = "Todos")
                 Enfrentamiento("Pierde con", tipo.pierdeContra, siNadie = "Nadie")
             }
@@ -148,7 +151,7 @@ private fun Enfrentamiento(titulo: String, tipo: TipoLuchador?, siNadie: String)
         if (tipo != null) {
             Image(painterResource(tipo.icono), tipo.clave, Modifier.size(24.dp))
         } else {
-            Text(siNadie, style = ArvoBold.copy(fontSize = 12.sp), color = ColoresTF.Amarillo)
+            Text(siNadie, style = ArvoBold.copy(fontSize = 12.sp), color = ColoresTF.Amarillo, maxLines = 1, softWrap = false)
         }
     }
 }

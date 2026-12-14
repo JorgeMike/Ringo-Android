@@ -127,13 +127,15 @@ fun EtiquetaIrregular(texto: String, modifier: Modifier = Modifier, ancho: Dp = 
     val forma = CuadrilateroIrregular.Etiqueta
     Box(
         modifier
-            .size(ancho, alto)
+            // Mínimos y no fijos: con la letra del sistema grande, la placa crece con el texto.
+            .defaultMinSize(ancho, alto)
             .formaDetras(forma, ColoresTF.AzulNoche, DpOffset(4.dp, 10.dp))
             .background(ColoresTF.Azul, forma)
-            .border(2.dp, ColoresTF.Blanco, forma),
+            .border(2.dp, ColoresTF.Blanco, forma)
+            .padding(horizontal = 12.dp, vertical = 4.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(texto, style = arvoBold(18), color = ColoresTF.Blanco, maxLines = 1)
+        TextoQueCabe(texto, arvoBold(18), ColoresTF.Blanco)
     }
 }
 
@@ -284,7 +286,7 @@ fun ContadorRecurso(@DrawableRes icono: Int, valor: Int, etiquetaAccesibilidad: 
                 .padding(start = 30.dp, end = 18.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(NumberFormat.getIntegerInstance().format(valor), style = arvoBold(24), color = ColoresTF.Negro, maxLines = 1)
+            TextoQueCabe(NumberFormat.getIntegerInstance().format(valor), arvoBold(24), ColoresTF.Negro, escalaMinima = 0.5f)
         }
         Box(Modifier.align(Alignment.CenterStart).offset(x = (-22).dp)) {
             Image(

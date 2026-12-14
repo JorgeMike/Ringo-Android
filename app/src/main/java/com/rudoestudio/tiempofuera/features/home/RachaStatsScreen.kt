@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
@@ -41,12 +42,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -70,6 +71,7 @@ import com.rudoestudio.tiempofuera.R
 import com.rudoestudio.tiempofuera.core.designsystem.Arvo
 import com.rudoestudio.tiempofuera.core.designsystem.AssetsIos
 import com.rudoestudio.tiempofuera.core.designsystem.ColoresTF
+import com.rudoestudio.tiempofuera.core.designsystem.ConLetraFija
 import com.rudoestudio.tiempofuera.core.designsystem.TiempoFueraTheme
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.BannerError
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonLCompacto
@@ -190,7 +192,7 @@ private fun Encabezado(dias: Int, record: Int, estado: EstadoRacha) {
 
 /** Pone cada hijo centrado en su punto de [puntos], sin recortarlo, en un lienzo fijo. */
 @Composable
-private fun Lienzo(ancho: Dp, alto: Dp, puntos: List<DpOffset>, modifier: Modifier = Modifier, contenido: @Composable () -> Unit) {
+private fun Lienzo(ancho: Dp, alto: Dp, puntos: List<DpOffset>, modifier: Modifier = Modifier, contenido: @Composable () -> Unit) = ConLetraFija {
     Layout(contenido, modifier.size(ancho, alto)) { medibles, restricciones ->
         val colocables = medibles.map { it.measure(Constraints()) }
         layout(restricciones.maxWidth, restricciones.maxHeight) {
@@ -379,7 +381,7 @@ private fun FilaRecord(imagen: String, titulo: String, detalle: String, silueta:
     Row(
         Modifier
             .fillMaxWidth()
-            .height(46.dp)
+            .heightIn(min = 46.dp)
             .fondoFranja()
             .padding(start = 12.dp, end = 16.dp)
             .semantics(mergeDescendants = true) {},
@@ -394,7 +396,7 @@ private fun FilaRecord(imagen: String, titulo: String, detalle: String, silueta:
                 colorFilter = if (silueta) ColorFilter.tint(ColoresTF.AzulNoche) else null,
             )
         }
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(titulo, style = arvo(15), color = ColoresTF.Blanco, maxLines = 1)
             Text(detalle, style = arvo(11, negrita = false), color = ColoresTF.Blanco, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }

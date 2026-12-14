@@ -1,13 +1,5 @@
 package com.rudoestudio.tiempofuera.features.recompensas
 
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.rememberGuion
-import com.rudoestudio.tiempofuera.domain.servicios.Sonido
-import com.rudoestudio.tiempofuera.core.audio.LocalAudio
-import androidx.compose.foundation.layout.fillMaxWidth
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonLCompacto
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.PopupRingo
-import com.rudoestudio.tiempofuera.domain.perfil.ActivarRachaUseCase
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.CuadrilateroIrregular
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -21,10 +13,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
@@ -46,24 +40,33 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rudoestudio.tiempofuera.R
+import com.rudoestudio.tiempofuera.core.audio.LocalAudio
 import com.rudoestudio.tiempofuera.core.designsystem.ColoresTF
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonL
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonLCompacto
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.CuadrilateroIrregular
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.DiagonalShape
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.ImagenIos1x
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.ImagenPixel
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.PopupRingo
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.TextoConSombra
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.TextoContorno
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.espiral
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.rememberGuion
 import com.rudoestudio.tiempofuera.domain.misiones.RecompensaMision
+import com.rudoestudio.tiempofuera.domain.perfil.ActivarRachaUseCase
 import com.rudoestudio.tiempofuera.domain.recompensas.EstadoRecompensas
 import com.rudoestudio.tiempofuera.domain.recompensas.FlujoRecompensa
 import com.rudoestudio.tiempofuera.domain.recompensas.PantallaRecompensa
+import com.rudoestudio.tiempofuera.domain.servicios.Sonido
 import kotlinx.coroutines.delay
 
 /**
@@ -149,12 +152,15 @@ internal fun RachaActivadaPantalla(dias: Int, luchador: Int?, protectorGanado: B
     val v = rememberGuion(listOf(0, 120, 120, 150, 700, 180, 150, 200, 200, 300))
     val audio = LocalAudio.current
     LaunchedEffect(Unit) { audio.reproducir(Sonido.COMBO) }
-    Box(Modifier.fillMaxSize().background(ColoresTF.Celeste).clipToBounds()) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(ColoresTF.Celeste).clipToBounds()) {
+        // En pantallas bajas o con la letra grande cede el luchador, no el botón.
+        val falta = 780.dp - maxHeight + 120.dp * (LocalDensity.current.fontScale - 1f).coerceAtLeast(0f)
+        val ladoLuchador = (280.dp - falta.coerceAtLeast(0.dp)).coerceAtLeast(150.dp)
         val amarillo = ColorFilter.tint(ColoresTF.Amarillo)
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Image(painterResource(R.drawable.estrella_fondo), null, colorFilter = amarillo, modifier = Modifier.wrapContentSize(unbounded = true).pop(v > 0))
             Image(painterResource(R.drawable.estrella2_fondo), null, colorFilter = amarillo, modifier = Modifier.wrapContentSize(unbounded = true).offset(40.dp, (-50).dp).pop(v > 1))
-            Image(painterResource(R.drawable.estrella3_fondo), null, colorFilter = amarillo, modifier = Modifier.wrapContentSize(unbounded = true).offset(30.dp, (-60).dp).pop(v > 2))
+            Image(painterResource(R.drawable.estrella3_fondo), null, colorFilter = amarillo, modifier = Modifier.wrapContentSize(unbounded = true).size(1472.dp, 1638.dp).offset(30.dp, (-60).dp).pop(v > 2))
         }
         // Los 8 dp entre elementos son los del `VStack` de iOS: sin ellos, con los mismos
         // traslapes, el número quedaba encima de "días de racha" y el luchador del número.
@@ -163,8 +169,12 @@ internal fun RachaActivadaPantalla(dias: Int, luchador: Int?, protectorGanado: B
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Spacer(Modifier.weight(1f))
-            ImagenPixel(luchador ?: R.drawable.ringo, 280.dp, Modifier.offset(y = 48.dp).espiralAlAparecer(v > 3))
+            Column(
+                Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
+            ) {
+            ImagenPixel(luchador ?: R.drawable.ringo, ladoLuchador, Modifier.offset(y = 48.dp * (ladoLuchador / 280.dp)).espiralAlAparecer(v > 3))
             Box(contentAlignment = Alignment.Center) {
                 ImagenIos1x(R.drawable.racha_badge, Modifier.pop(v > 4))
                 Row(Modifier.offset(8.dp, 10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -189,7 +199,7 @@ internal fun RachaActivadaPantalla(dias: Int, luchador: Int?, protectorGanado: B
                         .padding(horizontal = 32.dp)
                         .aparece(v > 8)
                         .background(ColoresTF.AzulNoche, CuadrilateroIrregular.Etiqueta)
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                        .padding(start = 14.dp, end = 14.dp, top = 8.dp, bottom = 12.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -203,7 +213,7 @@ internal fun RachaActivadaPantalla(dias: Int, luchador: Int?, protectorGanado: B
                     Text("¡$dias días de constancia! Ganaste $premio.", style = arvo(14), color = ColoresTF.Blanco)
                 }
             }
-            Spacer(Modifier.weight(1f))
+            }
             BotonL(ColoresTF.Celeste, "¡¡VAMOOOOOS!!", alTocar = alContinuar, habilitado = v > 9, modifier = Modifier.pop(v > 9).ocultoAlCompartir())
         }
     }

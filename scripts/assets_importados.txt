@@ -116,9 +116,9 @@ drawable-xxxhdpi/derecha.png
 drawable-xxxhdpi/e_irregular.png
 drawable-nodpi/ejercicio_icon.png
 drawable-xxxhdpi/estrella2_fondo.png
-drawable-xxxhdpi/estrella3_fondo.png
+drawable-nodpi/estrella3_fondo.png
 drawable-xxxhdpi/estrella_fondo.png
-drawable-xxxhdpi/estrella_i2_fondo.png
+drawable-nodpi/estrella_i2_fondo.png
 drawable-nodpi/estrella_ifondo.png
 drawable-xxxhdpi/fondo_ligas.png
 drawable-xxxhdpi/fondo_luchador_a.png
@@ -151,7 +151,7 @@ drawable-xxxhdpi/protector_racha_icon.png
 drawable-xxxhdpi/puntos_poder_icon.png
 drawable-nodpi/racha_badge.png
 drawable-xxxhdpi/racha_icon.png
-drawable-xxxhdpi/rayos.png
+drawable-nodpi/rayos.png
 drawable-xxxhdpi/recompensa_lista.png
 drawable-nodpi/retos_icon.png
 drawable-xxxhdpi/ribbon1_form.png
@@ -198,5 +198,5 @@ drawable-nodpi/fondo_invicto.png
 drawable-nodpi/fondo_puntos_poder.png
 drawable-nodpi/fondo_tiempo.png
 drawable-nodpi/pinata.png
-drawable-xxxhdpi/fondo_estrella_widget.png
+drawable-nodpi/fondo_estrella_widget.png
 drawable-xxxhdpi/racha_icon_gris.png

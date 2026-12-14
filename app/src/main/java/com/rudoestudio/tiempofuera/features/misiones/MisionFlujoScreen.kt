@@ -131,7 +131,7 @@ fun MisionFlujoScreen(
 
 @Composable
 private fun ContenidoMision(mision: Mision, estado: EstadoFlujo, viewModel: MisionFlujoViewModel, alElegirApps: (TipoGrupoApps) -> Unit) {
-    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(top = 38.dp)) {
+    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(top = BAJO_REGRESAR)) {
         when (mision.tipoMision) {
             TipoMision.TIEMPO -> TiempoMision(mision, estado, viewModel, alElegirApps)
             TipoMision.ACCIONES -> AccionesMision(mision, estado.luchador, alReclamar = { viewModel.reclamar() })
@@ -212,7 +212,7 @@ private fun instrucciones(tipo: TipoMision?) = when (tipo) {
 @Composable
 private fun MisionPrevia(mision: Mision, luchador: Int?, alComenzar: () -> Unit) {
     MisionLayout(
-        Modifier.safeDrawingPadding().padding(top = 38.dp),
+        Modifier.safeDrawingPadding().padding(top = BAJO_REGRESAR),
         espaciado = 16.dp,
         contenido = {
             if (tieneDemo(mision.tipoMision)) ConDemo(mision, luchador ?: R.drawable.ringo) else ConInstrucciones(mision, luchador)
@@ -253,6 +253,9 @@ private fun ColumnScope.ConDemo(mision: Mision, luchador: Int) {
     }
     Spacer(Modifier.weight(1f))
 }
+
+/** Lo que ocupa el botón de regresar: con menos, un título ancho se le encima. */
+private val BAJO_REGRESAR = 54.dp
 
 /** Media altura visible del título "TUTORIAL" al 75 %. */
 private val MITAD_TITULO_TUTORIAL = 44.dp

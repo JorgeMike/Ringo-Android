@@ -144,7 +144,7 @@ private fun InsigniaValor(icono: Int, valor: Int, alTocar: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Image(painterResource(icono), contentDescription = null, modifier = Modifier.size(24.dp))
-            Text("$valor", style = ArvoBold.copy(fontSize = 18.sp), color = ColoresTF.Azul, maxLines = 1)
+            TextoQueCabe("$valor", ArvoBold.copy(fontSize = 18.sp), ColoresTF.Azul, escalaMinima = 0.5f)
         }
     }
 }
@@ -216,6 +216,8 @@ fun EtiquetaHora(
             hora.format(formatoHora),
             style = ArvoBold.copy(fontSize = 15.sp),
             color = ColoresTF.Blanco,
+            maxLines = 1,
+            softWrap = false,
             modifier = modifier
                 .background(ColoresTF.CajaValor)
                 .clickable(enabled = habilitada, onClickLabel = titulo) { mostrandoSelector = true }
@@ -223,8 +225,7 @@ fun EtiquetaHora(
                 .padding(horizontal = 8.dp, vertical = 3.dp),
         )
     } else Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(titulo, style = ArvoBold.copy(fontSize = 14.sp), color = ColoresTF.Blanco)
-        Spacer(Modifier.weight(1f))
+        TextoQueCabe(titulo, ArvoBold.copy(fontSize = 14.sp), ColoresTF.Blanco, Modifier.weight(1f).padding(end = 6.dp))
         Box(
             Modifier
                 .size(110.dp, 40.dp)
@@ -232,11 +233,9 @@ fun EtiquetaHora(
                 .clickable(enabled = habilitada) { mostrandoSelector = true },
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                hora.format(formatoHora),
-                style = ArvoBold.copy(fontSize = 16.sp),
-                color = ColoresTF.Blanco,
-                modifier = Modifier.offset(x = (-6).dp),
+            TextoQueCabe(
+                hora.format(formatoHora), ArvoBold.copy(fontSize = 16.sp), ColoresTF.Blanco,
+                Modifier.offset(x = (-6).dp).padding(start = 12.dp),
             )
         }
     }

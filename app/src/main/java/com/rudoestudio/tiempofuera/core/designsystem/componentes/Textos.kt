@@ -51,6 +51,8 @@ fun TextoContorno(
         modifier.drawBehind {
             acomodo?.let { drawText(it, color = contorno, drawStyle = Stroke(width = trazo, join = StrokeJoin.Round)) }
         },
+        // Con un ancho pedido por fuera, el texto lo llena y se alinea dentro de él.
+        propagateMinConstraints = true,
     ) {
         Text(
             texto, style = estilo, color = relleno, textAlign = alineacion, maxLines = maxLineas, overflow = desborde,

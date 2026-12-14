@@ -82,9 +82,9 @@ fun EstadisticasUsoScreen(
             Spacer(Modifier.width(12.dp))
             TextoContorno("Tiempo en pantalla", MaterialTheme.typography.displayMedium, ColoresTF.Blanco, ColoresTF.AzulNoche, 2.dp)
         }
-        val e = estadisticas ?: return@Column
-        ContenidoEstadisticas(e, balance = balance)
+        // Antes que el contenido: si falla la primera carga, no hay contenido y el aviso es lo único que se ve.
         BannerError(error)
+        estadisticas?.let { ContenidoEstadisticas(it, balance = balance) }
     }
 }
 

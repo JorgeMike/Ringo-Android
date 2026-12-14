@@ -1,61 +1,19 @@
 package com.rudoestudio.tiempofuera.features.ligas
 
-import com.rudoestudio.tiempofuera.domain.servicios.Sonido
-import com.rudoestudio.tiempofuera.core.audio.LocalAudio
-import com.rudoestudio.tiempofuera.domain.habitos.IntencionHabito
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.TextoConSombra
-import androidx.compose.ui.unit.DpOffset
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.DialogoPantallaCompleta
-import com.rudoestudio.tiempofuera.domain.luchadores.TipoLuchador
-import androidx.compose.runtime.key
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.animacionesReducidas
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeoutOrNull
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.border
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.text.style.TextAlign
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.CuadrilateroIrregular
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.saturacion
-import com.rudoestudio.tiempofuera.domain.ligas.PresentacionMisionLiga
-import com.rudoestudio.tiempofuera.domain.ligas.RecompensaNivel
-import com.rudoestudio.tiempofuera.domain.ligas.TramoLiga
-import com.rudoestudio.tiempofuera.domain.misiones.TipoMision
-import com.rudoestudio.tiempofuera.domain.misiones.esperaTrasCompletar
-import com.rudoestudio.tiempofuera.features.misiones.iconoDivision
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
-import kotlinx.coroutines.delay
-import androidx.compose.runtime.produceState
-import java.time.Instant
-import com.rudoestudio.tiempofuera.domain.misiones.minutosParaDisponible
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.recordarUltimo
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.AlertaRingo
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.AccionPopup
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -70,11 +28,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedButton
@@ -82,10 +42,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -99,11 +65,22 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -112,24 +89,48 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rudoestudio.tiempofuera.BuildConfig
 import com.rudoestudio.tiempofuera.R
+import com.rudoestudio.tiempofuera.core.audio.LocalAudio
 import com.rudoestudio.tiempofuera.core.designsystem.Arvo
 import com.rudoestudio.tiempofuera.core.designsystem.AssetsIos
 import com.rudoestudio.tiempofuera.core.designsystem.ColoresTF
 import com.rudoestudio.tiempofuera.core.designsystem.PirataOne
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.AccionPopup
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.AlertaRingo
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.BarraProgresoParalelogramo
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonL
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonRegresar
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.CuadrilateroIrregular
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.DialogoPantallaCompleta
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.ImagenPixel
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.TextoConSombra
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.TextoContorno
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.animacionesReducidas
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.recordarUltimo
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.saturacion
 import com.rudoestudio.tiempofuera.core.hapticos.LocalHaptics
+import com.rudoestudio.tiempofuera.domain.habitos.IntencionHabito
 import com.rudoestudio.tiempofuera.domain.ligas.NivelLiga
+import com.rudoestudio.tiempofuera.domain.ligas.PresentacionMisionLiga
+import com.rudoestudio.tiempofuera.domain.ligas.RecompensaNivel
 import com.rudoestudio.tiempofuera.domain.ligas.TipoNivel
+import com.rudoestudio.tiempofuera.domain.ligas.TramoLiga
 import com.rudoestudio.tiempofuera.domain.luchadores.EstadoNivel
 import com.rudoestudio.tiempofuera.domain.luchadores.Luchador
+import com.rudoestudio.tiempofuera.domain.luchadores.TipoLuchador
 import com.rudoestudio.tiempofuera.domain.misiones.Mision
+import com.rudoestudio.tiempofuera.domain.misiones.TipoMision
+import com.rudoestudio.tiempofuera.domain.misiones.esperaTrasCompletar
+import com.rudoestudio.tiempofuera.domain.misiones.minutosParaDisponible
 import com.rudoestudio.tiempofuera.domain.servicios.HapticService.EstiloImpacto
+import com.rudoestudio.tiempofuera.domain.servicios.Sonido
+import com.rudoestudio.tiempofuera.features.misiones.iconoDivision
+import java.time.Instant
 import kotlin.math.ceil
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 private val ArvoBold = TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold)
 
@@ -301,8 +302,8 @@ private fun EncabezadoExp(estado: EstadoLiga) {
  */
 @Composable
 private fun BarraPruebas(alSumar: (Double) -> Unit, alConstancia: () -> Unit, alReiniciarIntentos: () -> Unit) {
-    Row(Modifier.padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("🔨", style = ArvoBold.copy(fontSize = 12.sp), color = ColoresTF.Blanco.copy(alpha = 0.7f), modifier = Modifier.weight(1f).semantics { contentDescription = "Pruebas" })
+    Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text("🔨", style = ArvoBold.copy(fontSize = 12.sp), color = ColoresTF.Blanco.copy(alpha = 0.7f), modifier = Modifier.semantics { contentDescription = "Pruebas" })
         OutlinedButton(onClick = { alSumar(5.0) }) { Text("+5", color = ColoresTF.Blanco) }
         OutlinedButton(onClick = { alSumar(200.0) }) { Text("+200", color = ColoresTF.Blanco) }
         OutlinedButton(onClick = alConstancia) { Text("3 días", color = ColoresTF.Blanco) }
@@ -445,7 +446,7 @@ private fun FilaNivel(
             )
         }
     }
-    Box(modifier.offset(x = if (barrera) 0.dp else if (par) (-32).dp else 32.dp)) {
+    Box(modifier.offset(x = if (barrera) 0.dp else if (par) (-32).dp else if (actual) 20.dp else 32.dp)) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         if (!barrera) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -487,13 +488,13 @@ private fun PlacaNivel(nivel: NivelLiga, estado: EstadoNivel, par: Boolean) {
     Box(Modifier.alpha(if (estado == EstadoNivel.BLOQUEADO) 0.55f else 1f), contentAlignment = Alignment.Center) {
         Image(painterResource(fondo), null)
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(Modifier.offset(x = if (par) (-28).dp else 28.dp, y = 14.dp).rotate(if (par) 6f else -6f), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            Row(Modifier.offset(x = if (par) (-28).dp else 28.dp, y = if (par) 6.dp else 1.dp).rotate(if (par) 6f else -6f), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
                 TextoContorno("Nivel ${nivel.id}", pirata.copy(fontSize = if (par) 32.sp else 24.sp), ColoresTF.Blanco, Color.Black, 2.dp, maxLineas = 1)
                 TextoContorno("${nivel.expRequerida.toInt()} exp", pirata.copy(fontSize = if (par) 24.sp else 32.sp), ColoresTF.Blanco, Color.Black, 2.dp, maxLineas = 1)
             }
             PremiosNivel(
                 nivel.recompensa, recolectada = estado == EstadoNivel.RECOMPENSA_RECOLECTADA,
-                Modifier.offset(x = if (par) 32.dp else (-46).dp, y = (-6).dp),
+                Modifier.offset(x = if (par) 32.dp else (-46).dp, y = if (par) (-6).dp else 2.dp),
             )
         }
     }
@@ -710,7 +711,7 @@ private fun BotonMisionLiga(
 }
 
 /**
- * Texto de un mosaico en dos renglones como máximo: si no cabe, la letra se encoge hasta el 80 %
+ * Texto de un mosaico en dos renglones como máximo: si no cabe, la letra se encoge hasta el 65 %
  * antes de cortarse (en iOS: `.lineLimit(2).minimumScaleFactor(0.8)`). El ancho se lee en el
  * layout y no con `BoxWithConstraints`: la fila de mosaicos usa `IntrinsicSize.Min`, que no
  * admite subcomposición.
@@ -723,10 +724,10 @@ private fun TextoMosaico(texto: String, tamano: Int, grosor: Dp) {
     val escala = remember(texto, anchoDisponible) {
         val ancho = anchoDisponible - with(densidad) { (grosor * 2).roundToPx() }
         if (ancho <= 0) return@remember 1f
-        listOf(1f, 0.95f, 0.9f, 0.85f, 0.8f).firstOrNull { e ->
+        listOf(1f, 0.95f, 0.9f, 0.85f, 0.8f, 0.75f, 0.7f, 0.65f).firstOrNull { e ->
             // Una palabra que no cabe se parte y suma renglones: así también se detecta.
             medidor.measure(texto, ArvoBold.copy(fontSize = (tamano * e).sp), constraints = Constraints(maxWidth = ancho)).lineCount <= 2
-        } ?: 0.8f
+        } ?: 0.65f
     }
     TextoContorno(
         texto, ArvoBold.copy(fontSize = (tamano * escala).sp), ColoresTF.Blanco, Color.Black, grosor,

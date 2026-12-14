@@ -1,11 +1,5 @@
 package com.rudoestudio.tiempofuera.features.home
 
-import com.rudoestudio.tiempofuera.domain.servicios.Sonido
-import com.rudoestudio.tiempofuera.core.audio.LocalAudio
-import com.rudoestudio.tiempofuera.features.ligas.icono
-import com.rudoestudio.tiempofuera.domain.luchadores.TipoLuchador
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.IconoRacha
-import com.rudoestudio.tiempofuera.domain.perfil.EstadoRacha
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -55,6 +49,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -71,6 +66,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rudoestudio.tiempofuera.BuildConfig
 import com.rudoestudio.tiempofuera.R
+import com.rudoestudio.tiempofuera.core.audio.LocalAudio
 import com.rudoestudio.tiempofuera.core.designsystem.Arvo
 import com.rudoestudio.tiempofuera.core.designsystem.AssetsIos
 import com.rudoestudio.tiempofuera.core.designsystem.ColoresTF
@@ -78,6 +74,7 @@ import com.rudoestudio.tiempofuera.core.designsystem.PirataOne
 import com.rudoestudio.tiempofuera.core.designsystem.TiempoFueraTheme
 import com.rudoestudio.tiempofuera.core.designsystem.color
 import com.rudoestudio.tiempofuera.core.designsystem.colorObscuro
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.IconoRacha
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.ImagenPixel
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.IndicadorNivelLuchador
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.RayosDesvanecidos
@@ -85,9 +82,13 @@ import com.rudoestudio.tiempofuera.core.designsystem.componentes.TextoConSombra
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.TextoContorno
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.espiral
 import com.rudoestudio.tiempofuera.core.preview.DatosPreview
+import com.rudoestudio.tiempofuera.domain.luchadores.TipoLuchador
 import com.rudoestudio.tiempofuera.domain.misiones.Mision
+import com.rudoestudio.tiempofuera.domain.perfil.EstadoRacha
+import com.rudoestudio.tiempofuera.domain.servicios.Sonido
 import com.rudoestudio.tiempofuera.features.estadisticas.duracion
 import com.rudoestudio.tiempofuera.features.ligas.LigasLista
+import com.rudoestudio.tiempofuera.features.ligas.icono
 import com.rudoestudio.tiempofuera.features.misiones.MisionesLista
 import java.time.Duration
 
@@ -220,7 +221,8 @@ private fun TarjetaTiempoPantalla(tiempo: TiempoPantallaInicio, alTocar: () -> U
             Image(painterResource(R.drawable.tiempo_fondo), null, Modifier.offset(x = (-2).dp).graphicsLayer { scaleX = 1.15f; scaleY = 1.15f })
             TextoConSombra(
                 texto,
-                TextStyle(fontFamily = PirataOne, fontSize = if (tiempo is TiempoPantallaInicio.Uso) 24.sp else 16.sp),
+                // El fondo es una imagen fija: la letra no crece con la del sistema.
+                TextStyle(fontFamily = PirataOne, fontSize = ((if (tiempo is TiempoPantallaInicio.Uso) 24f else 16f) / LocalDensity.current.fontScale.coerceAtLeast(1f)).sp),
                 colorSombra = Color.Black,
                 modifier = Modifier.padding(start = 12.dp),
             )

@@ -132,11 +132,10 @@ private fun BotonPestana(pestana: PestanaBarra, activa: Boolean, modifier: Modif
                 },
             colorFilter = if (activa) null else SinColor,
         )
-        Text(
+        TextoQueCabe(
             pestana.titulo,
-            style = TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold, fontSize = 11.sp),
-            color = if (activa) ColoresTF.AzulNoche else ColoresTF.Blanco.copy(alpha = 0.6f),
-            maxLines = 1,
+            TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold, fontSize = 11.sp),
+            if (activa) ColoresTF.AzulNoche else ColoresTF.Blanco.copy(alpha = 0.6f),
             modifier = Modifier
                 .then(if (activa) Modifier.background(ColoresTF.Amarillo, CuadrilateroIrregular.Etiqueta) else Modifier)
                 .padding(horizontal = 6.dp, vertical = 1.dp),
