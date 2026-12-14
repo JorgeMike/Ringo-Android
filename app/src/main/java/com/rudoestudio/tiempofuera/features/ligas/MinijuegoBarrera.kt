@@ -45,6 +45,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -57,8 +58,10 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -86,7 +89,6 @@ import com.rudoestudio.tiempofuera.core.designsystem.Arvo
 import com.rudoestudio.tiempofuera.core.designsystem.ColoresTF
 import com.rudoestudio.tiempofuera.core.designsystem.PirataOne
 import com.rudoestudio.tiempofuera.core.designsystem.color
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.BarraProgresoParalelogramo
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonL
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonRegresar
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonS
@@ -160,8 +162,18 @@ fun MinijuegoBarrera(
 ) {
     val combate = remember { CombateBarrera(CombateBarrera.Configuracion.para(nivel, usuario, tipoRival)) }
     val desventaja = tipoRival == TipoLuchador.VERSATIL || usuario.tipo.estaEnDesventaja(tipoRival)
-    // Cambia en cada cuadro: leerlo vuelve a dibujar con lo nuevo del combate, que no es estado de Compose.
-    var cuadro by remember { mutableLongStateOf(0L) }
+    // Cambia en cada cuadro. El combate no es estado de Compose: quien lo lea por [enCuadro] se
+    // entera de cada cuadro. Leerlo suelto al componer rehace la pantalla hasta 120 veces por
+    // segundo (así se trababa): lo que se mueve lo lee al dibujar (`graphicsLayer`, `Canvas`) y lo
+    // que cambia de vez en cuando (fase, round…) va en un `derivedStateOf`.
+    val cuadro = remember { mutableLongStateOf(0L) }
+    val enCuadro: () -> CombateBarrera = remember { { cuadro.longValue; combate } }
+    val fase by remember { derivedStateOf { enCuadro().fase } }
+    val ronda by remember { derivedStateOf { enCuadro().ronda } }
+    val rondasJugador by remember { derivedStateOf { enCuadro().rondasJugador } }
+    val rondasRival by remember { derivedStateOf { enCuadro().rondasRival } }
+    // De golpe en golpe: con el porcentaje exacto, la accesibilidad revisaría la pantalla en cada cuadro.
+    val golpesConAguante by remember { derivedStateOf { (enCuadro().aguante / CombateBarrera.COSTO_GOLPE).toInt() } }
     var instrucciones by remember { mutableStateOf(mostrarInstrucciones) }
     var burla by remember { mutableStateOf(BurlasPelea.random()) }
 
@@ -210,15 +222,15 @@ fun MinijuegoBarrera(
         val inicio = withFrameNanos { it }
         while (!combate.terminado) {
             withFrameNanos { ahora ->
-                val fase = combate.fase
-                val ronda = combate.ronda
+                val faseAntes = combate.fase
+                val rondaAntes = combate.ronda
                 val lanzados = combate.golpesLanzados
                 val sinAguante = combate.golpesSinAguante
                 val propios = combate.impactosJugador
                 val ajenos = combate.impactosRival
                 val ganados = combate.rondasJugador
                 combate.avanzar((ahora - inicio) / 1e9)
-                cuadro = ahora
+                cuadro.longValue = ahora
 
                 if (combate.golpesLanzados > lanzados) haptics.impacto(EstiloImpacto.LIGERO)
                 if (combate.golpesSinAguante > sinAguante) mostrar(MensajeCombate.SIN_AGUANTE)
@@ -250,8 +262,8 @@ fun MinijuegoBarrera(
                     if (combate.ultimoImpactoRival != Impacto.FALLO) alSonar(SonidoPelea.GOLPE_RECIBIDO)
                 }
                 if (combate.rondasJugador > ganados) haptics.notificacion(TipoNotificacion.EXITO)
-                if (combate.fase == Fase.VICTORIA && fase != Fase.VICTORIA) alSonar(SonidoPelea.COMBO) // ¡cabeza fuera!
-                if (combate.ronda > ronda) {
+                if (combate.fase == Fase.VICTORIA && faseAntes != Fase.VICTORIA) alSonar(SonidoPelea.COMBO) // ¡cabeza fuera!
+                if (combate.ronda > rondaAntes) {
                     alSonar(SonidoPelea.CAMPANA)
                     burla = BurlasPelea.filter { it != burla }.random()
                 }
@@ -259,7 +271,6 @@ fun MinijuegoBarrera(
         }
     }
 
-    if (cuadro < 0) return // lee el cuadro: todo lo de abajo se vuelve a dibujar en cada uno
     Box(
         Modifier
             .fillMaxSize()
@@ -279,39 +290,39 @@ fun MinijuegoBarrera(
             Row(verticalAlignment = Alignment.Top) {
                 BotonRegresar(alSalir, Modifier.semantics { contentDescription = "Salir de la pelea" })
                 Box(Modifier.weight(1f))
-                MarcadorRound(combate.ronda, combate.config.roundsParaGanar * 2 - 1)
+                MarcadorRound(ronda, combate.config.roundsParaGanar * 2 - 1)
             }
             Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = 44.dp), contentAlignment = Alignment.Center) {
                 Box(Modifier.widthIn(max = 340.dp).aspectRatio(PROPORCION_RING)) {
                     Arena(
-                        combate, cuadro, usuario, rival,
-                        rivalHerido = rivalHerido, jugadorHerido = jugadorHerido, rivalSacudida = rivalSacudida.value,
+                        enCuadro, fase, usuario, rival,
+                        rivalHerido = rivalHerido, jugadorHerido = jugadorHerido, rivalSacudida = { rivalSacudida.value },
                         mensajeRival = mensajeRival, mensajeJugador = mensajeJugador,
                     )
                     // Las barras van montadas sobre el ring: la del rival en las cuerdas, la tuya sobre el borde de la lona.
                     BarraVidaLuchador(
-                        rival, vida(combate.rondasJugador, combate.config.roundsParaGanar), esRival = true,
+                        rival, vida(rondasJugador, combate.config.roundsParaGanar), esRival = true,
                         Modifier.align(Alignment.TopEnd).offset(y = 6.dp).semantics(mergeDescendants = true) {
-                            contentDescription = "${rival.nombre}: ganó ${combate.rondasRival} de ${combate.config.roundsParaGanar} rounds"
+                            contentDescription = "${rival.nombre}: ganó $rondasRival de ${combate.config.roundsParaGanar} rounds"
                         },
                     )
                     Column(
                         Modifier.align(Alignment.BottomStart).offset(y = 44.dp).semantics(mergeDescendants = true) {
-                            contentDescription = "Tú: ganaste ${combate.rondasJugador} de ${combate.config.roundsParaGanar} rounds. " +
-                                "Aguante: ${(combate.aguante / CombateBarrera.AGUANTE_MAXIMO * 100).toInt()} por ciento"
+                            contentDescription = "Tú: ganaste $rondasJugador de ${combate.config.roundsParaGanar} rounds. " +
+                                "Aguante para $golpesConAguante golpes"
                         },
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        BarraVidaLuchador(usuario, vida(combate.rondasRival, combate.config.roundsParaGanar), esRival = false)
+                        BarraVidaLuchador(usuario, vida(rondasRival, combate.config.roundsParaGanar), esRival = false)
                         // El aguante limita golpear sin parar: va fino, bajo tu vida.
-                        BarraProgresoParalelogramo(
-                            (combate.aguante / CombateBarrera.AGUANTE_MAXIMO).toFloat(), ColoresTF.Amarillo,
+                        BarraAguante(
+                            { (enCuadro().aguante / CombateBarrera.AGUANTE_MAXIMO).toFloat() },
                             Modifier.padding(start = 66.dp).size(150.dp, 7.dp),
                         )
                     }
                 }
             }
-            Controles(usuario, habilitados = combate.fase == Fase.PELEA, alMover = combate::mover, alGolpear = combate::golpear)
+            Controles(usuario, habilitados = fase == Fase.PELEA, alMover = combate::mover, alGolpear = combate::golpear)
             Crossfade(burla, label = "burla") {
                 Text(
                     it, style = ArvoBold.copy(fontSize = 15.sp), color = ColoresTF.Blanco, textAlign = TextAlign.Center, maxLines = 2,
@@ -321,18 +332,23 @@ fun MinijuegoBarrera(
         }
 
         // Con las instrucciones abiertas la pelea aún no empieza: nada de cuenta detrás.
-        if (combate.fase == Fase.CUENTA_REGRESIVA && !instrucciones) {
-            val restante = combate.config.cuentaRegresiva - combate.t
-            CuentaRegresiva(if (restante > 0.4) ceil(restante - 0.4).toInt() else 0, combate.config.roundsParaGanar, desventaja)
+        if (fase == Fase.CUENTA_REGRESIVA && !instrucciones) {
+            val cuenta by remember {
+                derivedStateOf {
+                    val restante = combate.config.cuentaRegresiva - enCuadro().t
+                    if (restante > 0.4) ceil(restante - 0.4).toInt() else 0
+                }
+            }
+            CuentaRegresiva(cuenta, combate.config.roundsParaGanar, desventaja)
         }
         AnimatedVisibility(
-            combate.fase == Fase.ENTRE_ROUNDS,
+            fase == Fase.ENTRE_ROUNDS,
             Modifier.align(Alignment.Center),
             enter = scaleIn() + fadeIn(), exit = scaleOut() + fadeOut(),
         ) {
-            AnuncioRound(combate.ganoUltimoRound == true, combate.ronda + 1)
+            AnuncioRound(combate.ganoUltimoRound == true, ronda + 1)
         }
-        when (combate.fase) {
+        when (fase) {
             Fase.VICTORIA -> Victoria(alGanar)
             Fase.DERROTA -> LuchaPerdida(
                 usuario.imagen, burla, puedeReintentar,
@@ -381,38 +397,38 @@ private fun MarcadorRound(ronda: Int, roundsMaximos: Int) {
 /**
  * El ring con los dos luchadores de frente, sus guantes y por dónde pasaría cada guante tuyo
  * (amarilla la que va al centro de su cabeza).
+ *
+ * Todo lo que se mueve está siempre puesto y solo cambia su capa al dibujar: ni se recompone ni se
+ * vuelve a medir en cada cuadro.
  */
 @Composable
 private fun Arena(
-    combate: CombateBarrera,
-    @Suppress("UNUSED_PARAMETER") cuadro: Long,
+    enCuadro: () -> CombateBarrera,
+    fase: Fase,
     usuario: Luchador,
     rival: Luchador,
     rivalHerido: Boolean,
     jugadorHerido: Boolean,
-    rivalSacudida: Float,
+    rivalSacudida: () -> Float,
     mensajeRival: Pair<MensajeCombate, Int>?,
     mensajeJugador: Pair<MensajeCombate, Int>?,
 ) {
-    BoxWithConstraints(
-        Modifier
-            .fillMaxSize()
-            .semantics { contentDescription = descripcionArena(combate) },
-    ) {
+    val descripcion by remember { derivedStateOf { descripcionArena(enCuadro()) } }
+    BoxWithConstraints(Modifier.fillMaxSize().semantics { contentDescription = descripcion }) {
         val w = maxWidth
         val h = maxHeight
         val tamanoRival = minOf(w * 0.34f, h * 0.32f) * 1.15f
+        val tamanoJugador = tamanoRival * 1.15f
         // Escala mundo → pantalla: el radio de la cabeza en el mundo mide lo que mide en el sprite.
         val escala = tamanoRival * 0.35f / CombateBarrera.RADIO_CABEZA.toFloat()
         val yRival = h * 0.33f
         val yJugador = h * 0.79f
         // Tus golpes salen de tu barbilla.
-        val yGuantesJugador = yJugador + tamanoRival * 1.15f * 0.4f
-        fun enX(x: Double): Dp = w / 2 + escala * x.toFloat()
-        val tonoRival = TonoPiel.para(rival.nombre)
-        val tonoUsuario = TonoPiel.para(usuario.nombre)
-        val cabezaFuera by animateFloatAsState(if (combate.fase == Fase.VICTORIA) 1f else 0f, tween(900), label = "cabezaFuera")
-        val caida by animateDpAsState(if (combate.fase == Fase.DERROTA) h * 0.35f else 0.dp, tween(600), label = "caida")
+        val yGuantesJugador = yJugador + tamanoJugador * 0.4f
+        /** Cuánto se aleja del centro del ring. */
+        fun alCentro(x: Double): Dp = escala * x.toFloat()
+        val cabezaFuera = animateFloatAsState(if (fase == Fase.VICTORIA) 1f else 0f, tween(900), label = "cabezaFuera")
+        val caida = animateFloatAsState(if (fase == Fase.DERROTA) 1f else 0f, tween(600), label = "caida")
 
         Image(painterResource(R.drawable.cuadrilatero), null, contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
         Image(
@@ -421,11 +437,13 @@ private fun Arena(
         )
 
         // Guías: por dónde pasaría cada guante tuyo ahora mismo.
-        if (combate.fase == Fase.PELEA) {
+        if (fase == Fase.PELEA) {
             val densidad = LocalDensity.current
+            val punteado = remember(densidad) { with(densidad) { PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 10.dp.toPx())) } }
             Canvas(Modifier.fillMaxSize()) {
+                val combate = enCuadro()
                 Lado.entries.forEach { lado ->
-                    val x = with(densidad) { enX(combate.xJugador + lado.signo * CombateBarrera.HOMBRO).toPx() }
+                    val x = center.x + alCentro(combate.xJugador + lado.signo * CombateBarrera.HOMBRO).toPx()
                     val color = when (combate.impactoPrevisto(lado)) {
                         Impacto.ACIERTO -> ColoresTF.Amarillo
                         Impacto.ROCE -> Color.White.copy(alpha = 0.55f)
@@ -433,8 +451,7 @@ private fun Arena(
                     }
                     drawLine(
                         color, Offset(x, yGuantesJugador.toPx()), Offset(x, yRival.toPx()),
-                        strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round,
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(8.dp.toPx(), 10.dp.toPx())),
+                        strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round, pathEffect = punteado,
                     )
                 }
             }
@@ -444,45 +461,93 @@ private fun Arena(
         SpriteLuchador(
             rival.imagen, tamanoRival,
             Modifier
-                .centrarEn(enX(combate.xRival) + rivalSacudida.dp, yRival)
+                .centrarEn(w / 2, yRival)
                 .graphicsLayer {
-                    translationY = -h.toPx() * cabezaFuera
-                    rotationZ = 540f * cabezaFuera
+                    translationX = alCentro(enCuadro().xRival).toPx() + rivalSacudida().dp.toPx()
+                    translationY = -h.toPx() * cabezaFuera.value
+                    rotationZ = 540f * cabezaFuera.value
                 },
             herido = rivalHerido,
         )
         // Su guante viaja hacia ti y crece: esa es tu ventana para esquivar.
-        combate.golpeRival?.takeIf { cabezaFuera == 0f }?.let { golpe ->
-            val p = golpe.progreso(combate.t).toFloat()
-            val y0 = yRival + tamanoRival * 0.4f
-            val y = y0 + (h * 0.73f - y0) * p
-            val escalaGuante = 1 + 0.6f * p // ya sale del tamaño de su cara: crecer más taparía la pantalla
+        GuanteEnVuelo(
+            remember(rival.nombre) { TonoPiel.para(rival.nombre) }, tamanoRival,
+            Modifier.centrarEn(w / 2, yRival + tamanoRival * 0.4f),
+            golpe = { enCuadro().golpeRival.takeIf { cabezaFuera.value == 0f } },
+            t = { enCuadro().t },
             // Te mira de frente: su puño derecho queda a tu izquierda.
-            PunoLuchador(
-                tonoRival, esDerecho = golpe.lado == Lado.IZQUIERDO, tamano = tamanoRival,
-                modifier = Modifier.centrarEn(enX(golpe.x), y).graphicsLayer { scaleX = escalaGuante; scaleY = escalaGuante },
-            )
-        }
+            derecho = Lado.IZQUIERDO,
+            x = ::alCentro,
+            recorrido = h * 0.73f - (yRival + tamanoRival * 0.4f),
+            escalaFinal = 1.6f, // ya sale del tamaño de su cara: crecer más taparía la pantalla
+        )
 
         // Tu luchador, de cara a ti.
         SpriteLuchador(
-            usuario.imagen, tamanoRival * 1.15f,
-            Modifier.centrarEn(enX(combate.xJugador), yJugador + caida),
+            usuario.imagen, tamanoJugador,
+            Modifier
+                .centrarEn(w / 2, yJugador)
+                .graphicsLayer {
+                    translationX = alCentro(enCuadro().xJugador).toPx()
+                    translationY = (h * 0.35f).toPx() * caida.value
+                },
             herido = jugadorHerido,
         )
-        combate.golpeJugador?.let { golpe ->
-            val p = golpe.progreso(combate.t).toFloat()
-            val y = yGuantesJugador + (yRival - yGuantesJugador) * p
-            val escalaGuante = 1 - 0.55f * p // se aleja hacia el rival
+        GuanteEnVuelo(
+            remember(usuario.nombre) { TonoPiel.para(usuario.nombre) }, tamanoJugador,
+            Modifier.centrarEn(w / 2, yGuantesJugador),
+            golpe = { enCuadro().golpeJugador },
+            t = { enCuadro().t },
             // Lo ves de espaldas: su puño derecho queda a tu derecha.
-            PunoLuchador(
-                tonoUsuario, esDerecho = golpe.lado == Lado.DERECHO, tamano = tamanoRival * 1.15f,
-                modifier = Modifier.centrarEn(enX(golpe.x), y).graphicsLayer { scaleX = escalaGuante; scaleY = escalaGuante },
-            )
-        }
+            derecho = Lado.DERECHO,
+            x = ::alCentro,
+            recorrido = yRival - yGuantesJugador,
+            escalaFinal = 0.45f, // se aleja hacia el rival
+        )
 
         MensajeFlotante(mensajeRival, Modifier.centrarEn(w * 0.7f, h * 0.2f))
         MensajeFlotante(mensajeJugador, Modifier.centrarEn(w * 0.26f, h * 0.52f))
+    }
+}
+
+/** Un guante que solo se ve mientras hay [golpe]. Sigue puesto sin golpe para no armarlo a medio round. */
+@Composable
+private fun GuanteEnVuelo(
+    tono: TonoPiel,
+    tamano: Dp,
+    modifier: Modifier,
+    golpe: () -> CombateBarrera.Golpe?,
+    t: () -> Double,
+    derecho: Lado,
+    x: (Double) -> Dp,
+    recorrido: Dp,
+    escalaFinal: Float,
+) {
+    PunoLuchador(
+        tono, esDerecho = false, tamano = tamano,
+        modifier = modifier.graphicsLayer {
+            val g = golpe()
+            if (g == null) {
+                alpha = 0f
+                return@graphicsLayer
+            }
+            val p = g.progreso(t()).toFloat()
+            val escala = 1 + (escalaFinal - 1) * p
+            alpha = 1f
+            translationX = x(g.x).toPx()
+            translationY = recorrido.toPx() * p
+            scaleX = if (g.lado == derecho) -escala else escala
+            scaleY = escala
+        },
+    )
+}
+
+/** El aguante, dibujado de un jalón: cambia en cada cuadro y no necesita animación encima. */
+@Composable
+private fun BarraAguante(progreso: () -> Float, modifier: Modifier) {
+    val forma = remember { ParalelogramoShape(10.dp) }
+    Canvas(modifier.clip(forma).background(Color.Black.copy(alpha = 0.35f))) {
+        drawRect(ColoresTF.Amarillo, size = Size(size.width * progreso().coerceIn(0f, 1f), size.height))
     }
 }
 
@@ -565,8 +630,9 @@ private fun PalancaHorizontal(habilitada: Boolean, alMover: (Double) -> Unit, mo
                 contentDescription = "Palanca para moverte"
                 role = Role.Button
             }
-            .pointerInput(habilitada) {
-                if (!habilitada) return@pointerInput
+            // Sigue viva entre rounds: si el dedo ya está puesto, el round nuevo la obedece sin soltar.
+            // El combate ignora la dirección mientras no hay pelea.
+            .pointerInput(Unit) {
                 val recorrido = (size.width / 2f - 36.dp.toPx()).coerceAtLeast(1f)
                 fun ir(x: Float) {
                     val d = (x - size.width / 2f).coerceIn(-recorrido, recorrido)
@@ -575,16 +641,20 @@ private fun PalancaHorizontal(habilitada: Boolean, alMover: (Double) -> Unit, mo
                 }
                 awaitEachGesture {
                     val dedo = awaitFirstDown()
-                    ir(dedo.position.x)
-                    while (true) {
-                        val evento = awaitPointerEvent()
-                        val cambio = evento.changes.firstOrNull { it.id == dedo.id } ?: break
-                        if (!cambio.pressed) break
-                        ir(cambio.position.x)
-                        cambio.consume()
+                    try {
+                        ir(dedo.position.x)
+                        while (true) {
+                            val evento = awaitPointerEvent()
+                            val cambio = evento.changes.firstOrNull { it.id == dedo.id } ?: break
+                            if (!cambio.pressed) break
+                            ir(cambio.position.x)
+                            cambio.consume()
+                        }
+                    } finally {
+                        // También si cancelan el gesto: si no, tu luchador se sigue de lado solo.
+                        alMover(0.0)
+                        alcance.launch { desplazamiento.animateTo(0f, spring(0.6f)) }
                     }
-                    alMover(0.0)
-                    alcance.launch { desplazamiento.animateTo(0f, spring(0.6f)) }
                 }
             },
         contentAlignment = Alignment.Center,

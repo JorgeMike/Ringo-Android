@@ -70,6 +70,22 @@ class CombateBarreraTest {
         assertEquals(0, combate.golpesLanzados)
     }
 
+    /** La palanca sigue viva entre rounds: con el dedo puesto, el round nuevo la obedece sin soltar. */
+    @Test
+    fun `la palanca sostenida en la pausa mueve al empezar el round`() {
+        val combate = enPelea()
+        combate.colocar(Lado.IZQUIERDO.signo * CombateBarrera.HOMBRO)
+        combate.pegar(Lado.DERECHO)
+        assertEquals(Fase.ENTRE_ROUNDS, combate.fase)
+        val x = combate.xJugador
+        combate.mover(-1.0)
+        combate.avanzarHasta(combate.t + 0.5)
+        assertEquals("en la pausa no se mueve", x, combate.xJugador, 1e-9)
+        combate.avanzarHasta(combate.t + 0.8)
+        assertEquals(2, combate.ronda)
+        assertTrue("el round nuevo obedece la palanca", combate.xJugador < -0.3)
+    }
+
     @Test
     fun `iOS - al centro de la cabeza gana el round`() {
         val combate = enPelea()
