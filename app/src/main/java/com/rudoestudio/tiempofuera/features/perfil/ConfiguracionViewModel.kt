@@ -69,8 +69,11 @@ class ConfiguracionViewModel @Inject constructor(
     /** Entre 20 min y 2 h, como iOS. */
     fun cambiarColchon(minutos: Int) = guardarSueno { it.copy(colchonUso = minutos.coerceIn(COLCHON_MINIMO, COLCHON_MAXIMO)) }
 
-    /** Ya se dio el consentimiento del horario de sueño: el panel se puede editar. */
-    fun suenoAutorizado() = _estado.update { it.copy(suenoAutorizado = true) }
+    /**
+     * Ya se dio el consentimiento del horario de sueño: el panel se puede editar. Se vuelve a leer
+     * todo porque, sin él, el repositorio no entregaba el horario guardado.
+     */
+    fun suenoAutorizado() = cargar()
 
     private fun guardarSueno(cambio: (ConfiguracionHabitoSueno) -> ConfiguracionHabitoSueno) =
         ejecutar("No se pudo guardar el horario de sueño.") {

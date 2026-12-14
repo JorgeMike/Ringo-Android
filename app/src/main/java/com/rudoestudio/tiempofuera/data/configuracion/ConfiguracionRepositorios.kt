@@ -7,6 +7,8 @@ import com.rudoestudio.tiempofuera.domain.configuracion.ConfiguracionGrupoApps
 import com.rudoestudio.tiempofuera.domain.configuracion.ConfiguracionGrupoAppsRepository
 import com.rudoestudio.tiempofuera.domain.configuracion.ConfiguracionHabitoSueno
 import com.rudoestudio.tiempofuera.domain.configuracion.ConfiguracionHabitoSuenoRepository
+import com.rudoestudio.tiempofuera.domain.privacidad.ConsentimientosRepository
+import com.rudoestudio.tiempofuera.domain.privacidad.TratamientoSensible
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import javax.inject.Inject
@@ -44,10 +46,13 @@ class ConfiguracionGrupoAppsDataStore @Inject constructor(
 @Singleton
 class ConfiguracionHabitoSuenoDataStore @Inject constructor(
     private val almacen: AlmacenJson,
+    private val consentimientos: ConsentimientosRepository,
 ) : ConfiguracionHabitoSuenoRepository {
 
-    override suspend fun obtenerConfiguracionHabitoSueno(): ConfiguracionHabitoSueno? =
-        almacen.leer(CLAVE, ConfiguracionHabitoSuenoGuardada.serializer())?.aDominio()
+    override suspend fun obtenerConfiguracionHabitoSueno(): ConfiguracionHabitoSueno? {
+        if (TratamientoSensible.SUENO.llave !in consentimientos.autorizados()) return null
+        return almacen.leer(CLAVE, ConfiguracionHabitoSuenoGuardada.serializer())?.aDominio()
+    }
 
     override suspend fun guardarConfiguracionHabitoSueno(configuracion: ConfiguracionHabitoSueno) {
         almacen.escribir(CLAVE, ConfiguracionHabitoSuenoGuardada.serializer(), ConfiguracionHabitoSuenoGuardada.de(configuracion))

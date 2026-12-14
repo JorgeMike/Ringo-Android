@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.rudoestudio.tiempofuera.data.configuracion.ConfiguracionGrupoAppsDataStore
 import com.rudoestudio.tiempofuera.data.configuracion.ConfiguracionHabitoSuenoDataStore
+import com.rudoestudio.tiempofuera.domain.privacidad.TratamientoSensible
 import com.rudoestudio.tiempofuera.data.ligas.ProgresoMisionLigaDataStore
 import com.rudoestudio.tiempofuera.data.misiones.MisionesDiariasDataStore
 import com.rudoestudio.tiempofuera.data.perfil.EstadisticasEjercicioDataStore
@@ -104,12 +105,27 @@ class RepositoriosDataStoreTest {
         grupos.eliminar("lectura")
         assertEquals(setOf("distraccion"), grupos.obtenerTodas().keys)
 
-        val sueno = ConfiguracionHabitoSuenoDataStore(almacen)
+        val consentimientos = ConsentimientosDataStore(almacen)
+        consentimientos.guardar(TratamientoSensible.SUENO.llave)
+        val sueno = ConfiguracionHabitoSuenoDataStore(almacen, consentimientos)
         assertNull(sueno.obtenerConfiguracionHabitoSueno())
         sueno.guardarConfiguracionHabitoSueno(ConfiguracionHabitoSueno(7, 23, 30))
         assertEquals(ConfiguracionHabitoSueno(7, 23, 30), sueno.obtenerConfiguracionHabitoSueno())
         sueno.eliminarConfiguracionHabitoSueno()
         assertNull(sueno.obtenerConfiguracionHabitoSueno())
+    }
+
+    @Test
+    fun `sin consentimiento nadie ve el horario de sueño, y al autorizar vuelve`() = runTest {
+        val consentimientos = ConsentimientosDataStore(almacen)
+        val sueno = ConfiguracionHabitoSuenoDataStore(almacen, consentimientos)
+        val horario = ConfiguracionHabitoSueno(480, 0, 30)
+        sueno.guardarConfiguracionHabitoSueno(horario)
+        assertNull(sueno.obtenerConfiguracionHabitoSueno())
+        consentimientos.guardar("sueno@aviso-viejo")
+        assertNull(sueno.obtenerConfiguracionHabitoSueno())
+        consentimientos.guardar(TratamientoSensible.SUENO.llave)
+        assertEquals(horario, sueno.obtenerConfiguracionHabitoSueno())
     }
 
     @Test

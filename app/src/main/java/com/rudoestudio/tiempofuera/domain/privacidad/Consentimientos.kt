@@ -17,6 +17,9 @@ enum class TratamientoSensible(val clave: String, val solicitud: String) {
     SUENO("sueno", "Para bloquear tus apps mientras descansas usaremos tus horarios de sueño."),
     ;
 
+    /** Con la versión en la llave, un aviso nuevo deja sin autorizar lo anterior. */
+    val llave: String get() = "$clave@$VERSION_AVISO"
+
     companion object {
         /** Cambiarla cuando cambie el texto del aviso: vuelve a pedir el consentimiento. Igual que iOS. */
         const val VERSION_AVISO = "simplificado-datos-sensibles-v1"
@@ -45,14 +48,11 @@ class ConsentimientoSensiblesUseCase @Inject constructor(
     private val api: UserApiRepository,
     private val repositorio: ConsentimientosRepository,
 ) {
-    suspend fun estaAutorizado(tratamiento: TratamientoSensible): Boolean = llave(tratamiento) in repositorio.autorizados()
+    suspend fun estaAutorizado(tratamiento: TratamientoSensible): Boolean = tratamiento.llave in repositorio.autorizados()
 
     /** Registra la evidencia en el servidor; solo si eso funciona queda autorizado aquí. */
     suspend fun autorizar(tratamiento: TratamientoSensible) {
         api.registrarConsentimiento(tratamiento.clave, TratamientoSensible.VERSION_AVISO)
-        repositorio.guardar(llave(tratamiento))
+        repositorio.guardar(tratamiento.llave)
     }
-
-    /** Con la versión en la llave, un aviso nuevo deja sin autorizar lo anterior. */
-    private fun llave(tratamiento: TratamientoSensible) = "${tratamiento.clave}@${TratamientoSensible.VERSION_AVISO}"
 }
