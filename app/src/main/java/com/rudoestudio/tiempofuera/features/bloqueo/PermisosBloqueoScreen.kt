@@ -39,11 +39,13 @@ import com.rudoestudio.tiempofuera.domain.bloqueo.GuiasFabricante
 /**
  * Los permisos del bloqueo, uno por tarjeta (M3.1). En iOS es la parte de permisos del
  * paso 10 del onboarding (`ConfPermisosView`); el onboarding de Android (M4.11) usará esta
- * pantalla. La accesibilidad pasa antes por [AvisoAccesibilidadScreen], que pide Google Play.
+ * pantalla. La accesibilidad y el acceso al uso pasan antes por su aviso
+ * ([AvisoAccesibilidadScreen], [AvisoAccesoAlUsoScreen]), que pide Google Play.
  */
 @Composable
 fun PermisosBloqueoScreen(
     alAbrirAvisoAccesibilidad: () -> Unit,
+    alAbrirAvisoAccesoAlUso: () -> Unit,
     alTerminar: () -> Unit,
     alVolver: (() -> Unit)? = null,
     viewModel: PermisosBloqueoViewModel = hiltViewModel(),
@@ -56,7 +58,7 @@ fun PermisosBloqueoScreen(
         estado = estado,
         guia = GuiasFabricante.para(Build.MANUFACTURER),
         alActivarAccesibilidad = alAbrirAvisoAccesibilidad,
-        alActivarAccesoAlUso = viewModel::abrirAccesoAlUso,
+        alActivarAccesoAlUso = alAbrirAvisoAccesoAlUso,
         alActivarNotificaciones = pedirNotificaciones,
         alActivarBateria = viewModel::abrirBateria,
         alTerminar = alTerminar,

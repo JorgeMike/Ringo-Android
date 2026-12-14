@@ -19,14 +19,15 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
-
-        // tiempo-fuera-api. Producción (ringo-api-production) todavía no está desplegada:
-        // cuando lo esté, el buildType release apunta allá.
-        buildConfigField("String", "API_URL", "\"https://ringo-api-staging.ringo-9b3.workers.dev/\"")
     }
 
+    // tiempo-fuera-api: las pruebas van contra staging; solo la versión publicada toca producción.
     buildTypes {
+        debug {
+            buildConfigField("String", "API_URL", "\"https://ringo-api-staging.ringo-9b3.workers.dev/\"")
+        }
         release {
+            buildConfigField("String", "API_URL", "\"https://ringo-api-production.ringo-9b3.workers.dev/\"")
             isMinifyEnabled = false
         }
     }

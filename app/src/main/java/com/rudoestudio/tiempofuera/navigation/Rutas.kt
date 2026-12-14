@@ -49,6 +49,10 @@ data object PermisosBloqueo
 @Serializable
 data object AvisoAccesibilidad
 
+/** Aviso antes del permiso de acceso al uso (M14.2; no existe en iOS). */
+@Serializable
+data object AvisoAccesoAlUso
+
 /** Elegir las apps de un grupo (M3.2). [grupo] es la clave de `TipoGrupoApps`. */
 @Serializable
 data class SelectorApps(val grupo: String)

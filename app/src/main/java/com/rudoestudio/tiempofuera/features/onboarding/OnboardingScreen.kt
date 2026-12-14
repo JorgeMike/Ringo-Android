@@ -34,6 +34,7 @@ import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonRegresar
 import com.rudoestudio.tiempofuera.domain.configuracion.TipoGrupoApps
 import com.rudoestudio.tiempofuera.domain.onboarding.PasoOnboarding
 import com.rudoestudio.tiempofuera.features.bloqueo.AvisoAccesibilidadScreen
+import com.rudoestudio.tiempofuera.features.bloqueo.AvisoAccesoAlUsoScreen
 import com.rudoestudio.tiempofuera.features.bloqueo.PermisosBloqueoScreen
 import com.rudoestudio.tiempofuera.features.bloqueo.SelectorAppsScreen
 import com.rudoestudio.tiempofuera.features.onboarding.pasos.AyudaPaso
@@ -54,6 +55,7 @@ import com.rudoestudio.tiempofuera.features.onboarding.pasos.ProblemaPaso
 import com.rudoestudio.tiempofuera.features.onboarding.pasos.RecompensaPaso
 import com.rudoestudio.tiempofuera.features.onboarding.pasos.TranquilizantePaso
 import com.rudoestudio.tiempofuera.navigation.AvisoAccesibilidad
+import com.rudoestudio.tiempofuera.navigation.AvisoAccesoAlUso
 import com.rudoestudio.tiempofuera.navigation.PasosOnboarding
 import com.rudoestudio.tiempofuera.navigation.PermisosBloqueo
 import com.rudoestudio.tiempofuera.navigation.SelectorApps
@@ -76,12 +78,16 @@ fun OnboardingScreen() {
         composable<PermisosBloqueo> {
             PermisosBloqueoScreen(
                 alAbrirAvisoAccesibilidad = { navegacion.navigate(AvisoAccesibilidad) },
+                alAbrirAvisoAccesoAlUso = { navegacion.navigate(AvisoAccesoAlUso) },
                 alTerminar = { navegacion.popBackStack() },
                 alVolver = { navegacion.popBackStack() },
             )
         }
         composable<AvisoAccesibilidad> {
             AvisoAccesibilidadScreen(alVolver = { navegacion.popBackStack() })
+        }
+        composable<AvisoAccesoAlUso> {
+            AvisoAccesoAlUsoScreen(alVolver = { navegacion.popBackStack() })
         }
         composable<SelectorApps> {
             SelectorAppsScreen(alTerminar = { navegacion.popBackStack() })

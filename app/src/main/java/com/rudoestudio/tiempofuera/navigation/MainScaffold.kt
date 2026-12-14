@@ -31,6 +31,7 @@ import androidx.navigation.compose.rememberNavController
 import com.rudoestudio.tiempofuera.core.designsystem.ColoresTF
 import com.rudoestudio.tiempofuera.core.logging.AppLogger
 import com.rudoestudio.tiempofuera.features.bloqueo.AvisoAccesibilidadScreen
+import com.rudoestudio.tiempofuera.features.bloqueo.AvisoAccesoAlUsoScreen
 import com.rudoestudio.tiempofuera.features.bloqueo.PermisosBloqueoScreen
 import com.rudoestudio.tiempofuera.features.bloqueo.SelectorAppsScreen
 import com.rudoestudio.tiempofuera.features.estadisticas.EstadisticasUsoScreen
@@ -171,12 +172,16 @@ fun MainScaffold(
             composable<PermisosBloqueo> {
                 PermisosBloqueoScreen(
                     alAbrirAvisoAccesibilidad = { navController.navigate(AvisoAccesibilidad) },
+                    alAbrirAvisoAccesoAlUso = { navController.navigate(AvisoAccesoAlUso) },
                     alTerminar = { navController.popBackStack() },
                     alVolver = { navController.popBackStack() },
                 )
             }
             composable<AvisoAccesibilidad> {
                 AvisoAccesibilidadScreen(alVolver = { navController.popBackStack() })
+            }
+            composable<AvisoAccesoAlUso> {
+                AvisoAccesoAlUsoScreen(alVolver = { navController.popBackStack() })
             }
             composable<MisionFlujo> {
                 MisionFlujoScreen(
