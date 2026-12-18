@@ -74,7 +74,7 @@ object SeguimientoApps {
             if (!accesoAlUso) {
                 0 to 0
             } else {
-                val (despertar, dormir) = horarioDespierto(LocalDate.ofInstant(ahora, zona), zona, sueno)
+                val (despertar, dormir) = horarioDespierto(ahora.atZone(zona).toLocalDate(), zona, sueno)
                 // Lo que anotó el monitor (el último uso cierra la racha más reciente) más lo que dice Android.
                 val usos = (progreso?.usosDetectados.orEmpty() + listOfNotNull(progreso?.ultimoUsoEn)).map { PeriodoUso(it, it) } + sesiones
                 val racha = rachaSinUso(usos, ahora, despertar, dormir, ciclo)
