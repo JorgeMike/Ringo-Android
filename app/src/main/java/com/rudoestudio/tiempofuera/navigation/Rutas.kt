@@ -25,7 +25,7 @@ data object Perfil
 @Serializable
 data class LigaNiveles(val ligaId: Int)
 
-/** `HeaderDestination.tiendaMonedas`: pantalla completa, sin barra de tabs. */
+/** `HeaderDestination.tiendaMonedas`: pantalla completa, sin barra de tabs. Oculta: nada navega aquí (M10.2). */
 @Serializable
 data object TiendaMonedas
 

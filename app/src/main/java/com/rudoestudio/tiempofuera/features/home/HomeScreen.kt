@@ -106,7 +106,6 @@ fun HomeScreen(
     alAbrirTipos: (TipoLuchador) -> Unit,
     alAbrirMision: (Mision) -> Unit,
     alAbrirLiga: (ligaId: Int) -> Unit,
-    alAbrirTiendaMonedas: () -> Unit,
     alAbrirGaleria: () -> Unit,
     alAbrirLaboratorio: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
@@ -130,7 +129,7 @@ fun HomeScreen(
         metas = { MisionesLista(alAbrirMision) },
         ligas = { LigasLista({ alAbrirLiga(it.id) }) },
         herramientas = if (BuildConfig.DEBUG) {
-            { HerramientasDesarrollo(alAbrirTiendaMonedas, alAbrirGaleria, alAbrirLaboratorio) }
+            { HerramientasDesarrollo(alAbrirGaleria, alAbrirLaboratorio) }
         } else {
             null
         },
@@ -298,7 +297,6 @@ private fun SelectorSeccion(actual: SeccionInicio, alCambiar: (SeccionInicio) ->
 /** Accesos a las herramientas de desarrollo. Solo salen en debug: la versión de Play no los trae. */
 @Composable
 private fun HerramientasDesarrollo(
-    alAbrirTiendaMonedas: () -> Unit,
     alAbrirGaleria: () -> Unit,
     alAbrirLaboratorio: () -> Unit,
 ) {
@@ -311,7 +309,6 @@ private fun HerramientasDesarrollo(
         listOf(
             "Laboratorio de API" to alAbrirLaboratorio,
             "Galería de componentes" to alAbrirGaleria,
-            "Tienda de monedas" to alAbrirTiendaMonedas,
         ).forEach { (texto, accion) ->
             OutlinedButton(onClick = accion) { Text(texto, color = ColoresTF.Blanco) }
         }

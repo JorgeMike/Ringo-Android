@@ -128,7 +128,6 @@ fun MainScaffold(
                 composable<Inicio> {
                     HomeScreen(
                         alAbrirLiga = { ligaId -> navController.navigate(LigaNiveles(ligaId)) },
-                        alAbrirTiendaMonedas = { navController.navigate(TiendaMonedas) },
                         alAbrirGaleria = { navController.navigate(Galeria) },
                         alAbrirLaboratorio = { navController.navigate(LaboratorioApi) },
                         alAbrirEstadisticas = { navController.navigate(EstadisticasUso) },
