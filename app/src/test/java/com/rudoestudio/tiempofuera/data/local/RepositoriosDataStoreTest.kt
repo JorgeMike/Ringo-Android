@@ -85,6 +85,11 @@ class RepositoriosDataStoreTest {
         repo.registrarCarrera(RegistroCarrera(fecha = t, distanciaMetros = 1000.0, velocidadPromedioKmh = 10.0))
         repo.registrarCarrera(RegistroCarrera(fecha = t, distanciaMetros = 500.0, velocidadPromedioKmh = 12.0))
         assertEquals(listOf(3000.0 to 9.0, 1000.0 to 10.0, 1000.0 to 8.0), repo.obtenerTopCarreras().map { it.distanciaMetros to it.velocidadPromedioKmh })
+        // Las recientes guardan todas (hasta 10), de la más nueva a la más vieja, con su ubicación.
+        repo.registrarCarrera(RegistroCarrera(fecha = t, distanciaMetros = 200.0, velocidadPromedioKmh = 6.0, ubicacion = "Centro, Puebla"))
+        val recientes = repo.obtenerCarrerasRecientes()
+        assertEquals(listOf(200.0, 500.0, 1000.0, 3000.0, 1000.0), recientes.map { it.distanciaMetros })
+        assertEquals("Centro, Puebla", recientes.first().ubicacion)
 
         repo.registrarLagartijas(RegistroLagartijas(fecha = t, cantidad = 10))
         repo.registrarLagartijas(RegistroLagartijas(fecha = t.plusSeconds(60), cantidad = 10))

@@ -76,7 +76,7 @@ class NotificationServiceAndroid @Inject constructor(
 
         internal fun idCanal(canal: CanalNotificacion) = canal.name.lowercase()
 
-        private fun crearCanales(contexto: Context) {
+        internal fun crearCanales(contexto: Context) {
             val gestor = contexto.getSystemService(NotificationManager::class.java)
             listOf(
                 NotificationChannel(idCanal(CanalNotificacion.SEGUIMIENTO), "Tu tiempo en apps", NotificationManager.IMPORTANCE_DEFAULT)

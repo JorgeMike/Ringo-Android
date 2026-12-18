@@ -38,6 +38,7 @@ class EstadisticasRachaTest {
         override suspend fun registrarCarrera(registro: RegistroCarrera) = Unit
         override suspend fun registrarLagartijas(registro: RegistroLagartijas) = Unit
         override suspend fun obtenerTopCarreras() = emptyList<RegistroCarrera>()
+        override suspend fun obtenerCarrerasRecientes() = emptyList<RegistroCarrera>()
         override suspend fun obtenerTopLagartijas() = emptyList<RegistroLagartijas>()
     }
 }

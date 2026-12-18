@@ -17,6 +17,14 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.front" android:required="false" />
+    <!-- Carrera (M6.11): el GPS mide el recorrido. Solo "mientras se usa la app": no se pide
+         ubicación en segundo plano. El servicio en primer plano de tipo ubicación la mantiene
+         midiendo con la pantalla bloqueada. -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 
     <!-- Nombres e íconos de las apps con ícono en el launcher, sin pedir QUERY_ALL_PACKAGES
          (que Play revisa aparte). Basta para el selector de apps (M3.2). -->
@@ -109,6 +117,12 @@
         <receiver
             android:name=".core.notificaciones.ReceptorAccionMision"
             android:exported="false" />
+
+        <!-- Carrera (M6.11): mantiene el GPS con la pantalla bloqueada. -->
+        <service
+            android:name=".servicios.carrera.ServicioCarrera"
+            android:exported="false"
+            android:foregroundServiceType="location" />
 
         <!-- Bloqueo de apps (M3.5). -->
         <service

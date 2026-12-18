@@ -51,10 +51,14 @@ interface EstadisticasEjercicioRepository {
     /** Más distancia primero; empate: más velocidad, luego la más reciente. */
     suspend fun obtenerTopCarreras(): List<RegistroCarrera>
 
+    /** Las últimas [RECIENTES] carreras, de la más nueva a la más vieja. */
+    suspend fun obtenerCarrerasRecientes(): List<RegistroCarrera>
+
     /** Más lagartijas primero; empate: la más reciente. */
     suspend fun obtenerTopLagartijas(): List<RegistroLagartijas>
 
     companion object {
         const val TOP = 3
+        const val RECIENTES = 10
     }
 }

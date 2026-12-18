@@ -254,7 +254,7 @@ class MisionFlujoViewModel @Inject constructor(
     }
 
     private companion object {
-        /** Los tipos que ya tienen pantalla y no siguen corriendo al salir (el seguimiento sigue midiendo; lecturas y carrera aún no existen). */
-        val ABANDONO_AL_SALIR = setOf(TipoMision.ACCIONES, TipoMision.SECUENCIA, TipoMision.ESCENA, TipoMision.TOMAR_FOTO, TipoMision.LAGARTIJAS)
+        /** Los tipos que ya tienen pantalla y no siguen corriendo al salir (el seguimiento sigue midiendo; lecturas aún no existe). Salir de la carrera la termina. */
+        val ABANDONO_AL_SALIR = setOf(TipoMision.ACCIONES, TipoMision.SECUENCIA, TipoMision.ESCENA, TipoMision.TOMAR_FOTO, TipoMision.LAGARTIJAS, TipoMision.CARRERA)
     }
 }

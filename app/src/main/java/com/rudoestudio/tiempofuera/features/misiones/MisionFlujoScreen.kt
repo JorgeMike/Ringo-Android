@@ -145,6 +145,7 @@ private fun ContenidoMision(mision: Mision, estado: EstadoFlujo, viewModel: Misi
                 alGuardarMarca = viewModel::registrarLagartijas,
                 alReclamar = { viewModel.reclamar(it) },
             )
+            TipoMision.CARRERA -> CarreraMision(mision, estado.luchador, alReclamar = { viewModel.reclamar() })
             else -> MensajeMision(
                 "Esta misión llega muy pronto",
                 "Todavía la estamos armando para Android (${tareaPendiente(mision.tipoMision)}). Mientras, échale ganas a las demás.",
@@ -158,7 +159,6 @@ private fun tareaPendiente(tipo: TipoMision?) = when (tipo) {
     TipoMision.LECTURAS -> "M6.5"
     TipoMision.TOMAR_FOTO -> "M6.8"
     TipoMision.LAGARTIJAS -> "M6.9"
-    TipoMision.CARRERA -> "M6.11"
     else -> "M6"
 }
 

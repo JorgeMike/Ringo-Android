@@ -208,6 +208,8 @@ data class RegistroCarrera(
     val velocidadPromedioKmh: Double,
     /** Con qué luchador se corrió (iOS 1.2); los récords viejos no lo tienen. */
     val luchadorImagen: String? = null,
+    /** Colonia y ciudad donde empezó (iOS 1.2); `null` si no se pudo obtener o en carreras viejas. */
+    val ubicacion: String? = null,
 )
 
 data class RegistroLagartijas(

@@ -5,6 +5,8 @@ import com.rudoestudio.tiempofuera.core.audio.AudioServiceAndroid
 import com.rudoestudio.tiempofuera.domain.servicios.AudioService
 import com.rudoestudio.tiempofuera.core.hapticos.HapticServiceAndroid
 import com.rudoestudio.tiempofuera.core.notificaciones.NotificationServiceAndroid
+import com.rudoestudio.tiempofuera.data.carrera.RastreadorCarreraAndroid
+import com.rudoestudio.tiempofuera.domain.misiones.RastreadorCarrera
 import com.rudoestudio.tiempofuera.domain.bloqueo.CobraProteccionApagada
 import com.rudoestudio.tiempofuera.domain.luchadores.CalculadorDeNivel
 import com.rudoestudio.tiempofuera.domain.luchadores.NivelPoderCalculator
@@ -36,6 +38,9 @@ abstract class ServiciosModule {
 
     @Binds
     abstract fun audio(impl: AudioServiceAndroid): AudioService
+
+    @Binds
+    abstract fun rastreadorCarrera(impl: RastreadorCarreraAndroid): RastreadorCarrera
 
     companion object {
         /** La hora y el día del teléfono. Los tests pasan un `Clock` fijo. */

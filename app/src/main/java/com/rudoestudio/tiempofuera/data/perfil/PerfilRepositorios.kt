@@ -157,6 +157,9 @@ class EstadisticasEjercicioDataStore @Inject constructor(
         almacen.actualizar(CLAVE_CARRERAS, carreras) { actuales ->
             topCarreras(actuales.orEmpty().map { it.aDominio() } + registro).map(RegistroCarreraGuardado::de)
         }
+        almacen.actualizar(CLAVE_CARRERAS_RECIENTES, carreras) { actuales ->
+            (listOf(RegistroCarreraGuardado.de(registro)) + actuales.orEmpty()).take(EstadisticasEjercicioRepository.RECIENTES)
+        }
     }
 
     override suspend fun registrarLagartijas(registro: RegistroLagartijas) {
@@ -167,6 +170,9 @@ class EstadisticasEjercicioDataStore @Inject constructor(
 
     override suspend fun obtenerTopCarreras(): List<RegistroCarrera> =
         topCarreras(almacen.leer(CLAVE_CARRERAS, carreras).orEmpty().map { it.aDominio() })
+
+    override suspend fun obtenerCarrerasRecientes(): List<RegistroCarrera> =
+        almacen.leer(CLAVE_CARRERAS_RECIENTES, carreras).orEmpty().map { it.aDominio() }
 
     override suspend fun obtenerTopLagartijas(): List<RegistroLagartijas> =
         topLagartijas(almacen.leer(CLAVE_LAGARTIJAS, lagartijas).orEmpty().map { it.aDominio() })
@@ -181,6 +187,7 @@ class EstadisticasEjercicioDataStore @Inject constructor(
 
     private companion object {
         const val CLAVE_CARRERAS = "estadisticasEjercicio.carreras"
+        const val CLAVE_CARRERAS_RECIENTES = "estadisticasEjercicio.carrerasRecientes"
         const val CLAVE_LAGARTIJAS = "estadisticasEjercicio.lagartijas"
     }
 }

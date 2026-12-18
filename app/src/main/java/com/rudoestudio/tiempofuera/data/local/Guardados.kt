@@ -88,12 +88,13 @@ data class RegistroCarreraGuardado(
     val distanciaMetros: Double,
     val velocidadPromedioKmh: Double,
     val luchadorImagen: String? = null,
+    val ubicacion: String? = null,
 ) {
-    fun aDominio() = RegistroCarrera(UUID.fromString(id), Instant.ofEpochMilli(fechaMs), distanciaMetros, velocidadPromedioKmh, luchadorImagen)
+    fun aDominio() = RegistroCarrera(UUID.fromString(id), Instant.ofEpochMilli(fechaMs), distanciaMetros, velocidadPromedioKmh, luchadorImagen, ubicacion)
 
     companion object {
         fun de(r: RegistroCarrera) =
-            RegistroCarreraGuardado(r.id.toString(), r.fecha.toEpochMilli(), r.distanciaMetros, r.velocidadPromedioKmh, r.luchadorImagen)
+            RegistroCarreraGuardado(r.id.toString(), r.fecha.toEpochMilli(), r.distanciaMetros, r.velocidadPromedioKmh, r.luchadorImagen, r.ubicacion)
     }
 }
 
