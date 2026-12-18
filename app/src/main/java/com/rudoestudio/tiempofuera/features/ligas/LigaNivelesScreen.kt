@@ -446,7 +446,13 @@ private fun FilaNivel(
             )
         }
     }
-    Box(modifier.offset(x = if (barrera) 0.dp else if (par) (-32).dp else if (actual) 20.dp else 32.dp)) {
+    // El nivel actual lleva al luchador a un lado: se acerca al centro para que la placa no se salga.
+    val corrimiento = when {
+        barrera -> 0.dp
+        par -> if (actual) (-20).dp else (-32).dp
+        else -> if (actual) 20.dp else 32.dp
+    }
+    Box(modifier.offset(x = corrimiento)) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         if (!barrera) {
             Row(verticalAlignment = Alignment.CenterVertically) {
