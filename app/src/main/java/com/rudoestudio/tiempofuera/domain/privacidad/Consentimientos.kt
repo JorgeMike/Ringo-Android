@@ -9,7 +9,8 @@ import javax.inject.Inject
  * que espera el API (`POST /me/consentimientos`). En iOS: `TratamientoSensible`.
  */
 enum class TratamientoSensible(val clave: String, val solicitud: String) {
-    CARRERA("carrera", "Para registrar tu carrera usaremos tu recorrido, ubicación, pasos, velocidad y datos de Salud."),
+    // En iOS además lee pasos y datos de Salud (HealthKit); en Android la carrera solo usa el GPS.
+    CARRERA("carrera", "Para registrar tu carrera usaremos tu recorrido, ubicación y velocidad."),
     LAGARTIJAS(
         "lagartijas",
         "Para contar tus lagartijas, la cámara analizará tus movimientos dentro de tu teléfono. Las imágenes no se guardan ni se envían.",
