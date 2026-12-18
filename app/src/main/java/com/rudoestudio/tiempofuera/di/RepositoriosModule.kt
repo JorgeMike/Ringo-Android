@@ -50,6 +50,7 @@ import com.rudoestudio.tiempofuera.domain.bloqueo.AppsInstaladas
 import com.rudoestudio.tiempofuera.domain.bloqueo.HistorialUsoRepository
 import com.rudoestudio.tiempofuera.domain.bloqueo.RevisorPermisos
 import com.rudoestudio.tiempofuera.domain.bloqueo.ProgresoSeguimientoRepository
+import com.rudoestudio.tiempofuera.domain.bloqueo.InfoApp
 import com.rudoestudio.tiempofuera.domain.bloqueo.ProteccionRepository
 import com.rudoestudio.tiempofuera.domain.bloqueo.TiempoBloqueadoRepository
 import com.rudoestudio.tiempofuera.domain.bloqueo.TiempoExtraAppsImpl
@@ -71,6 +72,7 @@ import com.rudoestudio.tiempofuera.domain.perfil.ProgresoDiarioRepository
 import com.rudoestudio.tiempofuera.domain.perfil.UserProfileRepository
 import com.rudoestudio.tiempofuera.domain.sincronizacion.UserApiRepository
 import com.rudoestudio.tiempofuera.domain.tienda.TiempoExtraApps
+import com.rudoestudio.tiempofuera.servicios.bloqueo.InfoAppAndroid
 import com.rudoestudio.tiempofuera.servicios.bloqueo.PermisosBloqueo
 import dagger.Binds
 import dagger.Module
@@ -194,6 +196,9 @@ abstract class RepositoriosModule {
 
     @Binds
     abstract fun proteccion(impl: ProteccionDataStore): ProteccionRepository
+
+    @Binds
+    abstract fun infoApp(impl: InfoAppAndroid): InfoApp
 
     @Binds
     abstract fun historialUso(impl: HistorialUsoDataStore): HistorialUsoRepository

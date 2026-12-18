@@ -94,7 +94,8 @@ class ServicioBloqueo : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         AppLogger.info("Bloqueo: servicio conectado")
-        alcance.launch { proteccion.registrarConexion(reloj.instant()) }
+        // Si venía de un apagado en plazo, cuenta como recuperación (M3.12).
+        alcance.launch { runCatching { atenderProteccion.alConectarse() }.onFailure { AppLogger.error(it, "ServicioBloqueo.alConectarse") } }
         alcance.launch {
             perfiles.perfil
                 .catch { AppLogger.error(it, "ServicioBloqueo.perfil") }

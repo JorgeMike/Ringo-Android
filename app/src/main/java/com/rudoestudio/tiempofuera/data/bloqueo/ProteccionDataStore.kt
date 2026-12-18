@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.preferencesDataStoreFile
 import com.rudoestudio.tiempofuera.data.local.AlmacenJson
 import com.rudoestudio.tiempofuera.domain.bloqueo.EstadoProteccion
+import com.rudoestudio.tiempofuera.domain.bloqueo.RecuperacionProteccion
 import com.rudoestudio.tiempofuera.domain.bloqueo.ProteccionRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.serialization.Serializable
@@ -18,12 +19,22 @@ data class EstadoProteccionGuardado(
     val ultimoLatidoMs: Long? = null,
     val apagadaDesdeMs: Long? = null,
     val consecuenciaAplicada: Boolean = false,
+    val vistaPrendidaMs: Long? = null,
+    val plazoHastaMs: Long? = null,
+    val porActualizacion: Boolean = false,
+    val recordatorioMostrado: Boolean = false,
+    val recuperacionesMs: List<Long> = emptyList(),
 ) {
     fun aDominio() = EstadoProteccion(
-        conectadaDesdeMs?.let(Instant::ofEpochMilli),
-        ultimoLatidoMs?.let(Instant::ofEpochMilli),
-        apagadaDesdeMs?.let(Instant::ofEpochMilli),
-        consecuenciaAplicada,
+        conectadaDesde = conectadaDesdeMs?.let(Instant::ofEpochMilli),
+        ultimoLatido = ultimoLatidoMs?.let(Instant::ofEpochMilli),
+        apagadaDesde = apagadaDesdeMs?.let(Instant::ofEpochMilli),
+        consecuenciaAplicada = consecuenciaAplicada,
+        vistaPrendida = vistaPrendidaMs?.let(Instant::ofEpochMilli),
+        plazoHasta = plazoHastaMs?.let(Instant::ofEpochMilli),
+        porActualizacion = porActualizacion,
+        recordatorioMostrado = recordatorioMostrado,
+        recuperaciones = recuperacionesMs.map(Instant::ofEpochMilli),
     )
 }
 
@@ -36,14 +47,29 @@ class ProteccionDataStore internal constructor(private val almacen: AlmacenJson)
 
     override suspend fun estado(): EstadoProteccion = (almacen.leer(CLAVE, EstadoProteccionGuardado.serializer()) ?: EstadoProteccionGuardado()).aDominio()
 
-    override suspend fun registrarConexion(fecha: Instant) =
-        almacen.escribir(CLAVE, EstadoProteccionGuardado.serializer(), EstadoProteccionGuardado(fecha.toEpochMilli(), fecha.toEpochMilli()))
+    override suspend fun registrarConexion(fecha: Instant, recuperacion: Boolean) = cambiar { antes ->
+        val ms = fecha.toEpochMilli()
+        // Solo importan las de la última semana.
+        val desde = fecha.minus(RecuperacionProteccion.VENTANA_RECUPERACIONES).toEpochMilli()
+        val recuperaciones = antes.recuperacionesMs.filter { it > desde } + listOfNotNull(ms.takeIf { recuperacion })
+        EstadoProteccionGuardado(conectadaDesdeMs = ms, ultimoLatidoMs = ms, recuperacionesMs = recuperaciones)
+    }
 
     override suspend fun registrarLatido(fecha: Instant) = cambiar { it.copy(ultimoLatidoMs = fecha.toEpochMilli()) }
 
-    override suspend fun registrarApagado(fecha: Instant) = cambiar { it.copy(apagadaDesdeMs = it.apagadaDesdeMs ?: fecha.toEpochMilli()) }
+    override suspend fun registrarVistaPrendida(fecha: Instant) = cambiar { it.copy(vistaPrendidaMs = fecha.toEpochMilli()) }
+
+    override suspend fun registrarApagado(desde: Instant, plazoHasta: Instant?, porActualizacion: Boolean) = cambiar {
+        if (it.apagadaDesdeMs != null) {
+            it
+        } else {
+            it.copy(apagadaDesdeMs = desde.toEpochMilli(), plazoHastaMs = plazoHasta?.toEpochMilli(), porActualizacion = porActualizacion)
+        }
+    }
 
     override suspend fun marcarConsecuenciaAplicada() = cambiar { it.copy(consecuenciaAplicada = true) }
+
+    override suspend fun marcarRecordatorioMostrado() = cambiar { it.copy(recordatorioMostrado = true) }
 
     private suspend fun cambiar(cambio: (EstadoProteccionGuardado) -> EstadoProteccionGuardado) =
         almacen.actualizar(CLAVE, EstadoProteccionGuardado.serializer()) { cambio(it ?: EstadoProteccionGuardado()) }

@@ -37,7 +37,8 @@ private fun ContenidoAvisoAccesibilidad(alAceptar: () -> Unit, alRechazar: () ->
             "es llevarte a Inicio cuando tocas salir de la pantalla de bloqueo. Esta información no sale de tu teléfono y no se " +
             "la mandamos a nadie: ni a nosotros, ni a tus papás, ni a otras empresas.",
         "Tú mandas" to "Puedes apagarlo cuando quieras en Ajustes → Accesibilidad. Sin este permiso, Tiempo Fuera no puede " +
-            "bloquear tus apps. Ojo: si tienes racha y lo apagas, gastas un protector; sin protector, la pierdes.",
+            "bloquear tus apps. Ojo: si tienes racha y lo apagas, tienes 3 horas para volver a prenderlo (una vez por " +
+            "semana); si no, gastas un protector y, sin protector, la pierdes.",
     ),
     alAceptar = alAceptar,
     alRechazar = alRechazar,

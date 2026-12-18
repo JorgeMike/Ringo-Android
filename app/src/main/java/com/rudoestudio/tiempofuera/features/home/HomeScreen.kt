@@ -113,6 +113,7 @@ fun HomeScreen(
     habitos: HabitosInicioViewModel = hiltViewModel(),
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
+    val avisoProteccion by viewModel.avisoProteccion.collectAsStateWithLifecycle()
     val rachaUi by racha.estado.collectAsStateWithLifecycle()
     val habitosUi by habitos.estado.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -126,6 +127,9 @@ fun HomeScreen(
         alAbrirEstadisticas = alAbrirEstadisticas,
         alAbrirRacha = alAbrirRacha,
         alAbrirTipos = alAbrirTipos,
+        avisoProteccion = avisoProteccion?.let { aviso ->
+            { AvisoProteccionInicio(aviso, Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp)) }
+        },
         metas = { MisionesLista(alAbrirMision) },
         ligas = { LigasLista({ alAbrirLiga(it.id) }) },
         herramientas = if (BuildConfig.DEBUG) {
@@ -147,6 +151,7 @@ private fun ContenidoInicio(
     alAbrirEstadisticas: () -> Unit,
     alAbrirRacha: () -> Unit,
     alAbrirTipos: (TipoLuchador) -> Unit,
+    avisoProteccion: (@Composable () -> Unit)?,
     metas: @Composable () -> Unit,
     ligas: @Composable () -> Unit,
     herramientas: (@Composable () -> Unit)?,
@@ -161,6 +166,7 @@ private fun ContenidoInicio(
             .safeDrawingPadding()
             .padding(bottom = 24.dp),
     ) {
+        avisoProteccion?.invoke()
         Box(Modifier.fillMaxWidth()) {
             RayosDesvanecidos(Modifier.matchParentSize())
             Column(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -320,6 +326,8 @@ private fun HerramientasDesarrollo(
 private fun InicioPreview() = TiempoFueraTheme {
     ContenidoInicio(
         EstadoInicio(DatosPreview.luchadorSeleccionado, 0.4f, 12, TiempoPantallaInicio.Uso(Duration.ofMinutes(95))),
-        EstadoRacha.EN_PELIGRO, {}, {}, {}, metas = {}, ligas = {}, herramientas = null,
+        EstadoRacha.EN_PELIGRO, {}, {}, {},
+        avisoProteccion = { AvisoProteccionInicio(AvisoProteccion("las 20:35", porActualizacion = false), Modifier.padding(horizontal = 24.dp)) },
+        metas = {}, ligas = {}, herramientas = null,
     )
 }

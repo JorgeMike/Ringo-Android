@@ -3,7 +3,10 @@ package com.rudoestudio.tiempofuera.features.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rudoestudio.tiempofuera.core.logging.AppLogger
+import com.rudoestudio.tiempofuera.domain.bloqueo.AtenderProteccionUseCase
+import com.rudoestudio.tiempofuera.domain.bloqueo.DiagnosticoProteccion
 import com.rudoestudio.tiempofuera.domain.bloqueo.ObtenerEstadisticasUsoUseCase
+import com.rudoestudio.tiempofuera.domain.bloqueo.ProteccionRepository
 import com.rudoestudio.tiempofuera.domain.bloqueo.RevisorPermisos
 import com.rudoestudio.tiempofuera.domain.luchadores.CalculadorDeNivel
 import com.rudoestudio.tiempofuera.domain.luchadores.Luchador
@@ -53,8 +56,15 @@ class HomeViewModel @Inject constructor(
     private val obtenerUso: ObtenerEstadisticasUsoUseCase,
     private val calculador: CalculadorDeNivel,
     private val reloj: Clock,
+    private val atenderProteccion: AtenderProteccionUseCase,
+    private val proteccion: ProteccionRepository,
 ) : ViewModel() {
     private val tiempoPantalla = MutableStateFlow<TiempoPantallaInicio>(TiempoPantallaInicio.Cargando)
+
+    private val _avisoProteccion = MutableStateFlow<AvisoProteccion?>(null)
+
+    /** Si la protección se apagó y todavía hay plazo para prenderla (M3.12). */
+    val avisoProteccion: StateFlow<AvisoProteccion?> = _avisoProteccion
 
     val estado: StateFlow<EstadoInicio> = combine(perfiles.perfil, tiempoPantalla) { perfil, tiempo ->
         val luchador = perfil.luchadorSeleccionado
@@ -73,6 +83,21 @@ class HomeViewModel @Inject constructor(
 
     /** Al volver a Inicio (de Ajustes, del selector o de otra app) el uso ya cambió. */
     fun refrescarUso() {
+        viewModelScope.launch {
+            _avisoProteccion.value = try {
+                val ahora = reloj.instant()
+                if (atenderProteccion(avisarAtorada = false) == DiagnosticoProteccion.APAGADA) {
+                    proteccion.estado().takeIf { it.enPlazo(ahora) }?.let {
+                        AvisoProteccion(AtenderProteccionUseCase.horaLegible(it.plazoHasta!!, ahora, reloj.zone), it.porActualizacion)
+                    }
+                } else {
+                    null
+                }
+            } catch (e: Exception) {
+                AppLogger.error(e, "HomeViewModel.proteccion")
+                null
+            }
+        }
         viewModelScope.launch {
             tiempoPantalla.value = try {
                 when {
