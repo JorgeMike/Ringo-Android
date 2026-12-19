@@ -133,7 +133,7 @@ fun HomeScreen(
         metas = { MisionesLista(alAbrirMision) },
         ligas = { LigasLista({ alAbrirLiga(it.id) }) },
         herramientas = if (BuildConfig.DEBUG) {
-            { HerramientasDesarrollo(alAbrirGaleria, alAbrirLaboratorio) }
+            { HerramientasDesarrollo(alAbrirGaleria, alAbrirLaboratorio, alAbrirMision) }
         } else {
             null
         },
@@ -305,6 +305,7 @@ private fun SelectorSeccion(actual: SeccionInicio, alCambiar: (SeccionInicio) ->
 private fun HerramientasDesarrollo(
     alAbrirGaleria: () -> Unit,
     alAbrirLaboratorio: () -> Unit,
+    alAbrirMision: (Mision) -> Unit,
 ) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 16.dp),
@@ -318,6 +319,7 @@ private fun HerramientasDesarrollo(
         ).forEach { (texto, accion) ->
             OutlinedButton(onClick = accion) { Text(texto, color = ColoresTF.Blanco) }
         }
+        ProbarMisiones(alAbrirMision)
     }
 }
 
