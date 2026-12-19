@@ -2,6 +2,7 @@ package com.rudoestudio.tiempofuera.core.preview
 
 import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_LIGAS
 import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_LUCHADORES
+import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_MISIONES_ANDROID
 import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_MISIONES_DIARIAS
 import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_MISIONES_LIGA
 import com.rudoestudio.tiempofuera.domain.ligas.Liga
@@ -36,7 +37,7 @@ object DatosPreview {
 
     /** La primera misión del catálogo de ese tipo; `null` si no hay (p. ej. `LECTURAS`, deprecado en iOS). */
     fun mision(tipo: TipoMision): Mision? =
-        (CATALOGO_MISIONES_DIARIAS + CATALOGO_MISIONES_LIGA).firstOrNull { it.tipoMision == tipo }
+        (CATALOGO_MISIONES_DIARIAS + CATALOGO_MISIONES_LIGA + CATALOGO_MISIONES_ANDROID).firstOrNull { it.tipoMision == tipo }
 
     val ligas: List<Liga> = CATALOGO_LIGAS.map { definicion ->
         val misiones = CATALOGO_MISIONES_LIGA.associateBy { it.id }

@@ -4,6 +4,7 @@ import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.builtins.MapSerializer
 import java.time.Instant
 import com.rudoestudio.tiempofuera.domain.misiones.EsperaMisionesRepository
+import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_MISIONES_ANDROID
 import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_MISIONES_DIARIAS
 import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_MISIONES_LIGA
 import com.rudoestudio.tiempofuera.data.local.AlmacenJson
@@ -18,7 +19,7 @@ import javax.inject.Singleton
 /** El catálogo vive en código. En iOS: `InMemoryMisionRepository` (SwiftData). */
 @Singleton
 class MisionRepositoryCatalogo @Inject constructor() : MisionRepository {
-    private val todas = (CATALOGO_MISIONES_LIGA + CATALOGO_MISIONES_DIARIAS).sortedBy { it.id }
+    private val todas = (CATALOGO_MISIONES_LIGA + CATALOGO_MISIONES_DIARIAS + CATALOGO_MISIONES_ANDROID).sortedBy { it.id }
     private val porId = todas.associateBy { it.id }
 
     override suspend fun obtenerMisiones(): List<Mision> = todas

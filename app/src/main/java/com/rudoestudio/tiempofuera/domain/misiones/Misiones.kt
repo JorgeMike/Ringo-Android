@@ -18,6 +18,9 @@ enum class TipoMision(val clave: String, val titulo: String) {
     LAGARTIJAS("lagartijas", "Lagartijas (Sensor Proximidad)"),
     TRACKING("tracking", "Seguimiento de Apps"),
     CARRERA("carrera", "Carrera"),
+
+    /** Solo Android (18/12/2026): resolver operaciones. No existe en iOS ni en su SeedData. */
+    OPERACIONES("operaciones", "Operaciones"),
     ;
 
     companion object {
@@ -67,6 +70,9 @@ data class ConfiguracionMision(
     // .carrera
     val isTracking: Boolean? = null,
     val distanciaObjetivoMetros: Double? = null,
+    // .operaciones (solo Android)
+    val operacionesObjetivo: Int? = null,
+    val nivelOperaciones: NivelOperaciones? = null,
 )
 
 data class PreguntaLectura(val pregunta: String, val opciones: List<String>, val respuestaCorrectaIndex: Int)

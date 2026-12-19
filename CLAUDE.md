@@ -55,7 +55,9 @@ app/src/main/java/com/rudoestudio/tiempofuera/
   `data/catalogo`, y **no se edita a mano**. Se genera desde las `SeedData` de iOS con
   `python3 scripts/importar_semillas_ios.py ../TiempoFuera-iOS/Ringo-iOS/Data/SeedData`;
   `CatalogoTest` revisa que la conversión salió bien. La base (Room) solo guarda el
-  progreso del usuario encima del catálogo.
+  progreso del usuario encima del catálogo. Las misiones que **solo existen en Android**
+  (p. ej. Operaciones, M6.13) van a mano en `data/catalogo/CatalogoMisionesAndroid.kt`, con
+  ids desde 9001 para no chocar con los de iOS; el script no toca ese archivo.
 - **Room:** cada cambio de esquema sube `version` en `BaseDatosTiempoFuera` y lleva su
   migración; el esquema de cada versión se versiona en `app/schemas`. Lo que en iOS va en
   UserDefaults va en DataStore como JSON (`AlmacenJson`); los nombres de

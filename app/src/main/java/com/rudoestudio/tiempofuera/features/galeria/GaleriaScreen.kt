@@ -38,6 +38,7 @@ import com.rudoestudio.tiempofuera.domain.habitos.ResumenSemanal
 import com.rudoestudio.tiempofuera.domain.habitos.TipoSugerencia
 import com.rudoestudio.tiempofuera.domain.habitos.Sugerencia
 import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_MISIONES_LIGA
+import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_MISIONES_ANDROID
 import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_MISIONES_DIARIAS
 import com.rudoestudio.tiempofuera.features.misiones.tieneDemo
 import com.rudoestudio.tiempofuera.features.misiones.DemoMision
@@ -375,7 +376,7 @@ fun GaleriaScreen(alVolver: () -> Unit) {
         Seccion("Demos de misión · M15.4") {
             // Una misión del catálogo de cada tipo que tiene demo.
             val ejemplos = remember {
-                (CATALOGO_MISIONES_DIARIAS + CATALOGO_MISIONES_LIGA)
+                (CATALOGO_MISIONES_DIARIAS + CATALOGO_MISIONES_LIGA + CATALOGO_MISIONES_ANDROID)
                     .filter { tieneDemo(it.tipoMision) }
                     .distinctBy { it.tipoMision }
             }
