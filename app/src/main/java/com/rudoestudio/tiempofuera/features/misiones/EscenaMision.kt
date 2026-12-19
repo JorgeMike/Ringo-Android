@@ -183,20 +183,30 @@ internal fun EscenaMision(mision: Mision, alReclamar: () -> Unit) {
                         if (punto != null) {
                             if (fase == FaseEscena.VERIFICADO && e.correcto == false) {
                                 // Dónde iba de verdad, con el margen que cuenta como acierto.
-                                Canvas(Modifier.size(ancho * (JuegoEscena.RADIO_ACIERTO * 2).toFloat(), alto * (JuegoEscena.RADIO_ACIERTO * 2).toFloat()).centradoEn(e.original, ancho, alto)) {
-                                    drawOval(ColoresTF.Verde.copy(alpha = 0.6f), style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))))
+                                // Primero centrar y luego medir: al revés, centrado() le quita el tamaño y no se ve.
+                                Canvas(Modifier.centradoEn(e.original, ancho, alto).size(ancho * (JuegoEscena.RADIO_ACIERTO * 2).toFloat(), alto * (JuegoEscena.RADIO_ACIERTO * 2).toFloat())) {
+                                    drawOval(ColoresTF.Verde.copy(alpha = 0.9f), style = Stroke(2.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))))
                                 }
                             }
                             Box(Modifier.centradoEn(punto, ancho, alto).alpha(if (arrastrando == e.id) 0f else 1f)) {
                                 Sticker(e.sticker, modifier = arrastre(e.id))
-                                e.correcto?.let { bien ->
-                                    // En la esquina que ve al centro de la escena: hacia la orilla el marco la recorta.
-                                    val (esquina, corrimiento) = esquinaMarca(punto)
-                                    Image(
-                                        painterResource(if (bien) R.drawable.check_mark else R.drawable.xmark), null,
-                                        Modifier.align(esquina).offset(corrimiento.x, corrimiento.y).size(26.dp),
-                                    )
-                                }
+                            }
+                        }
+                    } }
+                    // Las marcas van en otra pasada, encima de todos los stickers: si no, un sticker vecino las tapa.
+                    elementos.forEach { e -> key("marca", e.id) {
+                        val punto = e.colocado
+                        val bien = e.correcto
+                        if (punto != null && bien != null) {
+                            Box(Modifier.centradoEn(punto, ancho, alto)) {
+                                // Sticker invisible solo para medir: la marca se alinea a sus esquinas.
+                                Sticker(e.sticker, modifier = Modifier.alpha(0f))
+                                // En la esquina que ve al centro de la escena: hacia la orilla el marco la recorta.
+                                val (esquina, corrimiento) = esquinaMarca(punto)
+                                Image(
+                                    painterResource(if (bien) R.drawable.check_mark else R.drawable.xmark), null,
+                                    Modifier.align(esquina).offset(corrimiento.x, corrimiento.y).size(26.dp),
+                                )
                             }
                         }
                     } }
