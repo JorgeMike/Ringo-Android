@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -21,6 +23,22 @@ android {
         versionName = "0.1.0"
     }
 
+    // Firma de "beta": llave de pruebas fuera del repo (~/.android/tiempo-fuera-beta.properties).
+    // No es la llave de Play: un APK beta no se actualiza a la versión de Play, pero con su sufijo
+    // de paquete conviven en el mismo teléfono.
+    val firmaBeta = file(System.getProperty("user.home") + "/.android/tiempo-fuera-beta.properties")
+        .takeIf { it.exists() }
+        ?.let { archivo -> Properties().apply { archivo.inputStream().use { load(it) } } }
+    signingConfigs {
+        if (firmaBeta != null) {
+            create("beta") {
+                storeFile = file(firmaBeta.getProperty("storeFile"))
+                storePassword = firmaBeta.getProperty("storePassword")
+                keyAlias = firmaBeta.getProperty("keyAlias")
+                keyPassword = firmaBeta.getProperty("keyPassword")
+            }
+        }
+    }
     // tiempo-fuera-api: las pruebas van contra staging; solo la versión publicada toca producción.
     buildTypes {
         debug {
@@ -29,6 +47,15 @@ android {
         release {
             buildConfigField("String", "API_URL", "\"https://ringo-api-production.ringo-9b3.workers.dev/\"")
             isMinifyEnabled = false
+        }
+        // APK para compartir con testers: igual que release (sin herramientas de desarrollo,
+        // cobra la protección apagada), pero contra staging y con otro paquete y nombre.
+        create("beta") {
+            initWith(getByName("release"))
+            buildConfigField("String", "API_URL", "\"https://ringo-api-staging.ringo-9b3.workers.dev/\"")
+            applicationIdSuffix = ".beta"
+            versionNameSuffix = "-beta"
+            signingConfig = signingConfigs.findByName("beta")
         }
     }
 

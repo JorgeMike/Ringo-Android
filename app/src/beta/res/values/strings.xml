@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Build "beta" (APK para testers): solo cambia el nombre del ícono, para distinguirla de la de Play.
+     El servicio de accesibilidad conserva su nombre: los textos de la app lo mencionan tal cual. -->
+<resources>
+    <string name="app_name">Tiempo Fuera Beta</string>
+</resources>

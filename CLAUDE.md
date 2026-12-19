@@ -115,7 +115,16 @@ export JAVA_HOME=$(ls -d ~/.local/jdk/jdk-21*)
 ./gradlew testDebugUnitTest       # tests de JVM
 ./gradlew installDebug            # instalar en el teléfono conectado
 ~/Android/Sdk/platform-tools/adb logcat -s TiempoFuera
+./gradlew assembleBeta            # APK para testers: app/build/outputs/apk/beta/app-beta.apk
 ```
+
+**Build "beta"** (APK para compartir con testers): igual que release —sin herramientas de
+desarrollo y cobrando la protección apagada— pero contra **staging**, con paquete
+`com.rudoestudio.tiempofuera.beta` y nombre "Tiempo Fuera Beta", así que convive con la de
+Play y con debug. Se firma con una llave de pruebas que vive fuera del repo
+(`~/.android/tiempo-fuera-beta.jks` y `.properties`); si no existe, el APK sale sin firmar.
+**No es la llave de subida de Play.** Para un APK nuevo que se instale encima del anterior,
+sube `versionCode`.
 
 Teléfono de prueba: Samsung Galaxy S24+ (Android 17). En Samsung hay que apagar el
 *Bloqueador automático* para que funcione la depuración USB.
