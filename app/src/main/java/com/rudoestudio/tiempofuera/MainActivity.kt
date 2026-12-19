@@ -3,6 +3,7 @@ package com.rudoestudio.tiempofuera
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -14,6 +15,7 @@ import com.rudoestudio.tiempofuera.core.designsystem.TiempoFueraTheme
 import com.rudoestudio.tiempofuera.core.audio.LocalAudio
 import com.rudoestudio.tiempofuera.core.hapticos.LocalHaptics
 import com.rudoestudio.tiempofuera.core.logging.AppLogger
+import com.rudoestudio.tiempofuera.core.teclas.TeclaSubirVolumen
 import com.rudoestudio.tiempofuera.domain.habitos.BonoHoraDificilUseCase
 import com.rudoestudio.tiempofuera.domain.habitos.ProgramarAvisosHabitosUseCase
 import com.rudoestudio.tiempofuera.domain.habitos.RegistrarAperturaAppUseCase
@@ -78,6 +80,21 @@ class MainActivity : ComponentActivity() {
     }
 
     // launchMode="singleTask": un enlace con la app abierta llega aquí, no a onCreate.
+    /** El botón de subir volumen lo puede pedir una pantalla (el contador de acciones). */
+    override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_VOLUME_UP && TeclaSubirVolumen.ocupado) {
+            // Dejarlo apretado no suma de más: solo cuenta cada vez que se aprieta.
+            if (event.repeatCount == 0) TeclaSubirVolumen.atender()
+            return true
+        }
+        return super.onKeyDown(keyCode, event)
+    }
+
+    override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
+        if (keyCode == KeyEvent.KEYCODE_VOLUME_UP && TeclaSubirVolumen.ocupado) return true
+        return super.onKeyUp(keyCode, event)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         recibir(intent)

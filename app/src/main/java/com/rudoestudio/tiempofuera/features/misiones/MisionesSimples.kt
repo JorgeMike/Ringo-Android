@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.features.misiones
 
+import com.rudoestudio.tiempofuera.core.teclas.AlSubirVolumen
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.ANCHO_BOTON_L
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -302,6 +303,11 @@ internal fun AccionesMision(mision: Mision, luchador: Int?, alReclamar: () -> Un
     val objetivo = mision.configuracion.cantidadObjetivo ?: 5
     var cantidad by rememberSaveable { mutableIntStateOf(0) }
     val completado = cantidad >= objetivo
+    // Solo Android: el botón de subir volumen también suma (sin ver la pantalla, p. ej. haciendo sentadillas).
+    AlSubirVolumen(habilitado = !completado) {
+        haptics.impacto(EstiloImpacto.LIGERO)
+        cantidad = (cantidad + 1).coerceAtMost(objetivo)
+    }
 
     ColumnaMision(Modifier.padding(bottom = 24.dp), Arrangement.spacedBy(28.dp)) {
         Spacer(Modifier.weight(1f))
@@ -339,6 +345,11 @@ internal fun AccionesMision(mision: Mision, luchador: Int?, alReclamar: () -> Un
                     escala = 1.5f,
                 )
             }
+            Text(
+                "También puedes sumar con el botón de subir volumen",
+                style = arvo(14), color = ColoresTF.Blanco.copy(alpha = 0.8f), textAlign = TextAlign.Center,
+                modifier = Modifier.padding(horizontal = 32.dp),
+            )
         }
         Spacer(Modifier.weight(1f))
     }
