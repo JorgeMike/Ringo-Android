@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
@@ -189,9 +190,11 @@ internal fun EscenaMision(mision: Mision, alReclamar: () -> Unit) {
                             Box(Modifier.centradoEn(punto, ancho, alto).alpha(if (arrastrando == e.id) 0f else 1f)) {
                                 Sticker(e.sticker, modifier = arrastre(e.id))
                                 e.correcto?.let { bien ->
+                                    // En la esquina que ve al centro de la escena: hacia la orilla el marco la recorta.
+                                    val (esquina, corrimiento) = esquinaMarca(punto)
                                     Image(
                                         painterResource(if (bien) R.drawable.check_mark else R.drawable.xmark), null,
-                                        Modifier.align(Alignment.TopEnd).offset(10.dp, (-10).dp).size(22.dp),
+                                        Modifier.align(esquina).offset(corrimiento.x, corrimiento.y).size(26.dp),
                                     )
                                 }
                             }
@@ -239,6 +242,24 @@ internal fun EscenaMision(mision: Mision, alReclamar: () -> Unit) {
 private fun Modifier.centrado(): Modifier = layout { medible, restricciones ->
     val p = medible.measure(restricciones.copy(minWidth = 0, minHeight = 0))
     layout(p.width, p.height) { p.place(-p.width / 2, -p.height / 2) }
+}
+
+/**
+ * Dónde va la palomita o el tache de un sticker: en su esquina que ve al centro de la escena,
+ * asomándose un poco. La escena se recorta con la forma del marco, así que hacia la orilla
+ * se perdía (18/12).
+ */
+private fun esquinaMarca(punto: PuntoEscena): Pair<Alignment, DpOffset> {
+    val derecha = punto.x > 0.5
+    val arriba = punto.y < 0.5
+    val esquina = when {
+        derecha && arriba -> Alignment.BottomStart
+        derecha -> Alignment.TopStart
+        arriba -> Alignment.BottomEnd
+        else -> Alignment.TopEnd
+    }
+    val asomo = 8.dp
+    return esquina to DpOffset(if (derecha) -asomo else asomo, if (arriba) asomo else -asomo)
 }
 
 /** Coloca el centro del elemento en [punto] de la escena (de 0 a 1). */
