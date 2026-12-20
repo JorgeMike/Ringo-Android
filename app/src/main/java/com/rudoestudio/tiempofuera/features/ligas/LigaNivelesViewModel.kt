@@ -1,15 +1,14 @@
 package com.rudoestudio.tiempofuera.features.ligas
 
+import com.rudoestudio.tiempofuera.domain.ligas.cumplio
+import com.rudoestudio.tiempofuera.domain.ligas.deLiga
+import com.rudoestudio.tiempofuera.domain.misiones.DivisionMision
 import com.rudoestudio.tiempofuera.domain.ligas.racha
 import com.rudoestudio.tiempofuera.domain.ligas.TramoLiga
-import com.rudoestudio.tiempofuera.domain.misiones.SesionesMision
 import com.rudoestudio.tiempofuera.domain.ligas.diasCumplidos
 import com.rudoestudio.tiempofuera.domain.ligas.consuelo
 import com.rudoestudio.tiempofuera.domain.ligas.ExpDiariaLigaRepository
 import com.rudoestudio.tiempofuera.domain.ligas.ConstanciaBarrera
-import java.time.Instant
-import com.rudoestudio.tiempofuera.domain.misiones.disponibleEn
-import com.rudoestudio.tiempofuera.domain.misiones.EsperaMisionesRepository
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -30,9 +29,7 @@ import com.rudoestudio.tiempofuera.domain.ligas.RecolectarRecompensaLigaUseCase
 import com.rudoestudio.tiempofuera.domain.ligas.TipoNivel
 import com.rudoestudio.tiempofuera.domain.luchadores.EstadoNivel
 import com.rudoestudio.tiempofuera.domain.luchadores.Luchador
-import com.rudoestudio.tiempofuera.domain.misiones.Mision
 import com.rudoestudio.tiempofuera.domain.misiones.MisionesEventos
-import com.rudoestudio.tiempofuera.domain.perfil.ProgresoDiarioRepository
 import com.rudoestudio.tiempofuera.domain.perfil.UserProfileRepository
 import com.rudoestudio.tiempofuera.domain.recompensas.FlujoRecompensa
 import com.rudoestudio.tiempofuera.domain.recompensas.PantallaRecompensa
@@ -71,19 +68,15 @@ data class EstadoLiga(
     /** Los 100 niveles (los sobres al azar se sortean una vez al abrir). */
     val niveles: List<NivelLiga> = emptyList(),
     val luchador: Luchador? = null,
-    /** Ids de las misiones de la liga que ya se hicieron hoy. */
-    val misionesHechasHoy: Set<Int> = emptySet(),
-    /** Hasta cuándo sigue en espera cada misión rápida (solo las que lo están). */
-    val disponibleEn: Map<Int, Instant> = emptyMap(),
     /** Días de los últimos 4 (contando hoy) en que cumpliste esta liga: abren las barreras. */
     val diasConstancia: Int = 0,
     /** Días seguidos cumpliendo esta liga. */
     val rachaLiga: Int = 0,
+    /** Ya se cumplió hoy: la liga sube 1 nivel por día. */
+    val subioHoy: Boolean = false,
     /** "Tu constancia te abrió el paso…" tras perder una pelea y pasar con medio premio. */
     val avisoPase: String? = null,
     val error: String? = null,
-    /** Misión con reloj en curso: las demás de la bandeja se apagan. */
-    val misionEnCurso: Int? = null,
     /** La pelea de barrera abierta: primero el cartel "VS" y luego el minijuego (M15.7). */
     val pelea: PeleaEnCurso? = null,
     /** "Ya usaste tus 3 intentos de hoy en esta barrera…" */
@@ -112,16 +105,33 @@ data class EstadoLiga(
     fun estado(nivel: NivelLiga): EstadoNivel =
         progreso?.let { EvaluadorProgresoLiga.calcularEstado(nivel, it) } ?: EstadoNivel.BLOQUEADO
 
-    val expTotal: Int get() = progreso?.totalExp?.toInt() ?: 0
+    /** El tramo en juego: el primero con su barrera sin vencer; `null` con la liga terminada. */
+    private val tramoActual: TramoLiga? get() = progreso?.let { p -> tramos.firstOrNull { it.barreraId !in p.nivelesDesbloqueados } }
 
-    /** `null`: ya no hay más niveles. */
-    val expSiguiente: Double? get() = progreso?.let { EvaluadorProgresoLiga.expSiguienteNivel(niveles, it) }
-
-    val avance: Float
+    /** Cuánto del tramo llevas: 1 cuando ya estás frente a la pelea. En iOS: `progresoHaciaPelea`. */
+    val progresoHaciaPelea: Float
         get() {
-            val siguiente = expSiguiente ?: return 1f
-            if (siguiente <= 0) return 1f
-            return ((progreso?.totalExp ?: 0.0) / siguiente).toFloat().coerceIn(0f, 1f)
+            val tramo = tramoActual ?: return 1f
+            val inicio = tramo.niveles.first
+            return (((progreso?.nivelActualId ?: 1) - inicio).toFloat() / (tramo.barreraId - inicio)).coerceIn(0f, 1f)
+        }
+
+    /** Niveles (días) que faltan para llegar a la pelea. */
+    val nivelesParaPelea: Int get() = ((tramoActual?.barreraId ?: 0) - (progreso?.nivelActualId ?: 1)).coerceAtLeast(0)
+
+    /** Con la última barrera vencida ya no queda nada que subir. */
+    val completada: Boolean get() = progreso != null && tramoActual == null
+
+    /** Se sube 1 nivel por día: con ganar una pelea de esta actividad en la cartelera. En iOS: `textoAvanceDia`. */
+    val textoAvanceDia: String
+        get() {
+            val actual = progreso?.nivelActualId ?: 1
+            return when {
+                completada -> "¡Liga completada!"
+                actual == tramoActual?.barreraId -> "Vence a ${liga?.luchadorEstrella?.nombre ?: "tu rival"} para seguir subiendo"
+                subioHoy -> "Hoy ya subiste · vuelve mañana"
+                else -> "Gana una pelea de ${liga?.id?.let(DivisionMision::deLiga)?.titulo?.lowercase() ?: "esta liga"} para subir hoy"
+            }
         }
 
     /** Las barreras se pelean solo con constancia (3 de los últimos 4 días). */
@@ -129,12 +139,10 @@ data class EstadoLiga(
 
     /** Lo que falta para abrir las barreras, o `null` si ya están abiertas. */
     val textoConstancia: String? get() = ConstanciaBarrera.texto(diasConstancia)
-
-    val misiones: List<Mision> get() = liga?.misiones.orEmpty().map { it.copy(completada = it.id in misionesHechasHoy) }
 }
 
 /**
- * El camino de una liga (M9.2): avanza con la experiencia de sus misiones, se cobran los
+ * El camino de una liga (M9.2): sube 1 nivel por día de hábito (M16.1), se cobran los
  * niveles y las barreras se pelean. En iOS: `LigaNivelesViewModel`.
  */
 @HiltViewModel
@@ -145,13 +153,10 @@ class LigaNivelesViewModel @Inject constructor(
     private val guardarProgreso: GuardarProgresoLigaUseCase,
     private val recolectarRecompensa: RecolectarRecompensaLigaUseCase,
     private val perfiles: UserProfileRepository,
-    private val progresoDiario: ProgresoDiarioRepository,
     private val presentador: PresentadorRecompensas,
     private val audio: AudioService,
     eventos: MisionesEventos,
-    private val esperas: EsperaMisionesRepository,
     private val expDiaria: ExpDiariaLigaRepository,
-    sesiones: SesionesMision,
     private val intentos: IntentosBarreraUseCase,
     private val preferenciasPelea: PreferenciasPeleaRepository,
     private val planearHabito: PlanearHabitoUseCase,
@@ -191,8 +196,7 @@ class LigaNivelesViewModel @Inject constructor(
                 _estado.update {
                     it.copy(cargando = false, liga = liga, niveles = liga.niveles().sortedBy { n -> n.id }, progreso = obtenerProgreso(ligaId))
                 }
-                evaluarYGuardar()
-                refrescarMisiones()
+                refrescarConstancia()
                 val intencion = planearHabito.obtener(ligaId)
                 _estado.update { it.copy(intencion = intencion) }
             } catch (e: Exception) {
@@ -203,34 +207,31 @@ class LigaNivelesViewModel @Inject constructor(
         viewModelScope.launch {
             perfiles.perfil.collect { p -> _estado.update { it.copy(luchador = p.luchadorSeleccionado) } }
         }
+        // Ganar una pelea de esta actividad sube la liga: el camino avanza sin recargar.
+        viewModelScope.launch { eventos.completadas.collect { refrescar() } }
+    }
+
+    /** Vuelve a leer el progreso: la liga sube desde la cartelera, fuera de esta pantalla. */
+    fun refrescar() {
+        // La primera carga ya trae todo.
+        if (_estado.value.cargando) return
         viewModelScope.launch {
-            sesiones.sesion.collect { s -> _estado.update { it.copy(misionEnCurso = s?.misionId) } }
-        }
-        // Una misión de esta liga da experiencia: el camino avanza sin recargar.
-        viewModelScope.launch {
-            eventos.completadas.collect { resultado ->
-                val nuevo = resultado.progresoLigaActualizado?.takeIf { it.ligaId == ligaId } ?: return@collect
-                _estado.update { it.copy(progreso = nuevo.copy(nivelesDesbloqueados = nuevo.nivelesDesbloqueados + it.progreso?.nivelesDesbloqueados.orEmpty())) }
-                evaluarYGuardar()
-                refrescarMisiones()
+            try {
+                val progreso = obtenerProgreso(ligaId)
+                _estado.update { it.copy(progreso = progreso) }
+                refrescarConstancia()
+            } catch (e: Exception) {
+                AppLogger.error(e, "LigaNivelesViewModel")
             }
         }
     }
 
-    fun refrescarMisiones() {
-        viewModelScope.launch {
-            val hechas = progresoDiario.obtenerProgreso(LocalDate.now(reloj))?.misiones.orEmpty().toSet()
-            val ahora = reloj.instant()
-            val disponibleEn = _estado.value.liga?.misiones.orEmpty()
-                .mapNotNull { m -> m.disponibleEn(esperas.ultimaVez(m.id), ahora)?.let { m.id to it } }
-                .toMap()
-            val hoy = LocalDate.now(reloj)
-            val constancia = expDiaria.diasCumplidos(ligaId, ConstanciaBarrera.VENTANA, hoy)
-            val rachaLiga = expDiaria.racha(ligaId, hoy)
-            _estado.update {
-                it.copy(misionesHechasHoy = hechas, disponibleEn = disponibleEn, diasConstancia = constancia, rachaLiga = rachaLiga)
-            }
-        }
+    private suspend fun refrescarConstancia() {
+        val hoy = LocalDate.now(reloj)
+        val constancia = expDiaria.diasCumplidos(ligaId, ConstanciaBarrera.VENTANA, hoy)
+        val rachaLiga = expDiaria.racha(ligaId, hoy)
+        val subioHoy = expDiaria.cumplio(ligaId, hoy)
+        _estado.update { it.copy(diasConstancia = constancia, rachaLiga = rachaLiga, subioHoy = subioHoy) }
     }
 
     /**
@@ -388,36 +389,24 @@ class LigaNivelesViewModel @Inject constructor(
         viewModelScope.launch {
             val hoy = LocalDate.now(reloj)
             repeat(ConstanciaBarrera.DIAS) { atras -> expDiaria.sumar(1.0, ligaId, hoy.minusDays(atras.toLong())) }
-            refrescarMisiones()
+            refrescarConstancia()
         }
     }
 
-    /** Herramienta de prueba (solo debug), como la `TestingBarView` de iOS. */
-    fun sumarExpDePrueba(exp: Double) {
-        _estado.update { it.copy(progreso = it.progreso?.copy(totalExp = it.progreso.totalExp + exp)) }
+    /** Herramienta de prueba (solo debug): sube niveles sin esperar al día siguiente, hasta la barrera en juego. */
+    fun subirNivelesDePrueba(niveles: Int) {
         viewModelScope.launch {
-            _estado.value.progreso?.let { guardarProgreso(it) }
-            evaluarYGuardar()
+            val e = _estado.value
+            val progreso = e.progreso ?: return@launch
+            val tope = e.tramos.firstOrNull { it.barreraId !in progreso.nivelesDesbloqueados }?.barreraId ?: return@launch
+            val nuevo = progreso.copy(nivelActualId = (progreso.nivelActualId + niveles).coerceAtMost(tope))
+            guardarProgreso(nuevo)
+            _estado.update { it.copy(progreso = nuevo) }
         }
     }
 
     fun limpiarError() = _estado.update { it.copy(error = null) }
 
-    private suspend fun desbloquear(nivel: NivelLiga) {
+    private fun desbloquear(nivel: NivelLiga) =
         _estado.update { it.copy(progreso = it.progreso?.let { p -> p.copy(nivelesDesbloqueados = p.nivelesDesbloqueados + nivel.id) }) }
-        evaluarYGuardar()
-    }
-
-    private suspend fun evaluarYGuardar() {
-        val e = _estado.value
-        val progreso = e.progreso ?: return
-        val avanzado = EvaluadorProgresoLiga.evaluarAvance(progreso, e.niveles) ?: return
-        _estado.update { it.copy(progreso = avanzado) }
-        try {
-            guardarProgreso(avanzado)
-        } catch (ex: Exception) {
-            AppLogger.error(ex, "LigaNivelesViewModel")
-            _estado.update { it.copy(error = "No se pudo guardar tu avance. Intenta de nuevo.") }
-        }
-    }
 }

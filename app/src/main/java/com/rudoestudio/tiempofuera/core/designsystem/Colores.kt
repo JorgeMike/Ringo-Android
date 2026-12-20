@@ -45,6 +45,9 @@ object ColoresTF {
     /** #002E49: pista de la barra de nivel del luchador. */
     val AzulPista = Color(0xFF002E49)
 
+    /** `azulMisionRG` en iOS (#0C98E8): fondo de las fichas de minijuego. */
+    val AzulMision = Color(0xFF0C98E8)
+
     /** Relleno de botones deshabilitados. */
     val GrisInactivo = Color(0xFFB5B8BD)
 

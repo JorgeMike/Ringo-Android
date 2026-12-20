@@ -48,12 +48,6 @@ data class ProgresoLigaGuardado(
     }
 }
 
-/** En iOS: `SeedDiario` de `InUserDefaultsMisionesDiariasRepository`. */
-@Serializable
-data class MisionesAsignadasGuardadas(val fecha: String, val misionesIds: List<Int>) {
-    val dia: LocalDate get() = LocalDate.parse(fecha)
-}
-
 @Serializable
 data class ConfiguracionGrupoAppsGuardada(
     val tipo: String,

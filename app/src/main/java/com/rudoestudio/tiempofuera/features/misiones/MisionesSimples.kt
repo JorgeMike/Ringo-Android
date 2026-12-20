@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.misiones
 
+import com.rudoestudio.tiempofuera.domain.misiones.descripcionVisible
+import com.rudoestudio.tiempofuera.domain.misiones.recompensaVisible
 import com.rudoestudio.tiempofuera.core.teclas.AlSubirVolumen
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.ANCHO_BOTON_L
 import androidx.compose.animation.core.LinearEasing
@@ -107,7 +109,7 @@ internal fun TiempoMision(mision: Mision, estado: EstadoFlujo, viewModel: Mision
     MisionLayout(contenido = {
         Titulo("AL RING", "contra el reloj")
         TextoContorno(
-            mision.descripcion, arvo(18), ColoresTF.Blanco, ColoresTF.Negro, 2.dp,
+            mision.descripcionVisible, arvo(18), ColoresTF.Blanco, ColoresTF.Negro, 2.dp,
             alineacion = TextAlign.Center,
             modifier = Modifier.padding(horizontal = 32.dp, vertical = 12.dp),
         )
@@ -213,7 +215,7 @@ internal fun RecompensaVueltas(mision: Mision, vueltas: Int, modifier: Modifier)
         },
         horizontalAlignment = Alignment.End,
     ) {
-        val r = mision.recompensa.multiplicada(vueltas)
+        val r = mision.recompensaVisible.multiplicada(vueltas)
         TextoContorno("x$vueltas", pirata(32), ColoresTF.Amarillo, ColoresTF.Negro, 2.dp, Modifier.rotate(-4f))
         SeccionRecompensas(r.puntosPoder, r.monedas, r.exp)
     }
@@ -317,7 +319,7 @@ internal fun AccionesMision(mision: Mision, luchador: Int?, alReclamar: () -> Un
         }
         Spacer(Modifier.weight(1f))
         TextoConSombra(mision.titulo, pirata(38), colorSombra = ColoresTF.Celeste, alineacion = TextAlign.Center, modifier = Modifier.padding(horizontal = 16.dp))
-        Text(mision.descripcion, style = arvo(20), color = ColoresTF.Blanco, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 24.dp))
+        Text(mision.descripcionVisible, style = arvo(20), color = ColoresTF.Blanco, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 24.dp))
         Row(
             Modifier
                 .graphicsLayer { scaleX = 1.25f; scaleY = 1.25f }

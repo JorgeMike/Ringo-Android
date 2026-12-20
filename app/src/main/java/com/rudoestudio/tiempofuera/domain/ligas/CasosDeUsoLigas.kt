@@ -51,23 +51,6 @@ object EvaluadorProgresoLiga {
     }
 
     /**
-     * Avanza mientras la experiencia alcance el siguiente nivel y no haya una barrera sin
-     * vencer. Regresa el progreso nuevo, o `null` si no avanzó (en iOS: `inout` + `Bool`).
-     */
-    fun evaluarAvance(progreso: ProgresoUsuarioLiga, niveles: List<NivelLiga>): ProgresoUsuarioLiga? {
-        val ordenados = niveles.sortedBy { it.id }
-        var actualId = progreso.nivelActualId
-        while (true) {
-            val actual = ordenados.firstOrNull { it.id == actualId } ?: break
-            val siguiente = ordenados.firstOrNull { it.id > actual.id } ?: break
-            if (progreso.totalExp < siguiente.expRequerida) break
-            if (actual.tipo == TipoNivel.BARRERA && actual.id !in progreso.nivelesDesbloqueados) break
-            actualId = siguiente.id
-        }
-        return if (actualId != progreso.nivelActualId) progreso.copy(nivelActualId = actualId) else null
-    }
-
-    /**
      * Los niveles hasta la siguiente barrera sin vencer, más [NIVELES_DE_ADELANTO] del tramo
      * siguiente (apagados) para que se vea que el camino sigue. En iOS:
      * `LigaNivelesViewModel.nivelesVisibles` (iOS 1.2).
@@ -80,10 +63,6 @@ object EvaluadorProgresoLiga {
     }
 
     const val NIVELES_DE_ADELANTO = 2
-
-    /** Experiencia del siguiente nivel; `null` si ya no hay más. */
-    fun expSiguienteNivel(niveles: List<NivelLiga>, progreso: ProgresoUsuarioLiga): Double? =
-        niveles.filter { it.id > progreso.nivelActualId }.minByOrNull { it.id }?.expRequerida
 }
 
 /**

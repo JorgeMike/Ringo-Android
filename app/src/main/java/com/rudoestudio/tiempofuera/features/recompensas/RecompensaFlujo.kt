@@ -1,5 +1,8 @@
 package com.rudoestudio.tiempofuera.features.recompensas
 
+import androidx.compose.runtime.produceState
+import com.rudoestudio.tiempofuera.domain.carteleras.ReglasCartelera
+import com.rudoestudio.tiempofuera.domain.luchadores.Rareza
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -126,12 +129,34 @@ fun RecompensaFlujo(flujo: FlujoRecompensa, alTerminar: () -> Unit, viewModel: R
                 is PantallaRecompensa.MisionCompletada -> MisionCompletadaPantalla(p.recompensaMision, luchador, viewModel::sonarMisionCompletada) { estado = estado.continuar() }
                 is PantallaRecompensa.SubidaNivel -> SubidaNivelPantalla(p.resultado, p.luchador, viewModel) { estado = estado.continuar() }
                 is PantallaRecompensa.Pinata -> PinataPantalla(p.rarezas) { estado = estado.continuar() }
+                is PantallaRecompensa.PinataSemanal -> PinataSemanalPantalla(viewModel) { estado = estado.pinataSemanalTerminada(it) }
                 is PantallaRecompensa.LuchaGanada -> LuchaGanadaPantalla(p.recompensa, p.luchador, viewModel::fanfarriaLuchaGanada, viewModel::golpe) { estado = estado.continuar() }
                 null -> Unit
             }
         }
         }
     }
+}
+
+/** La piñata de la cartelera con los golpes de la semana (M16.5). En iOS: `pinataSemanalViewModel`. */
+@Composable
+private fun PinataSemanalPantalla(viewModel: RecompensasViewModel, alCerrar: (List<Rareza>) -> Unit) {
+    val semanal by produceState<PinataSemanalUi?>(null) {
+        val estado = viewModel.carteleraDeHoy()
+        if (estado == null) {
+            alCerrar(emptyList())
+        } else {
+            value = PinataSemanalUi(
+                golpesPrevios = estado.golpesPinata,
+                disponible = estado.premioDisponible,
+                // Rota pero con función ganada: se le pega a lo que quedó y se cobra igual.
+                rota = estado.pinataRota && !estado.premioDisponible,
+                cobrar = viewModel::golpearPinataSemanal,
+                alCerrar = alCerrar,
+            )
+        }
+    }
+    semanal?.let { PinataPantalla(ReglasCartelera.SOBRES_PINATA, semanal = it) {} }
 }
 
 /** Entra en espiral cuando [visible] (en iOS: `EspiralEffect` con resorte de 1.1 s). */

@@ -14,7 +14,6 @@ import com.rudoestudio.tiempofuera.domain.luchadores.ErrorSubidaNivel
 import com.rudoestudio.tiempofuera.domain.luchadores.Luchador
 import com.rudoestudio.tiempofuera.domain.luchadores.LuchadorRepository
 import com.rudoestudio.tiempofuera.domain.luchadores.Rareza
-import com.rudoestudio.tiempofuera.domain.misiones.MisionesDiariasRepository
 import com.rudoestudio.tiempofuera.domain.onboarding.LuchadorProgresoRemoto
 import com.rudoestudio.tiempofuera.domain.onboarding.PerfilOnboardingExistente
 import com.rudoestudio.tiempofuera.domain.onboarding.ProgresoLigaRemoto
@@ -191,6 +190,8 @@ class LuchadoresFake : LuchadorRepository {
 
     override suspend fun obtenerPorId(id: Int) = luchadores[id]
 
+    override suspend fun rarezaDeOrigen(id: Int) = CATALOGO_LUCHADORES.firstOrNull { it.id == id }?.rareza
+
     override suspend fun obtenerInventario() = obtenerTodos().filter { it.cantidad > 0 }
 
     override suspend fun recolectarLuchador(luchadorId: Int, nuevoNivel: Int) {
@@ -254,20 +255,32 @@ class ProgresoDiarioFake : ProgresoDiarioRepository {
     }
 }
 
-class MisionesDiariasFake : MisionesDiariasRepository {
-    var asignadas: Pair<LocalDate, List<Int>>? = null
+class JugadasFake : com.rudoestudio.tiempofuera.domain.misiones.JugadasMinijuegoRepository {
+    private val partidas = mutableMapOf<Pair<Int, LocalDate>, Int>()
 
-    override suspend fun obtenerMisionesAsignadas(fecha: LocalDate) = asignadas?.takeIf { it.first == fecha }?.second
+    override suspend fun jugadas(misionId: Int, dia: LocalDate) = partidas[misionId to dia] ?: 0
 
-    override suspend fun sustituirMision(idMisionCompletada: Int, idMisionNueva: Int, fecha: LocalDate): List<Int>? {
-        val actuales = obtenerMisionesAsignadas(fecha) ?: return null
-        if (idMisionCompletada !in actuales) return null
-        return actuales.map { if (it == idMisionCompletada) idMisionNueva else it }.also { asignadas = fecha to it }
+    override suspend fun registrar(misionId: Int, dia: LocalDate) {
+        partidas.merge(misionId to dia, 1, Int::plus)
     }
+}
 
-    override suspend fun guardarMisionesAsignadas(ids: List<Int>, fecha: LocalDate) {
-        asignadas = fecha to ids
-    }
+/** La cartelera con el catálogo real y lo demás de mentiras. */
+fun carteleraDePrueba(
+    perfiles: PerfilesFake,
+    reloj: Clock,
+    estado: EstadoEngagementFake = EstadoEngagementFake(),
+    progresoLigas: ProgresoLigasFake = ProgresoLigasFake(),
+    expDiaria: ExpDiariaFake = ExpDiariaFake(),
+    luchadores: LuchadoresFake = LuchadoresFake(),
+): com.rudoestudio.tiempofuera.domain.carteleras.CarteleraDelDiaUseCase {
+    val misiones = com.rudoestudio.tiempofuera.data.misiones.MisionRepositoryCatalogo()
+    return com.rudoestudio.tiempofuera.domain.carteleras.CarteleraDelDiaUseCase(
+        com.rudoestudio.tiempofuera.data.catalogo.CartelesCatalogo(), estado, misiones, luchadores, perfiles,
+        com.rudoestudio.tiempofuera.data.ligas.LigaRepositoryCatalogo(luchadores, misiones),
+        com.rudoestudio.tiempofuera.domain.ligas.AvanzarNivelLigaUseCase(progresoLigas, expDiaria, reloj),
+        HistorialHabitosFake(), reloj, kotlin.random.Random(7),
+    )
 }
 
 /**

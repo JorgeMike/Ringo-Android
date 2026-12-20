@@ -131,10 +131,11 @@ data class Mision(
 
 data class ResultadoCompletarMision(
     val misionCompletada: Mision,
-    val misionReemplazo: Mision?,
     val racha: ResultadoActivarRacha,
     val recompensaOtorgada: RecompensaMision,
     val progresoLigaActualizado: ProgresoUsuarioLiga? = null,
+    /** Con esta misión se ganó la estelar (o quedó de antes): toca pegarle a la piñata de la semana. */
+    val golpePinataDisponible: Boolean = false,
 )
 
 data class RecompensaMisionPendiente(val racha: ResultadoActivarRacha, val recompensaMision: RecompensaMision)

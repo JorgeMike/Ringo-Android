@@ -2,6 +2,7 @@ package com.rudoestudio.tiempofuera.domain
 
 import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_MISIONES_DIARIAS
 import com.rudoestudio.tiempofuera.domain.misiones.ConfiguracionMision
+import com.rudoestudio.tiempofuera.domain.misiones.DificultadMinijuego
 import com.rudoestudio.tiempofuera.domain.misiones.JuegoEscena
 import com.rudoestudio.tiempofuera.domain.misiones.JuegoSecuencia
 import com.rudoestudio.tiempofuera.domain.misiones.PuntoEscena
@@ -17,7 +18,7 @@ class JuegosMemoriaTest {
     @Test
     fun `cada ronda de la secuencia tiene un paso mas y usa solo los tambores de la mision`() {
         val mision = base.copy(configuracion = ConfiguracionMision(numSecuencias = 3, numTambores = 4))
-        val rondas = JuegoSecuencia.generar(mision, Random(7))
+        val rondas = JuegoSecuencia.generar(mision, DificultadMinijuego.Secuencia.de(0.0, mision), Random(7))
         assertEquals(listOf(3, 4, 5), rondas.map { it.size })
         assertTrue(rondas.flatten().all { it in 0..3 })
     }
@@ -41,6 +42,7 @@ class JuegosMemoriaTest {
         assertEquals(4, JuegoEscena.tiempoMemorizar(3))
         assertEquals(7, JuegoEscena.tiempoMemorizar(20))
         assertEquals(10, JuegoEscena.tiempoColocar(3))
+        assertEquals(44, JuegoEscena.tiempoColocar(20)) // sin tope
         val original = PuntoEscena(0.5, 0.5)
         assertTrue(JuegoEscena.esAcierto(PuntoEscena(0.55, 0.55), original))
         assertFalse(JuegoEscena.esAcierto(PuntoEscena(0.7, 0.5), original))

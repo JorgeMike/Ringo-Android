@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.misiones
 
+import com.rudoestudio.tiempofuera.domain.misiones.NivelMinijuegoUseCase
+import com.rudoestudio.tiempofuera.domain.misiones.ObtenerMinijuegosUseCase
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -53,6 +55,8 @@ data class EstadoFlujo(
     val hayAppsDistraccion: Boolean = true,
     /** Cómo va hoy, si es de seguimiento de apps (M6.10). */
     val seguimiento: EstadoSeguimiento? = null,
+    /** Práctica acumulada, si es secuencia o escena: sube su dificultad (M16.7). */
+    val nivelMinijuego: Double = 0.0,
     val guardando: Boolean = false,
     val error: String? = null,
     /** Ya se reclamó: la pantalla se cierra. */
@@ -70,6 +74,7 @@ data class EstadoFlujo(
 class MisionFlujoViewModel @Inject constructor(
     estadoGuardado: SavedStateHandle,
     private val obtenerMision: ObtenerMisionPorIdUseCase,
+    private val nivelMinijuego: NivelMinijuegoUseCase,
     private val perfiles: UserProfileRepository,
     private val sesiones: SesionesMision,
     private val completarMision: CompletarMisionUseCase,
@@ -95,9 +100,11 @@ class MisionFlujoViewModel @Inject constructor(
             val luchador = runCatching { perfiles.obtenerPerfil().luchadorSeleccionado }.getOrNull()
             val sesion = sesiones.actual()
             val seguimiento = mision?.takeIf { it.tipoMision == TipoMision.TRACKING }?.let { calcularSeguimiento(it) }
+            val nivel = mision?.tipoMision?.takeIf { it in ObtenerMinijuegosUseCase.TIPOS }?.let { nivelMinijuego(it) } ?: 0.0
             _estado.update {
                 it.copy(
                     cargando = false,
+                    nivelMinijuego = nivel,
                     mision = mision,
                     luchador = luchador?.let { l -> AssetsIos.imagen(l.imagen) ?: AssetsIos.imagen(l.nombre) },
                     // Si ya está corriendo, se salta el tutorial (como iOS con la Live Activity).
@@ -209,7 +216,7 @@ class MisionFlujoViewModel @Inject constructor(
             val resultado = completarMision(mision, unidades)
             alGuardar()
             presentador.presentar(
-                FlujoRecompensa.alCompletarMision(resultado.racha.activada, resultado.racha.diasDeRacha, resultado.recompensaOtorgada, resultado.racha.protectorGanado),
+                FlujoRecompensa.alCompletarMision(resultado.racha.activada, resultado.racha.diasDeRacha, resultado.recompensaOtorgada, resultado.racha.protectorGanado, resultado.golpePinataDisponible),
             )
             if (_estado.value.sesion != null) sesiones.cerrar()
             _estado.update { it.copy(guardando = false, reclamada = true) }

@@ -137,10 +137,7 @@ fun MainScaffold(
                     )
                 }
                 composable<LigaNiveles> {
-                    LigaNivelesScreen(
-                        alVolver = { navController.popBackStack() },
-                        alAbrirMision = { navController.navigate(MisionFlujo(it.id)) },
-                    )
+                    LigaNivelesScreen(alVolver = { navController.popBackStack() })
                 }
             }
             composable<Luchadores> { LuchadoresScreen() }

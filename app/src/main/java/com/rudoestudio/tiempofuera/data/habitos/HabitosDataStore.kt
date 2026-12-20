@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.data.habitos
 
+import com.rudoestudio.tiempofuera.domain.carteleras.EstadoCartelera
+import com.rudoestudio.tiempofuera.domain.carteleras.PinataSemanal
 import com.rudoestudio.tiempofuera.data.local.AlmacenJson
 import com.rudoestudio.tiempofuera.domain.habitos.EstadoEngagement
 import com.rudoestudio.tiempofuera.domain.habitos.EstadoEngagementRepository
@@ -127,6 +129,30 @@ data class SugerenciaDelDiaGuardada(val fecha: String, val sugerencia: Sugerenci
 @Serializable
 data class BonoHoraDificilGuardado(val misionId: Int, val fecha: String, val usado: Boolean = false)
 
+@Serializable
+data class EstadoCarteleraGuardado(
+    val fecha: String,
+    val opciones: List<List<String>>,
+    val ganadas: List<String> = emptyList(),
+    val premioCobrado: Boolean = false,
+    val anteriores: List<String> = emptyList(),
+) {
+    fun aDominio() = EstadoCartelera(LocalDate.parse(fecha), opciones, ganadas, premioCobrado, anteriores)
+
+    companion object {
+        fun de(e: EstadoCartelera) = EstadoCarteleraGuardado(e.fecha.toString(), e.opciones, e.ganadas, e.premioCobrado, e.anteriores)
+    }
+}
+
+@Serializable
+data class PinataSemanalGuardada(val semana: String, val golpes: Int = 0, val rota: Boolean = false) {
+    fun aDominio() = PinataSemanal(LocalDate.parse(semana), golpes, rota)
+
+    companion object {
+        fun de(p: PinataSemanal) = PinataSemanalGuardada(p.semana.toString(), p.golpes, p.rota)
+    }
+}
+
 /** Todos opcionales: agregar un campo nuevo no debe reiniciar el estado (perder `ultimoSobrePorMeta` dejaría cobrar otra vez). */
 @Serializable
 data class EstadoEngagementGuardado(
@@ -146,6 +172,8 @@ data class EstadoEngagementGuardado(
     val ultimaSalidaClara: String? = null,
     /** Claves de [Rareza] ("comun", "raro"…), como el rawValue de iOS. */
     val sobresPendientes: List<String> = emptyList(),
+    val cartelera: EstadoCarteleraGuardado? = null,
+    val pinataSemanal: PinataSemanalGuardada? = null,
 ) {
     fun aDominio() = EstadoEngagement(
         sugerenciaDelDia = sugerenciaDelDia?.let { s ->
@@ -165,6 +193,8 @@ data class EstadoEngagementGuardado(
         ultimoReemplazoCobrado = ultimoReemplazoCobrado?.let(LocalDate::parse),
         ultimaSalidaClara = ultimaSalidaClara?.let(LocalDate::parse),
         sobresPendientes = sobresPendientes.mapNotNull(Rareza::desdeClave),
+        cartelera = cartelera?.aDominio(),
+        pinataSemanal = pinataSemanal?.aDominio(),
     )
 
     companion object {
@@ -184,6 +214,8 @@ data class EstadoEngagementGuardado(
             ultimoReemplazoCobrado = e.ultimoReemplazoCobrado?.toString(),
             ultimaSalidaClara = e.ultimaSalidaClara?.toString(),
             sobresPendientes = e.sobresPendientes.map { it.clave },
+            cartelera = e.cartelera?.let(EstadoCarteleraGuardado::de),
+            pinataSemanal = e.pinataSemanal?.let(PinataSemanalGuardada::de),
         )
     }
 }

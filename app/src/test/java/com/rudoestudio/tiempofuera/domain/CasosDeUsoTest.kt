@@ -1,5 +1,8 @@
 package com.rudoestudio.tiempofuera.domain
 
+import com.rudoestudio.tiempofuera.domain.misiones.recompensaVisible
+import com.rudoestudio.tiempofuera.domain.misiones.descripcionVisible
+import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_MISIONES_LIGA
 import com.rudoestudio.tiempofuera.domain.perfil.OfertaReparacionRacha
 import com.rudoestudio.tiempofuera.domain.perfil.RepararRachaUseCase
 import com.rudoestudio.tiempofuera.domain.perfil.RachaReparable
@@ -29,7 +32,10 @@ import com.rudoestudio.tiempofuera.domain.luchadores.SubirDeNivelLuchadorUseCase
 import com.rudoestudio.tiempofuera.domain.misiones.CompletarMisionUseCase
 import com.rudoestudio.tiempofuera.domain.misiones.MisionesEventos
 import com.rudoestudio.tiempofuera.domain.misiones.MotorDeMisiones
-import com.rudoestudio.tiempofuera.domain.misiones.ObtenerMisionesUseCase
+import com.rudoestudio.tiempofuera.domain.misiones.ObtenerMinijuegosUseCase
+import com.rudoestudio.tiempofuera.domain.misiones.MisionesEspeciales
+import com.rudoestudio.tiempofuera.domain.misiones.RecompensaMision
+import com.rudoestudio.tiempofuera.domain.ligas.AvanzarNivelLigaUseCase
 import com.rudoestudio.tiempofuera.domain.onboarding.PerfilOnboardingExistente
 import com.rudoestudio.tiempofuera.domain.perfil.ActivarRachaUseCase
 import com.rudoestudio.tiempofuera.domain.perfil.HistoricoRacha
@@ -72,7 +78,7 @@ class CasosDeUsoTest {
     private val luchadores = LuchadoresFake()
     private val progresoLigas = ProgresoLigasFake()
     private val progresoDiario = ProgresoDiarioFake()
-    private val misionesDiarias = MisionesDiariasFake()
+    private val jugadas = JugadasFake()
     private val esperas = EsperasFake()
     private val expDiaria = ExpDiariaFake()
     private val historialHabitos = HistorialHabitosFake()
@@ -351,14 +357,18 @@ class CasosDeUsoTest {
 
     // region Misiones
 
-    private fun obtenerMisiones() =
-        ObtenerMisionesUseCase(MisionRepositoryCatalogo(), progresoDiario, misionesDiarias, perfiles, historialHabitos, reloj(hoy), Random(7))
+    private fun avanzarLiga(reloj: java.time.Clock) = AvanzarNivelLigaUseCase(progresoLigas, expDiaria, reloj)
 
-    private fun completarMision(hora: Int = 12, minuto: Int = 0) = CompletarMisionUseCase(
-        perfiles, progresoDiario, progresoLigas, MisionRepositoryCatalogo(), misionesDiarias, activarRacha(), MisionesEventos(), esperas, expDiaria,
-        historialHabitos, com.rudoestudio.tiempofuera.domain.habitos.BonoHoraDificilUseCase(estadoEngagement, reloj(hoy, hora, minuto)),
-        reloj(hoy, hora, minuto), Random(7),
-    )
+    private fun cartelera(reloj: java.time.Clock = reloj(hoy)) =
+        carteleraDePrueba(perfiles, reloj, estadoEngagement, progresoLigas, expDiaria, luchadores)
+
+    private fun completarMision(hora: Int = 12, minuto: Int = 0): CompletarMisionUseCase {
+        val reloj = reloj(hoy, hora, minuto)
+        return CompletarMisionUseCase(
+            perfiles, progresoDiario, progresoLigas, activarRacha(), MisionesEventos(), esperas, avanzarLiga(reloj), cartelera(reloj), jugadas,
+            historialHabitos, com.rudoestudio.tiempofuera.domain.habitos.BonoHoraDificilUseCase(estadoEngagement, reloj), reloj,
+        )
+    }
 
     @Test
     fun `iOS 1_2 - cada 7 dias de racha se gana un protector, con tope`() = runTest {
@@ -381,15 +391,15 @@ class CasosDeUsoTest {
     }
 
     @Test
-    fun `iOS 1_2 - la experiencia de liga baja conforme se acumula en el dia`() = runTest {
-        val entrenamiento = MisionRepositoryCatalogo().obtenerPorId(403)!! // liga 4, 135 EXP por 45 min
-        val primera = completarMision(10, 0)(entrenamiento, unidades = 1)
-        assertEquals(72, primera.recompensaOtorgada.exp) // 45 + 45·0.5 + 45·0.1
-        assertEquals(72.0, progresoLigas.obtenerProgreso(4)!!.totalExp, 0.0)
-        assertEquals(135.0, expDiaria.ganado(4, hoy), 0.0) // el día guarda lo bruto
-        val segunda = completarMision(11, 0)(entrenamiento, unidades = 1)
-        assertEquals(14, segunda.recompensaOtorgada.exp) // 135·0.1 = 13.5: todo en el tramo del 10 %
-        assertEquals(85.5, progresoLigas.obtenerProgreso(4)!!.totalExp, 0.0)
+    fun `iOS - el acceso rapido paga energia y poder y sube su liga una vez al dia`() = runTest {
+        val apps = MisionRepositoryCatalogo().obtenerPorId(MisionesEspeciales.DOMINIO_DE_PANTALLA)!! // liga 2, por hora
+        val resultado = completarMision(10, 0)(apps, unidades = 3)
+        assertEquals(RecompensaMision(puntosPoder = 9, monedas = 15), resultado.recompensaOtorgada.copy(exp = null, protectorRacha = null))
+        assertFalse(resultado.recompensaOtorgada.tieneExp)
+        assertEquals(15, perfiles.actual.monedas)
+        assertEquals(2, resultado.progresoLigaActualizado!!.nivelActualId)
+        assertEquals((apps.recompensa.exp ?: 0) * 3.0, expDiaria.ganado(2, hoy), 0.0) // el balance semanal cuenta todo
+        assertEquals(2, completarMision(11, 0)(apps, unidades = 1).progresoLigaActualizado!!.nivelActualId)
     }
 
     @Test
@@ -402,57 +412,52 @@ class CasosDeUsoTest {
         } catch (e: MisionEnEspera) {
             assertEquals("Esta misión vuelve a estar disponible en 20 min.", e.message)
         }
-        // La primera del día da el mínimo (15); la segunda no pagó.
-        assertEquals(15.0, progresoLigas.obtenerProgreso(2)!!.totalExp, 0.0)
         completarMision(13, 0)(foto, unidades = 1)
-        assertEquals(24.0, progresoLigas.obtenerProgreso(2)!!.totalExp, 0.0)
     }
 
     @Test
-    fun `las misiones por tiempo y las diarias no tienen espera`() = runTest {
+    fun `las misiones por tiempo y las de cartel no tienen espera`() = runTest {
         val catalogo = MisionRepositoryCatalogo()
         val lectura = catalogo.obtenerPorId(101)!! // liga, temporizador
         assertNull(lectura.esperaTrasCompletar)
         assertNull(catalogo.obtenerMisionesDiarias().first { it.tipoMision == TipoMision.ACCIONES }.esperaTrasCompletar)
         completarMision(12, 0)(lectura, unidades = 1)
         completarMision(12, 1)(lectura, unidades = 1)
-        assertEquals(30.0, progresoLigas.obtenerProgreso(1)!!.totalExp, 0.0)
         assertTrue(esperas.ultimas.isEmpty())
     }
 
     @Test
-    fun `iOS - la experiencia acumulada se guarda en la liga`() = runTest {
-        val lagartijas = MisionRepositoryCatalogo().obtenerPorId(402)!! // liga 4, 5 de exp por serie de 5 lagartijas
-        val resultado = completarMision()(lagartijas, unidades = 7)
-        assertEquals(35, resultado.recompensaOtorgada.exp)
-        assertEquals(35.0, progresoLigas.obtenerProgreso(4)!!.totalExp, 0.0)
-        assertNull(resultado.misionReemplazo)
+    fun `ganar las tres peleas del dia paga cada mision y deja el golpe a la pinata`() = runTest {
+        val completar = completarMision()
+        val cartelera = cartelera()
+        var monedas = 0
+        repeat(3) { n ->
+            val pelea = cartelera.obtener().opciones.first { !it.enDesventaja }
+            val resultado = completar(pelea.mision, unidades = 1)
+            monedas += resultado.recompensaOtorgada.monedas ?: 0
+            assertEquals(n == 0, resultado.racha.activada)
+            assertEquals(n == 2, resultado.golpePinataDisponible)
+            assertTrue(progresoDiario.obtenerProgreso(hoy)!!.estaCompletada(pelea.mision.id))
+        }
+        assertEquals(monedas, perfiles.actual.monedas)
+        assertTrue(cartelera.obtener().premioDisponible)
     }
 
     @Test
-    fun `las misiones del dia no cambian al volver a pedirlas`() = runTest {
-        val primeras = obtenerMisiones()()
-        assertEquals(ObtenerMisionesUseCase.CANTIDAD_MISIONES_VARIABLES, primeras.size)
-        assertTrue(MotorDeMisiones.cumpleLimiteDeDivision(primeras))
-        progresoDiario.guardarProgreso(ProgresoDiario(hoy, listOf(primeras[0].id)))
-        val otraVez = obtenerMisiones()()
-        assertEquals(primeras.map { it.id }.toSet(), otraVez.map { it.id }.toSet())
-        assertTrue(otraVez.first { it.id == primeras[0].id }.completada)
+    fun `una mision que no es de la ronda paga pero no gana el cartel`() = runTest {
+        val catalogo = MisionRepositoryCatalogo()
+        val enJuego = cartelera().obtener().opciones.map { it.mision.id }
+        val otra = catalogo.obtenerMisionesDiarias().first { it.id !in enJuego && (it.recompensa.monedas ?: 0) > 0 }
+        completarMision()(otra, unidades = 1)
+        assertEquals(otra.recompensa.monedas, perfiles.actual.monedas)
+        assertTrue(cartelera().obtener().ganadas.isEmpty())
     }
 
     @Test
-    fun `completar una mision diaria paga, activa la racha y la sustituye en su lugar`() = runTest {
-        val delDia = obtenerMisiones()()
-        val elegida = delDia[2]
-        val resultado = completarMision()(elegida, unidades = 1)
-
-        assertTrue(resultado.racha.activada)
-        assertEquals(elegida.recompensa.monedas ?: 0, perfiles.actual.monedas)
-        val reemplazo = resultado.misionReemplazo!!
-        assertTrue(reemplazo.id !in delDia.map { it.id })
-        val asignadas = misionesDiarias.obtenerMisionesAsignadas(hoy)!!
-        assertEquals(delDia.map { it.id }.indexOf(elegida.id), asignadas.indexOf(reemplazo.id))
-        assertEquals(listOf(elegida.id), progresoDiario.obtenerProgreso(hoy)!!.misiones)
+    fun `iOS - cada partida de minijuego cuenta para el limite del dia`() = runTest {
+        val secuencia = ObtenerMinijuegosUseCase(MisionRepositoryCatalogo())().last()
+        repeat(2) { completarMision()(secuencia, unidades = 1) }
+        assertEquals(2, jugadas.jugadas(secuencia.id, hoy))
     }
 
     // endregion
@@ -493,6 +498,18 @@ class CasosDeUsoTest {
     }
 
     @Test
+    fun `iOS - el sobre usa la rareza de origen, no la que el luchador lleva por su nivel`() = runTest {
+        luchadores.recolectarLuchador(0, 1)
+        // Con nivel 1 quedan guardados como comunes, pero de origen son épicos.
+        val epicos = CATALOGO_LUCHADORES.filter { it.rareza == Rareza.EPICO }.map { it.id }.toSet()
+        epicos.forEach { luchadores.recolectarLuchador(it, 1) }
+        assertTrue(epicos.isNotEmpty() && epicos.all { luchadores.obtenerPorId(it)!!.rareza == Rareza.COMUN })
+        val sorteo = SorteoLuchadorUseCase(luchadores, Random(3))
+        repeat(50) { assertFalse(sorteo(Rareza.COMUN).id in epicos) }
+        repeat(20) { assertTrue(sorteo(Rareza.EPICO).id in epicos) }
+    }
+
+    @Test
     fun `subir de nivel sin puntos suficientes no cambia nada`() = runTest {
         val dummy = luchadores.obtenerPorId(1)!!
         try {
@@ -512,17 +529,6 @@ class CasosDeUsoTest {
     // region Ligas
 
     private val liga = Liga(1, "La llave del Saber", CATALOGO_LUCHADORES.first { it.id == 12 }, emptyList(), CATALOGO_LUCHADORES.take(3))
-
-    @Test
-    fun `una barrera sin vencer detiene el avance aunque sobre experiencia`() {
-        val niveles = liga.niveles(Random(1))
-        val progreso = ProgresoUsuarioLiga(1, totalExp = 1_000_000.0, nivelActualId = 1)
-        val detenido = EvaluadorProgresoLiga.evaluarAvance(progreso, niveles)!!
-        assertEquals(10, detenido.nivelActualId)
-        assertNull(EvaluadorProgresoLiga.evaluarAvance(detenido, niveles))
-        val vencida = EvaluadorProgresoLiga.evaluarAvance(detenido.copy(nivelesDesbloqueados = setOf(10)), niveles)!!
-        assertEquals(25, vencida.nivelActualId)
-    }
 
     @Test
     fun `cobrar un nivel da poder al luchador equipado, monedas y protector`() = runTest {
@@ -548,5 +554,15 @@ class CasosDeUsoTest {
         assertEquals(0, ProgresoLocal(perfiles, luchadores, progresoLigas, reloj(hoy)).leer().progreso.diasRacha)
         perfiles.actual = perfiles.actual.copy(lastActivityDate = reloj(hoy.minusDays(1)).instant())
         assertEquals(9, ProgresoLocal(perfiles, luchadores, progresoLigas, reloj(hoy)).leer().progreso.diasRacha)
+    }
+
+    @Test
+    fun `los accesos rapidos no prometen EXP`() {
+        val fijas = CATALOGO_MISIONES_LIGA.filter { it.id in MisionesEspeciales.ids }
+        assertEquals(3, fijas.size)
+        fijas.forEach {
+            assertFalse(it.descripcionVisible, "EXP" in it.descripcionVisible)
+            assertEquals(null, it.recompensaVisible.exp)
+        }
     }
 }

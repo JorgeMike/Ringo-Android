@@ -5,7 +5,6 @@ import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_LIGAS
 import com.rudoestudio.tiempofuera.domain.ligas.EvaluadorProgresoLiga
 import com.rudoestudio.tiempofuera.domain.ligas.LigasDesbloqueadas
 import com.rudoestudio.tiempofuera.domain.ligas.NivelLigaFactory
-import com.rudoestudio.tiempofuera.domain.ligas.PresentacionMisionLiga
 import com.rudoestudio.tiempofuera.domain.ligas.ProgresoUsuarioLiga
 import com.rudoestudio.tiempofuera.domain.ligas.TramoLiga
 import com.rudoestudio.tiempofuera.domain.ligas.cargarOMigrar
@@ -88,27 +87,6 @@ class LigasHabitoTest {
         // Ya guardada, no se vuelve a calcular.
         progresos.guardarProgreso(progreso(3, 10.0))
         assertEquals(setOf(2), repo.cargarOMigrar(DatosPreview.ligas, progresos))
-    }
-
-    // endregion
-
-    // region Botón de misión de liga
-
-    @Test
-    fun `iOS - cada mision de liga tiene su accion escrita`() {
-        for (id in CATALOGO_LIGAS.flatMap { it.misionIds }) {
-            val mision = Mision(id, "Sin acción", "", RecompensaMision(exp = 10), "", ConfiguracionMision())
-            assertNotEquals("Falta la acción de la misión $id", "SIN ACCIÓN", PresentacionMisionLiga.para(mision).accion)
-        }
-    }
-
-    @Test
-    fun `iOS - el pago dice cada cuanto y si se cuenta sola`() {
-        val lectura = PresentacionMisionLiga("LEE 5 MIN", DivisionMision.LECTURA, "por cada 5 min")
-        assertEquals("+10 EXP por cada 5 min", lectura.pago(10, seCuentaSola = false))
-        assertEquals("Se cuenta sola · +10 EXP por cada 5 min", lectura.pago(10, seCuentaSola = true))
-        assertEquals("+35 EXP", PresentacionMisionLiga("CORRE 1 KM", DivisionMision.EJERCICIO, null).pago(35, seCuentaSola = false))
-        assertNull(PresentacionMisionLiga("X", DivisionMision.EJERCICIO, null).unidad)
     }
 
     // endregion

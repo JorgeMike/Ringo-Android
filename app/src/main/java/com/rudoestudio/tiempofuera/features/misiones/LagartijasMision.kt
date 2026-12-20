@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.features.misiones
 
+import com.rudoestudio.tiempofuera.domain.misiones.descripcionVisible
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -61,6 +62,7 @@ import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetector
 import com.google.mlkit.vision.face.FaceDetectorOptions
+import com.rudoestudio.tiempofuera.domain.misiones.recompensaVisible
 import com.rudoestudio.tiempofuera.R
 import com.rudoestudio.tiempofuera.core.designsystem.ColoresTF
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonL
@@ -160,7 +162,7 @@ private fun Lagartijas(mision: Mision, luchador: Int?, alGuardarMarca: (Instant,
         }
         Spacer(Modifier.weight(1f))
         TextoContorno(
-            mision.descripcion, arvo(18), ColoresTF.Blanco, Color.Black, 3.dp,
+            mision.descripcionVisible, arvo(18), ColoresTF.Blanco, Color.Black, 3.dp,
             alineacion = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp),
         )
         Box(Modifier.padding(bottom = 28.dp)) {
@@ -178,7 +180,7 @@ private fun Lagartijas(mision: Mision, luchador: Int?, alGuardarMarca: (Instant,
         }
         sesion.restante?.let { TextoConSombra(RelojMision.formato(it), arvo(24), colorSombra = ColoresTF.Amarillo) }
         if (sesion.conTiempo) {
-            val r = mision.recompensa.multiplicada(sesion.unidadesRecompensa)
+            val r = mision.recompensaVisible.multiplicada(sesion.unidadesRecompensa)
             SeccionRecompensas(r.puntosPoder, r.monedas, r.exp)
         }
         // El estado en una placa de color (iOS 1.2: `AvisoMision.lagartijas`).

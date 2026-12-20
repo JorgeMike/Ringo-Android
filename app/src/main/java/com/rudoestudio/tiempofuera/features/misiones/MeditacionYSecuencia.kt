@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.misiones
 
+import com.rudoestudio.tiempofuera.domain.misiones.descripcionVisible
+import com.rudoestudio.tiempofuera.domain.misiones.DificultadMinijuego
 import androidx.compose.foundation.layout.width
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
@@ -117,7 +119,7 @@ internal fun MeditacionMision(mision: Mision, estado: EstadoFlujo, viewModel: Mi
 
     MisionLayout(espaciado = 12.dp, contenido = {
         Titulo("Medita", "un ratito")
-        TextoContorno(mision.descripcion, arvo(18), ColoresTF.Blanco, ColoresTF.Negro, 2.dp, alineacion = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp))
+        TextoContorno(mision.descripcionVisible, arvo(18), ColoresTF.Blanco, ColoresTF.Negro, 2.dp, alineacion = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp))
         Spacer(Modifier.weight(1f))
         Box(Modifier.size(260.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
@@ -173,9 +175,10 @@ internal val ColoresTambor = listOf(ColoresTF.Celeste, ColoresTF.Verde, ColoresT
  * repite la ronda. En iOS: `SecuenciaView` + `SecuenciaViewModel`.
  */
 @Composable
-internal fun SecuenciaMision(mision: Mision, luchador: Int?, alReclamar: () -> Unit) {
-    val rondas = remember(mision.id) { JuegoSecuencia.generar(mision) }
-    val tambores = JuegoSecuencia.numeroTambores(mision)
+internal fun SecuenciaMision(mision: Mision, nivel: Double, luchador: Int?, alReclamar: () -> Unit) {
+    val dificultad = remember(mision.id) { DificultadMinijuego.Secuencia.de(nivel, mision) }
+    val rondas = remember(mision.id) { JuegoSecuencia.generar(mision, dificultad) }
+    val tambores = dificultad.numeroTambores
     val alcance = rememberCoroutineScope()
     val haptics = LocalHaptics.current
 
@@ -191,7 +194,7 @@ internal fun SecuenciaMision(mision: Mision, luchador: Int?, alReclamar: () -> U
     fun encender(tambor: Int) {
         encendido = tambor
         alcance.launch {
-            delay(JuegoSecuencia.ENCENDIDO_MS)
+            delay(dificultad.encendidoMs)
             if (encendido == tambor) encendido = null
         }
     }
@@ -213,7 +216,7 @@ internal fun SecuenciaMision(mision: Mision, luchador: Int?, alReclamar: () -> U
         delay(600)
         for (tambor in rondas[ronda]) {
             encender(tambor)
-            delay(JuegoSecuencia.ENTRE_PASOS_MS)
+            delay(dificultad.entrePasosMs)
         }
         fase = EstadoSecuencia.TURNO
         total = JuegoSecuencia.tiempoLimite(rondas[ronda].size, ronda)

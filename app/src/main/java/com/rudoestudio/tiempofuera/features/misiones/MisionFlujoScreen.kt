@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.misiones
 
+import com.rudoestudio.tiempofuera.domain.misiones.descripcionVisible
+import com.rudoestudio.tiempofuera.domain.misiones.recompensaVisible
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.PanelIrregular
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.layout.layout
@@ -136,8 +138,8 @@ private fun ContenidoMision(mision: Mision, estado: EstadoFlujo, viewModel: Misi
             TipoMision.TIEMPO -> TiempoMision(mision, estado, viewModel, alElegirApps)
             TipoMision.ACCIONES -> AccionesMision(mision, estado.luchador, alReclamar = { viewModel.reclamar() })
             TipoMision.MEDITACION -> MeditacionMision(mision, estado, viewModel)
-            TipoMision.SECUENCIA -> SecuenciaMision(mision, estado.luchador, alReclamar = { viewModel.reclamar() })
-            TipoMision.ESCENA -> EscenaMision(mision, alReclamar = { viewModel.reclamar() })
+            TipoMision.SECUENCIA -> SecuenciaMision(mision, estado.nivelMinijuego, estado.luchador, alReclamar = { viewModel.reclamar() })
+            TipoMision.ESCENA -> EscenaMision(mision, estado.nivelMinijuego, alReclamar = { viewModel.reclamar() })
             TipoMision.TOMAR_FOTO -> TomarFotoMision(mision, estado.luchador, alReclamar = { viewModel.reclamar() })
             TipoMision.TRACKING -> SeguimientoMision(mision, estado, viewModel)
             TipoMision.LAGARTIJAS -> LagartijasMision(
@@ -231,8 +233,8 @@ private fun ColumnScope.ConDemo(mision: Mision, luchador: Int) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         TextoConSombra(mision.titulo, pirata(40), colorSombra = ColoresTF.Azul, alineacion = TextAlign.Center)
-        Text(mision.descripcion, style = arvo(16), color = ColoresTF.Blanco.copy(alpha = 0.95f), textAlign = TextAlign.Center)
-        SeccionRecompensas(mision.recompensa.puntosPoder, mision.recompensa.monedas, mision.recompensa.exp, Modifier.padding(top = 8.dp))
+        Text(mision.descripcionVisible, style = arvo(16), color = ColoresTF.Blanco.copy(alpha = 0.95f), textAlign = TextAlign.Center)
+        SeccionRecompensas(mision.recompensaVisible.puntosPoder, mision.recompensaVisible.monedas, mision.recompensaVisible.exp, Modifier.padding(top = 8.dp))
     }
     Spacer(Modifier.weight(1f))
     // El panel con la demo; "TUTORIAL de misión" va montado a la mitad sobre su borde de arriba.
@@ -283,7 +285,7 @@ private fun ColumnScope.ConInstrucciones(mision: Mision, luchador: Int?) {
             Text(instrucciones(mision.tipoMision), style = arvo(15), color = ColoresTF.Blanco.copy(alpha = 0.95f), textAlign = TextAlign.Center)
         }
         SeccionRecompensas(
-            mision.recompensa.puntosPoder, mision.recompensa.monedas, mision.recompensa.exp,
+            mision.recompensaVisible.puntosPoder, mision.recompensaVisible.monedas, mision.recompensaVisible.exp,
             Modifier.align(Alignment.BottomEnd).offset(32.dp, 40.dp).graphicsLayer { scaleX = 0.75f; scaleY = 0.75f },
         )
     }

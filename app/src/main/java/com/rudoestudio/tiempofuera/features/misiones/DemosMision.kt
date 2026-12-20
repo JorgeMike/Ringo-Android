@@ -515,7 +515,7 @@ private fun DemoSeguimientoVista(mision: Mision, luchador: Int) = ReplicaDemo { 
         Spacer(Modifier.weight(1f))
         if (f.recompensasPendientes > 0) {
             BotonDemo(
-                ColoresTF.Amarillo, "RECLAMAR ${(mision.recompensa.exp ?: 0) * f.recompensasPendientes} EXP",
+                ColoresTF.Amarillo, "¡RECLAMAR!",
                 f.presionando, f.acercamientoPuno to f.presionando,
             )
         } else {

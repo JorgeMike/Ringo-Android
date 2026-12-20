@@ -1,5 +1,11 @@
 package com.rudoestudio.tiempofuera.features.recompensas
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.layout.BoxScope
+import com.rudoestudio.tiempofuera.domain.carteleras.PremioFuncion
+import com.rudoestudio.tiempofuera.domain.misiones.RecompensaMision
+import com.rudoestudio.tiempofuera.features.carteleras.GolpesPinata
+import com.rudoestudio.tiempofuera.features.carteleras.diaDePinataNueva
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.EntradaLucha
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.entrada
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.rememberGuion
@@ -103,14 +109,22 @@ private class Confeti(val color: Color, val tamano: Float, val giro: Float, val 
  * La piñata (M7.3): varios sobres vienen dentro; cinco golpes y explota en confeti. Cada
  * golpe la voltea, sacude la pantalla y la deja temblando más fuerte. En iOS: `PinataView`
  * + `PinataViewModel`.
+ *
+ * Con [semanal] es la de la cartelera (M16.5): cuelga con los golpes de otros días, solo se le pega
+ * si hay función ganada y cada golpe suelta energía y poder; al quinto salen los sobres.
  */
 @Composable
-internal fun PinataPantalla(rarezas: List<Rareza>, alAbrir: () -> Unit) {
+internal fun PinataPantalla(rarezas: List<Rareza>, semanal: PinataSemanalUi? = null, alAbrir: () -> Unit) {
     val audio = LocalAudio.current
     val haptics = LocalHaptics.current
     val alcance = rememberCoroutineScope()
-    var golpes by remember { mutableIntStateOf(0) }
-    val explotando = golpes >= GOLPES_PINATA
+    var golpes by remember { mutableIntStateOf(semanal?.golpesPrevios ?: 0) }
+    // En la de la semana: lo que soltó el golpe de hoy; `null` mientras no se le pega.
+    var premio by remember { mutableStateOf<PremioFuncion?>(null) }
+    var cobrando by remember { mutableStateOf(false) }
+    var fallo by remember { mutableStateOf(false) }
+    val botin = remember { Animatable(0f) }
+    val explotando = if (semanal == null) golpes >= GOLPES_PINATA else premio?.sobresPinata != null
     val giroY = remember { Animatable(0f) }
     val giroZ = remember { Animatable(0f) }
     val empujon = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
@@ -129,16 +143,13 @@ internal fun PinataPantalla(rarezas: List<Rareza>, alAbrir: () -> Unit) {
     }
 
     // Tiembla sin parar, más rápido y más fuerte con cada golpe.
-    val nivel = golpes.coerceAtMost(3)
+    val nivel = if (semanal != null && premio == null) 0 else golpes.coerceAtMost(3)
     val temblor = rememberInfiniteTransition(label = "temblor")
     val fase by temblor.animateFloat(-1f, 1f, infiniteRepeatable(tween(listOf(1, 80, 50, 30)[nivel], easing = LinearEasing), RepeatMode.Reverse), label = "fase")
     val amplitud = if (explotando) 0f else listOf(0f, 3f, 7f, 14f)[nivel]
 
-    fun golpear() {
-        if (explotando) return
-        golpes++
-        val n = golpes
-        if (n >= GOLPES_PINATA) {
+    fun animarGolpe(n: Int, rompe: Boolean) {
+        if (rompe) {
             audio.reproducir(Sonido.PINATA_ESTALLIDO)
             haptics.sacudidaFuerte(0.4)
             alcance.launch {
@@ -149,7 +160,7 @@ internal fun PinataPantalla(rarezas: List<Rareza>, alAbrir: () -> Unit) {
                     launch { explosion.animateTo(1.35f, tween(120)); explosion.animateTo(0f, tween(180)) }
                     launch { giroY.animateTo(360f, tween(300)) }
                     launch { delay(80); vuelo.animateTo(1f, tween(1100, easing = FastOutSlowInEasing)) }
-                    launch { delay(880); alAbrir() }
+                    if (semanal == null) launch { delay(880); alAbrir() }
                 }
             }
             return
@@ -178,6 +189,28 @@ internal fun PinataPantalla(rarezas: List<Rareza>, alAbrir: () -> Unit) {
                 empujon.animateTo(Offset(-lado * 8, 4f), spring(dampingRatio = 0.25f, stiffness = 180f))
                 empujon.animateTo(Offset.Zero, spring(dampingRatio = 0.35f, stiffness = 200f))
             }
+        }
+    }
+
+    fun golpear() {
+        if (semanal == null) {
+            if (explotando) return
+            golpes++
+            animarGolpe(golpes, rompe = golpes >= GOLPES_PINATA)
+            return
+        }
+        if (!semanal.disponible || premio != null || cobrando) return
+        cobrando = true
+        alcance.launch {
+            // Primero se cobra y luego se festeja: si falla, el golpe sigue disponible.
+            val cobrado = semanal.cobrar()
+            cobrando = false
+            fallo = cobrado == null
+            if (cobrado == null) return@launch
+            premio = cobrado
+            golpes = cobrado.golpes.coerceAtMost(GOLPES_PINATA)
+            animarGolpe(golpes, rompe = cobrado.sobresPinata != null)
+            botin.animateTo(1f, tween(DURACION_BOTIN_MS, easing = LinearEasing))
         }
     }
 
@@ -216,14 +249,19 @@ internal fun PinataPantalla(rarezas: List<Rareza>, alAbrir: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Spacer(Modifier.weight(1f))
-            Titulo("DALE DURO", "¡a la piñata!")
-            TextoContorno(
+            when {
+                semanal == null || (premio == null && semanal.disponible) -> Titulo("DALE DURO", "¡a la piñata!")
+                premio == null -> Titulo("PIÑATA", "de la semana")
+                explotando -> Titulo("¡SOBRES!", "de la piñata")
+                else -> Titulo("¡TOMA!", "lo que soltó")
+            }
+            if (semanal == null) TextoContorno(
                 "Trae ${rarezas.size} ${if (rarezas.size == 1) "sobre" else "sobres"} adentro",
                 arvo(16), ColoresTF.Blanco, Color.Black, 2.dp,
             )
             Spacer(Modifier.weight(1f))
             Box(Modifier.height(300.dp), contentAlignment = Alignment.Center) {
-                ImagenPixel(
+                if (semanal?.rota != true) ImagenPixel(
                     R.drawable.pinata, 240.dp,
                     Modifier
                         .offset { IntOffset((empujon.value.x + fase * amplitud).dp.roundToPx(), empujon.value.y.dp.roundToPx()) }
@@ -238,9 +276,11 @@ internal fun PinataPantalla(rarezas: List<Rareza>, alAbrir: () -> Unit) {
                         .clickable(remember { MutableInteractionSource() }, indication = null, role = Role.Button, onClickLabel = "Golpear la piñata") { golpear() },
                     descripcion = "Piñata",
                 )
+                premio?.let { Botin(it.recompensa, botin.value) }
             }
             Spacer(Modifier.weight(1f))
             val mensaje = when {
+                semanal != null -> mensajeSemanal(semanal, premio, golpes, fallo)
                 explotando -> "¡BOOM!"
                 golpes == 0 -> "¡Toca la piñata para romperla!"
                 else -> MensajesGolpe[(golpes - 1).coerceAtMost(MensajesGolpe.lastIndex)]
@@ -252,12 +292,22 @@ internal fun PinataPantalla(rarezas: List<Rareza>, alAbrir: () -> Unit) {
                 modifier = Modifier
                     .padding(horizontal = 24.dp)
                     .graphicsLayer {
-                        val e = 1 + golpes.coerceAtMost(4) * 0.12f
+                        // En la de la semana los golpes de otros días ya cuentan: crecería desde el principio.
+                        val e = if (semanal != null) 1f else 1 + golpes.coerceAtMost(4) * 0.12f
                         scaleX = e
                         scaleY = e
                     },
             )
-            TextoContorno(
+            if (semanal != null) {
+                GolpesPinata(golpes, 40.dp, 14.dp, ColoresTF.Amarillo, ColoresTF.Blanco.copy(alpha = 0.25f), Modifier.padding(top = 18.dp))
+                // Siempre ocupa su lugar: la piñata no brinca al aparecer.
+                val puedeSalir = !semanal.disponible || (premio != null && botin.value >= 1f) || fallo
+                BotonL(
+                    ColoresTF.Amarillo, if (explotando) "ABRIR SOBRES" else if (premio != null) "¡LISTO!" else "VOLVER",
+                    alTocar = { semanal.alCerrar(premio?.sobresPinata.orEmpty()) }, habilitado = puedeSalir,
+                    modifier = Modifier.padding(top = 16.dp).alpha(if (puedeSalir) 1f else 0f),
+                )
+            } else TextoContorno(
                 "¡Pégale con ganas!", arvo(18), ColoresTF.Blanco.copy(alpha = 0.7f), Color.Transparent, 0.dp,
                 modifier = Modifier.padding(top = 18.dp).alpha(if (golpes > 0 && !explotando) 1f else 0f),
             )
@@ -265,6 +315,72 @@ internal fun PinataPantalla(rarezas: List<Rareza>, alAbrir: () -> Unit) {
         }
     }
     LaunchedEffect(Unit) { haptics.notificacion(TipoNotificacion.EXITO) }
+}
+
+/** La piñata de la cartelera: cómo está y qué hacer al pegarle. [cobrar] regresa `null` si no se pudo. */
+internal class PinataSemanalUi(
+    val golpesPrevios: Int,
+    val disponible: Boolean,
+    /** Ya rota esta semana y sin golpe pendiente: no hay nada colgado. */
+    val rota: Boolean,
+    val cobrar: suspend () -> PremioFuncion?,
+    /** Recibe los sobres que soltó, si se rompió. */
+    val alCerrar: (List<Rareza>) -> Unit,
+)
+
+private fun mensajeSemanal(semanal: PinataSemanalUi, premio: PremioFuncion?, golpes: Int, fallo: Boolean): String = when {
+    premio?.sobresPinata != null -> premio.sobresPinata.size.let { "¡Te ${if (it == 1) "salió 1 sobre" else "salieron $it sobres"}!" }
+    premio != null -> when (val faltan = GOLPES_PINATA - golpes) {
+        0 -> "¡Le atinaste! El ${diaDePinataNueva()} cuelga una nueva."
+        1 -> "¡Le atinaste! Te falta 1 golpe."
+        else -> "¡Le atinaste! Te faltan $faltan golpes."
+    }
+    fallo -> "Se resbaló el palo. Intenta de nuevo."
+    semanal.rota -> "¡Ya la rompiste esta semana! El ${diaDePinataNueva()} cuelga una nueva."
+    semanal.disponible -> "¡Toca la piñata para darle tu golpe!"
+    else -> "Gana la función de hoy para darle un golpe."
+}
+
+private const val DURACION_BOTIN_MS = 1_400
+private const val VUELO_PIEZA_MS = 850f
+
+/**
+ * Lo que soltó el golpe: las piezas brotan una tras otra, suben en arco y caen en su contador.
+ * [avance] va de 0 a 1 en [DURACION_BOTIN_MS]. En iOS: `botin` + `resumenBotin`.
+ */
+@Composable
+private fun BoxScope.Botin(recompensa: RecompensaMision, avance: Float) {
+    val piezas = remember { List(14) { Triple(Random.nextFloat() * 300 - 150, Random.nextFloat() * 120 + 110, Random.nextFloat() * 720 - 360) } }
+    val ms = avance * DURACION_BOTIN_MS
+    piezas.forEachIndexed { i, (x, alto, giro) ->
+        val t = (ms - i * 40) / VUELO_PIEZA_MS
+        if (t <= 0f || t >= 1f) return@forEachIndexed
+        val poder = i % 2 == 0
+        val destinoX = if (poder) -62f else 62f
+        val sube = (t / 0.53f).coerceAtMost(1f).let { 1 - (1 - it) * (1 - it) }
+        val baja = ((t - 0.53f) / 0.47f).coerceAtLeast(0f).let { it * it }
+        Image(
+            painterResource(if (poder) R.drawable.puntos_poder_icon else R.drawable.moneda_icon), null,
+            Modifier.offset((x * sube + (destinoX - x) * baja).dp, (-alto * sube + (alto + 184) * baja).dp).size(34.dp).rotate(giro * t),
+        )
+    }
+    // El contador aparece justo cuando le llegan las primeras piezas.
+    val entrada = ((ms - 550) / 300).coerceIn(0f, 1f)
+    Row(
+        Modifier.align(Alignment.BottomCenter).offset(y = 56.dp).graphicsLayer {
+            alpha = entrada
+            scaleX = 0.4f + 0.6f * entrada
+            scaleY = scaleX
+        },
+        horizontalArrangement = Arrangement.spacedBy(24.dp),
+    ) {
+        listOf(R.drawable.puntos_poder_icon to recompensa.puntosPoder, R.drawable.moneda_icon to recompensa.monedas).forEach { (icono, valor) ->
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Image(painterResource(icono), null, Modifier.size(36.dp))
+                TextoContorno("+${valor ?: 0}", pirata(38), ColoresTF.Blanco, ColoresTF.AzulNoche, 2.dp)
+            }
+        }
+    }
 }
 
 /**

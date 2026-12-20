@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.features.misiones
 
+import com.rudoestudio.tiempofuera.domain.misiones.descripcionVisible
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -122,7 +123,7 @@ internal fun TomarFotoMision(mision: Mision, luchador: Int?, alReclamar: () -> U
             ImagenPixel(luchador ?: R.drawable.ringo, 120.dp, Modifier.rotate(8f))
         }
         TextoConSombra(
-            mision.descripcion, arvo(18), colorSombra = ColoresTF.Azul,
+            mision.descripcionVisible, arvo(18), colorSombra = ColoresTF.Azul,
             alineacion = TextAlign.Center, modifier = Modifier.padding(horizontal = 24.dp),
         )
         Spacer(Modifier.weight(1f))

@@ -131,4 +131,17 @@ class FlujoRecompensasTest {
         assertEquals(PantallaRecompensa.Sobre(Rareza.EPICO), estado.pantalla)
         assertTrue(estado.sobreConError().terminado)
     }
+
+    @Test
+    fun `iOS - al ganar la funcion, la pinata va al final y sus sobres despues`() {
+        val racha = EstadoRecompensas.iniciar(FlujoRecompensa.alCompletarMision(true, 7, recompensa, golpePinata = true))
+        var estado = racha.continuar().continuar()
+        assertTrue(estado.pantalla is PantallaRecompensa.Sobre) // el de la racha de 7 días
+        estado = estado.sobreConError()
+        assertEquals(PantallaRecompensa.PinataSemanal, estado.pantalla)
+        assertTrue(estado.pinataSemanalTerminada(emptyList()).terminado)
+        estado = estado.pinataSemanalTerminada(listOf(Rareza.COMUN, Rareza.COMUN))
+        assertEquals(PantallaRecompensa.Sobre(Rareza.COMUN), estado.pantalla)
+        assertTrue(estado.sobreConError().sobreConError().terminado)
+    }
 }

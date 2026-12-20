@@ -1,5 +1,9 @@
 package com.rudoestudio.tiempofuera.features.recompensas
 
+import kotlin.coroutines.cancellation.CancellationException
+import com.rudoestudio.tiempofuera.domain.carteleras.CarteleraDelDia
+import com.rudoestudio.tiempofuera.domain.carteleras.CarteleraDelDiaUseCase
+import com.rudoestudio.tiempofuera.domain.carteleras.PremioFuncion
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -78,6 +82,7 @@ class RecompensasViewModel @Inject constructor(
     private val audio: AudioService,
     private val salidaClaraHoy: SalidaClaraUseCase,
     private val tienda: ComprarItemTiendaUseCase,
+    private val cartelera: CarteleraDelDiaUseCase,
     perfiles: UserProfileRepository,
 ) : ViewModel() {
     private val _salidaClara = MutableStateFlow(false)
@@ -112,6 +117,29 @@ class RecompensasViewModel @Inject constructor(
         runCatching { recolectarLuchador(luchador.id) }
             .onSuccess { runCatching { tienda.marcarSobreEntregado(luchador.rareza) }.onFailure { AppLogger.error(it, "RecompensasViewModel") } }
             .onFailure { AppLogger.error(it, "RecompensasViewModel") }
+
+    /** Cómo está la piñata de la semana; `null` si no se pudo leer. */
+    suspend fun carteleraDeHoy(): CarteleraDelDia? = try {
+        cartelera.obtener()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        AppLogger.error(e, "RecompensasViewModel")
+        null
+    }
+
+    /**
+     * Cobra el golpe a la piñata de la semana; `null` si no se pudo. No se cancela al cerrar la
+     * pantalla: dejaría el premio a medias.
+     */
+    suspend fun golpearPinataSemanal(): PremioFuncion? = try {
+        withContext(NonCancellable) { cartelera.cobrarPremio() }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        AppLogger.error(e, "RecompensasViewModel")
+        null
+    }
 
     fun nivel(puntos: Int): Int = calculador.nivelActual(puntos)
 
