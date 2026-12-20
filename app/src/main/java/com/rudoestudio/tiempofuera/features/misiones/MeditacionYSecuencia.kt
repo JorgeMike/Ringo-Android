@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.features.misiones
 
+import com.rudoestudio.tiempofuera.domain.misiones.PeleaMision
 import com.rudoestudio.tiempofuera.domain.misiones.descripcionVisible
 import com.rudoestudio.tiempofuera.domain.misiones.DificultadMinijuego
 import androidx.compose.foundation.layout.width
@@ -93,6 +94,9 @@ internal fun MeditacionMision(mision: Mision, estado: EstadoFlujo, viewModel: Mi
     val terminada = sesion != null && RelojMision.seAcabo(mision, sesion, ahora)
     val vueltas = if (abierto && sesion != null) RelojMision.vueltas(mision, RelojMision.transcurrido(sesion, ahora)) else 0
 
+    val enPelea = LocalPelea.current != null
+    PublicarProgresoPelea(PeleaMision.progresoConReloj(RelojMision.progreso(mision, sesion, ahora), terminada, vueltas))
+
     // Inhala y exhala mientras corre; la vibración sube y baja con cada medio ciclo.
     var inhalando by remember { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(corriendo) {
@@ -118,8 +122,10 @@ internal fun MeditacionMision(mision: Mision, estado: EstadoFlujo, viewModel: Mi
     val escalaLuchador by animateFloatAsState(if (inhalando == true) 1.08f else 0.95f, respiracion, label = "luchador")
 
     MisionLayout(espaciado = 12.dp, contenido = {
-        Titulo("Medita", "un ratito")
-        TextoContorno(mision.descripcionVisible, arvo(18), ColoresTF.Blanco, ColoresTF.Negro, 2.dp, alineacion = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp))
+        if (!enPelea) {
+            Titulo("Medita", "un ratito")
+            TextoContorno(mision.descripcionVisible, arvo(18), ColoresTF.Blanco, ColoresTF.Negro, 2.dp, alineacion = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp))
+        }
         Spacer(Modifier.weight(1f))
         Box(Modifier.size(260.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {

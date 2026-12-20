@@ -119,6 +119,8 @@ private fun Lagartijas(mision: Mision, luchador: Int?, alGuardarMarca: (Instant,
     var inicio by remember { mutableStateOf<Instant?>(null) }
     val enCurso by rememberUpdatedState(sesion.enCurso)
 
+    PublicarProgresoPelea(sesion.progreso)
+
     SensorSuperficie { plana -> sesion = sesion.superficie(plana) }
     // Cada cuadro de la cámara: ¿qué tan grande se ve la cara? Solo cuenta ya empezada; la
     // cámara sigue prendida antes y después para que te acomodes y veas cómo quedó.
@@ -156,12 +158,14 @@ private fun Lagartijas(mision: Mision, luchador: Int?, alGuardarMarca: (Instant,
     )
 
     MisionLayout(espaciado = 24.dp, contenido = {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            ImagenPixel(luchador ?: R.drawable.ringo, 140.dp, Modifier.rotate(-12f))
-            Titulo("Ejercita", "ese cuerpo", Modifier.offset(x = (-40).dp))
+        if (LocalPelea.current == null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ImagenPixel(luchador ?: R.drawable.ringo, 140.dp, Modifier.rotate(-12f))
+                Titulo("Ejercita", "ese cuerpo", Modifier.offset(x = (-40).dp))
+            }
         }
         Spacer(Modifier.weight(1f))
-        TextoContorno(
+        if (LocalPelea.current == null) TextoContorno(
             mision.descripcionVisible, arvo(18), ColoresTF.Blanco, Color.Black, 3.dp,
             alineacion = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp),
         )

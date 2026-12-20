@@ -1,5 +1,10 @@
 package com.rudoestudio.tiempofuera.features.misiones
 
+import com.rudoestudio.tiempofuera.domain.carteleras.CarteleraDelDiaUseCase
+import com.rudoestudio.tiempofuera.domain.luchadores.Luchador
+import com.rudoestudio.tiempofuera.domain.misiones.PeleaMision
+import com.rudoestudio.tiempofuera.domain.servicios.AudioService
+import com.rudoestudio.tiempofuera.domain.servicios.Sonido
 import com.rudoestudio.tiempofuera.domain.misiones.NivelMinijuegoUseCase
 import com.rudoestudio.tiempofuera.domain.misiones.ObtenerMinijuegosUseCase
 import androidx.lifecycle.SavedStateHandle
@@ -47,6 +52,9 @@ data class EstadoFlujo(
     val mision: Mision? = null,
     /** Imagen del luchador equipado (para el tutorial y las misiones). */
     val luchador: Int? = null,
+    /** Contra quién se pelea, si la misión es de un cartel de hoy (M16.4), y quién pelea. */
+    val rival: Luchador? = null,
+    val usuario: Luchador? = null,
     val tutorialVisto: Boolean = false,
     /** La sesión de temporizador o meditación, si es de esta misión. */
     val sesion: SesionTiempo? = null,
@@ -79,6 +87,8 @@ class MisionFlujoViewModel @Inject constructor(
     private val sesiones: SesionesMision,
     private val completarMision: CompletarMisionUseCase,
     private val obtenerSeleccion: ObtenerSeleccionAppsUseCase,
+    private val cartelera: CarteleraDelDiaUseCase,
+    private val audio: AudioService,
     private val presentador: PresentadorRecompensas,
     private val ejercicio: EstadisticasEjercicioRepository,
     private val registrarAbandono: RegistrarAbandonoMisionUseCase,
@@ -101,9 +111,15 @@ class MisionFlujoViewModel @Inject constructor(
             val sesion = sesiones.actual()
             val seguimiento = mision?.takeIf { it.tipoMision == TipoMision.TRACKING }?.let { calcularSeguimiento(it) }
             val nivel = mision?.tipoMision?.takeIf { it in ObtenerMinijuegosUseCase.TIPOS }?.let { nivelMinijuego(it) } ?: 0.0
+            // Sin cartelera la misión se hace igual, solo que sin pelea.
+            val rival = mision?.takeIf { it.tipoMision in PeleaMision.TIPOS }?.let {
+                runCatching { cartelera.obtener().rivalDe(it.id) }.onFailure { e -> AppLogger.error(e, "MisionFlujoViewModel") }.getOrNull()
+            }
             _estado.update {
                 it.copy(
                     cargando = false,
+                    rival = rival,
+                    usuario = luchador,
                     nivelMinijuego = nivel,
                     mision = mision,
                     luchador = luchador?.let { l -> AssetsIos.imagen(l.imagen) ?: AssetsIos.imagen(l.nombre) },
@@ -238,6 +254,9 @@ class MisionFlujoViewModel @Inject constructor(
             }
         }
     }
+
+    /** Las tres campanadas del K.O. */
+    fun sonarCampana() = audio.reproducir(Sonido.CAMPANA_KO)
 
     fun limpiarError() = _estado.update { it.copy(error = null) }
 

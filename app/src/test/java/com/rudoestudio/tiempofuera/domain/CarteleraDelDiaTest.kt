@@ -162,6 +162,9 @@ class CarteleraDelDiaTest {
                 val cartelera = cartelera(hoy.plusDays(n.toLong()))
                 var dia = cartelera.obtener()
                 while (dia.opciones.isNotEmpty()) {
+                    // Contra quién se pelea: solo si el cartel se puede pelear y es del nivel en juego.
+                    dia.opciones.forEach { assertEquals(it.rival.takeIf { _ -> !it.enDesventaja }, dia.rivalDe(it.mision.id)) }
+                    dia.ganadas.forEach { assertEquals(null, dia.rivalDe(it.mision.id)) }
                     dia.opciones.firstOrNull { it.enDesventaja }?.let { bloqueada ->
                         val ganadas = dia.ganadas.size
                         dia = cartelera.registrarMisionCompletada(bloqueada.mision.id)

@@ -84,6 +84,13 @@ data class CarteleraDelDia(
 ) {
     val completada: Boolean get() = ronda == null
     val premioDisponible: Boolean get() = completada && !premioCobrado
+
+    /**
+     * Contra quién se pelea esa misión hoy; `null` si no está en un cartel del nivel en juego o no se
+     * puede pelear. Se saca de la cartelera y no de la navegación: así también sale al volver desde
+     * el aviso de la sesión.
+     */
+    fun rivalDe(misionId: Int): Luchador? = opciones.firstOrNull { it.mision.id == misionId && !it.enDesventaja }?.rival
 }
 
 /** Reglas de la función y de la piñata de la semana. En iOS: constantes de `CatalogoCarteleras`. */

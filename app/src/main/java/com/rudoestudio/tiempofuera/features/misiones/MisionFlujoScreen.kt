@@ -1,5 +1,8 @@
 package com.rudoestudio.tiempofuera.features.misiones
 
+import androidx.compose.runtime.CompositionLocalProvider
+import com.rudoestudio.tiempofuera.domain.carteleras.instruccionCorta
+import com.rudoestudio.tiempofuera.domain.luchadores.TonoPiel
 import com.rudoestudio.tiempofuera.domain.misiones.descripcionVisible
 import com.rudoestudio.tiempofuera.domain.misiones.recompensaVisible
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.PanelIrregular
@@ -90,7 +93,10 @@ fun MisionFlujoScreen(
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val consentimiento: ConsentimientoViewModel = hiltViewModel()
-    LaunchedEffect(estado.reclamada, estado.abandonada) { if (estado.reclamada || estado.abandonada) alCerrar() }
+    val pelea = remember { EstadoPelea() }
+    // En pelea, rendirse no cierra de golpe: primero noquean a tu luchador.
+    val rendido = estado.abandonada && estado.rival != null
+    LaunchedEffect(estado.reclamada, estado.abandonada) { if (estado.reclamada || (estado.abandonada && !rendido)) alCerrar() }
     BackHandler(onBack = alCerrar)
 
     FondoMision {
@@ -107,11 +113,24 @@ fun MisionFlujoScreen(
                         if (tratamiento == null) viewModel.comenzar() else consentimiento.pedir(tratamiento) { viewModel.comenzar() }
                     }
                 } else {
-                    ContenidoMision(mision, estado, viewModel, alElegirApps)
+                    val rival = estado.rival
+                    if (rival == null) {
+                        ContenidoMision(mision, estado, viewModel, alElegirApps)
+                    } else {
+                        CompositionLocalProvider(LocalPelea provides pelea) {
+                            ContenidoMision(mision, estado, viewModel, alElegirApps) {
+                                MarcadorPelea(
+                                    rival, mision.instruccionCorta, TonoPiel.para(estado.usuario?.nombre.orEmpty()), pelea,
+                                    Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp),
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
         BotonRegresar(alCerrar, Modifier.safeDrawingPadding().padding(start = 6.dp, top = 6.dp))
+        estado.rival?.let { EscenasPelea(pelea, it, estado.usuario?.imagen ?: "Ringo", rendido, viewModel::sonarCampana, alCerrar) }
 
         if (estado.guardando) {
             Box(
@@ -132,27 +151,36 @@ fun MisionFlujoScreen(
 }
 
 @Composable
-private fun ContenidoMision(mision: Mision, estado: EstadoFlujo, viewModel: MisionFlujoViewModel, alElegirApps: (TipoGrupoApps) -> Unit) {
-    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(top = BAJO_REGRESAR)) {
-        when (mision.tipoMision) {
-            TipoMision.TIEMPO -> TiempoMision(mision, estado, viewModel, alElegirApps)
-            TipoMision.ACCIONES -> AccionesMision(mision, estado.luchador, alReclamar = { viewModel.reclamar() })
-            TipoMision.MEDITACION -> MeditacionMision(mision, estado, viewModel)
-            TipoMision.SECUENCIA -> SecuenciaMision(mision, estado.nivelMinijuego, estado.luchador, alReclamar = { viewModel.reclamar() })
-            TipoMision.ESCENA -> EscenaMision(mision, estado.nivelMinijuego, alReclamar = { viewModel.reclamar() })
-            TipoMision.TOMAR_FOTO -> TomarFotoMision(mision, estado.luchador, alReclamar = { viewModel.reclamar() })
-            TipoMision.TRACKING -> SeguimientoMision(mision, estado, viewModel)
-            TipoMision.LAGARTIJAS -> LagartijasMision(
-                mision, estado.luchador,
-                alGuardarMarca = viewModel::registrarLagartijas,
-                alReclamar = { viewModel.reclamar(it) },
-            )
-            TipoMision.CARRERA -> CarreraMision(mision, estado.luchador, alReclamar = { viewModel.reclamar() })
-            TipoMision.OPERACIONES -> OperacionesMision(mision, estado.luchador, alReclamar = { viewModel.reclamar() })
-            else -> MensajeMision(
-                "Esta misión llega muy pronto",
-                "Todavía la estamos armando para Android (${tareaPendiente(mision.tipoMision)}). Mientras, échale ganas a las demás.",
-            )
+private fun ContenidoMision(
+    mision: Mision,
+    estado: EstadoFlujo,
+    viewModel: MisionFlujoViewModel,
+    alElegirApps: (TipoGrupoApps) -> Unit,
+    marcador: @Composable () -> Unit = {},
+) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(top = BAJO_REGRESAR)) {
+        marcador()
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when (mision.tipoMision) {
+                TipoMision.TIEMPO -> TiempoMision(mision, estado, viewModel, alElegirApps)
+                TipoMision.ACCIONES -> AccionesMision(mision, estado.luchador, alReclamar = { viewModel.reclamar() })
+                TipoMision.MEDITACION -> MeditacionMision(mision, estado, viewModel)
+                TipoMision.SECUENCIA -> SecuenciaMision(mision, estado.nivelMinijuego, estado.luchador, alReclamar = { viewModel.reclamar() })
+                TipoMision.ESCENA -> EscenaMision(mision, estado.nivelMinijuego, alReclamar = { viewModel.reclamar() })
+                TipoMision.TOMAR_FOTO -> TomarFotoMision(mision, estado.luchador, alReclamar = { viewModel.reclamar() })
+                TipoMision.TRACKING -> SeguimientoMision(mision, estado, viewModel)
+                TipoMision.LAGARTIJAS -> LagartijasMision(
+                    mision, estado.luchador,
+                    alGuardarMarca = viewModel::registrarLagartijas,
+                    alReclamar = { viewModel.reclamar(it) },
+                )
+                TipoMision.CARRERA -> CarreraMision(mision, estado.luchador, alReclamar = { viewModel.reclamar() })
+                TipoMision.OPERACIONES -> OperacionesMision(mision, estado.luchador, alReclamar = { viewModel.reclamar() })
+                else -> MensajeMision(
+                    "Esta misión llega muy pronto",
+                    "Todavía la estamos armando para Android (${tareaPendiente(mision.tipoMision)}). Mientras, échale ganas a las demás.",
+                )
+            }
         }
     }
 }

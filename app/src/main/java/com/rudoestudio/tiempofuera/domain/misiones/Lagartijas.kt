@@ -83,6 +83,15 @@ data class SesionLagartijas(
     val objetivo: Int? get() = (modo as? Modo.Objetivo)?.repeticiones
     val conTiempo: Boolean get() = modo is Modo.Duracion
 
+    /** De 0 a 1: lagartijas hechas de la meta o tiempo corrido. */
+    val progreso: Float
+        get() = when {
+            completado -> 1f
+            modo is Modo.Objetivo -> repeticiones / modo.repeticiones.coerceAtLeast(1).toFloat()
+            modo is Modo.Duracion -> 1f - (restante ?: modo.segundos) / modo.segundos.coerceAtLeast(1).toFloat()
+            else -> 0f
+        }.coerceIn(0f, 1f)
+
     /**
      * Con tiempo, paga cada serie completa de `repeticionesPorUnidad` (como las vueltas); con
      * meta, se paga una vez. En iOS: `unidadesParaRecompensa`.

@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.features.tienda
 
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.EstallidoShape
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -109,8 +110,6 @@ import com.rudoestudio.tiempofuera.domain.tienda.SobreTienda
 import com.rudoestudio.tiempofuera.domain.tienda.TiempoExtra
 import kotlinx.coroutines.delay
 import java.text.NumberFormat
-import kotlin.math.PI
-import kotlin.math.cos
 import kotlin.math.sin
 
 private val ArvoBold = TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold)
@@ -619,25 +618,6 @@ private fun PinataTiendaTarjeta(pinata: PinataTienda, habilitado: Boolean, alCom
             )
             EtiquetaPrecioTienda(pinata.precioEnergia, Modifier.align(Alignment.BottomCenter).offset(y = 8.dp), tamanoFuente = 16)
         }
-    }
-}
-
-/** Estallido de puntas detrás de la piñata. En iOS: `EstallidoShape`. */
-private class EstallidoShape(private val puntas: Int, private val radioInterior: Float) : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        val total = puntas * 2
-        return Outline.Generic(
-            Path().apply {
-                for (i in 0 until total) {
-                    val angulo = i.toDouble() / total * 2 * PI - PI / 2
-                    val factor = if (i % 2 == 0) 1f else radioInterior
-                    val x = size.width / 2 + cos(angulo).toFloat() * size.width / 2 * factor
-                    val y = size.height / 2 + sin(angulo).toFloat() * size.height / 2 * factor
-                    if (i == 0) moveTo(x, y) else lineTo(x, y)
-                }
-                close()
-            },
-        )
     }
 }
 
