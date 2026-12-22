@@ -4,6 +4,7 @@ import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_MISIONES_ANDROID
 import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_MISIONES_DIARIAS
 import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_MISIONES_LIGA
 import com.rudoestudio.tiempofuera.data.catalogo.PRIMER_ID_ANDROID
+import com.rudoestudio.tiempofuera.domain.misiones.DificultadMinijuego
 import com.rudoestudio.tiempofuera.domain.misiones.DivisionMision
 import com.rudoestudio.tiempofuera.domain.misiones.JuegoOperaciones
 import com.rudoestudio.tiempofuera.domain.misiones.NivelOperaciones
@@ -101,5 +102,29 @@ class OperacionesTest {
             assertEquals(DivisionMision.JUEGOS_MENTALES, it.division)
             assertTrue(it.tipoPersonalidad != null)
         }
+    }
+
+    @Test
+    fun `si se acaba el tiempo cuenta como fallo y no como acierto`() {
+        val partida = PartidaOperaciones(NivelOperaciones.FACIL, objetivo = 3, actual = Operacion(2, 3, Operador.SUMA))
+        val agotada = partida.agotarTiempo()
+        assertEquals(0, agotada.aciertos)
+        assertEquals(1, agotada.fallos)
+        assertFalse(agotada.completada)
+        assertNotEquals(agotada.actual, agotada.siguiente(azar).actual)
+    }
+
+    @Test
+    fun `con practica las cuentas suben de nivel y tienen mas tiempo`() {
+        val facil = CATALOGO_MISIONES_ANDROID.first { it.id == 9001 }
+        fun de(nivel: Double, mision: com.rudoestudio.tiempofuera.domain.misiones.Mision = facil) = DificultadMinijuego.Operaciones.de(nivel, mision)
+        assertEquals(DificultadMinijuego.Operaciones(NivelOperaciones.FACIL, 15), de(0.0))
+        assertEquals(DificultadMinijuego.Operaciones(NivelOperaciones.FACIL, 15), de(2.5))
+        assertEquals(DificultadMinijuego.Operaciones(NivelOperaciones.MEDIO, 25), de(3.0))
+        assertEquals(DificultadMinijuego.Operaciones(NivelOperaciones.DIFICIL, 40), de(10.0))
+        assertEquals(NivelOperaciones.DIFICIL, de(500.0).nivel)
+        // La misión de nivel medio (herramientas de prueba) arranca en medio.
+        assertEquals(NivelOperaciones.DIFICIL, de(3.0, CATALOGO_MISIONES_ANDROID.first { it.id == 9002 }).nivel)
+        assertEquals(NivelOperaciones.MEDIO, PartidaOperaciones.nueva(facil, azar, nivel = NivelOperaciones.MEDIO).nivel)
     }
 }

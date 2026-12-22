@@ -175,7 +175,7 @@ private fun ContenidoMision(
                     alReclamar = { viewModel.reclamar(it) },
                 )
                 TipoMision.CARRERA -> CarreraMision(mision, estado.luchador, alReclamar = { viewModel.reclamar() })
-                TipoMision.OPERACIONES -> OperacionesMision(mision, estado.luchador, alReclamar = { viewModel.reclamar() })
+                TipoMision.OPERACIONES -> OperacionesMision(mision, estado.nivelMinijuego, estado.luchador, alReclamar = { viewModel.reclamar() })
                 else -> MensajeMision(
                     "Esta misión llega muy pronto",
                     "Todavía la estamos armando para Android (${tareaPendiente(mision.tipoMision)}). Mientras, échale ganas a las demás.",
@@ -232,7 +232,7 @@ private fun instrucciones(tipo: TipoMision?) = when (tipo) {
     TipoMision.TRACKING -> "Usa tus apps dentro del tiempo permitido para juntar recompensas."
     TipoMision.CARRERA -> "Registra tu carrera con GPS. Corre al menos 1 km para reclamar tu recompensa."
     TipoMision.LECTURAS -> "Lee con calma y contesta las preguntas."
-    TipoMision.OPERACIONES -> "Resuelve las operaciones sin calculadora: sumas, restas y multiplicaciones. Si fallas una, te damos otra y no cuenta."
+    TipoMision.OPERACIONES -> "Resuelve las operaciones sin calculadora antes de que se acabe el reloj de cada una. Si fallas o se te va el tiempo, te damos otra y no cuenta."
     null -> "Sigue las instrucciones en pantalla para completar tu misión y reclamar tus recompensas."
 }
 

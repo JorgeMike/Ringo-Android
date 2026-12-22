@@ -146,7 +146,7 @@ class CarteleraDelDiaTest {
     @Test
     fun `iOS - los minijuegos son fijos y la cartelera no los repite`() = runTest {
         val minijuegos = ObtenerMinijuegosUseCase(misiones)
-        assertEquals(listOf(TipoMision.ESCENA, TipoMision.SECUENCIA), minijuegos().map { it.tipoMision })
+        assertEquals(listOf(TipoMision.ESCENA, TipoMision.SECUENCIA, TipoMision.OPERACIONES), minijuegos().map { it.tipoMision })
         repeat(10) { n ->
             val dia = ganarFuncion(cartelera(hoy.plusDays(n.toLong())))
             assertTrue(dia.ganadas.none { it.mision.tipoMision in ObtenerMinijuegosUseCase.TIPOS })

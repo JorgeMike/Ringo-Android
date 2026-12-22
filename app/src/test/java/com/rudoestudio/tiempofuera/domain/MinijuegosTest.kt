@@ -46,7 +46,7 @@ class MinijuegosTest {
 
     @Test
     fun `iOS - con practica la secuencia tiene mas tambores y va mas rapido`() = runTest {
-        val base = ObtenerMinijuegosUseCase(MisionRepositoryCatalogo())().last()
+        val base = ObtenerMinijuegosUseCase(MisionRepositoryCatalogo())().first { it.tipoMision == TipoMision.SECUENCIA }
         val mision = base.copy(configuracion = ConfiguracionMision(numTambores = 4))
         val inicio = DificultadMinijuego.Secuencia.de(0.0, mision)
         val avanzada = DificultadMinijuego.Secuencia.de(20.0, mision)
@@ -73,5 +73,20 @@ class MinijuegosTest {
         val nivel = NivelMinijuegoUseCase(MisionRepositoryCatalogo(), progreso, reloj(hoy))
         assertEquals(3.0, nivel(TipoMision.SECUENCIA), 0.0)
         assertEquals(1.0, nivel(TipoMision.ESCENA), 0.0)
+    }
+
+    @Test
+    fun `operaciones es el tercer minijuego y su practica no cuida a los de memoria`() = runTest {
+        val minijuegos = ObtenerMinijuegosUseCase(MisionRepositoryCatalogo())()
+        assertEquals(listOf(TipoMision.ESCENA, TipoMision.SECUENCIA, TipoMision.OPERACIONES), minijuegos.map { it.tipoMision })
+        val (escena, _, operaciones) = minijuegos
+        assertEquals(9001, operaciones.id)
+        val progreso = ProgresoDiarioFake()
+        progreso.guardarProgreso(ProgresoDiario(hoy.minusDays(10), listOf(escena.id)))
+        hace(0..2).forEach { progreso.guardarProgreso(ProgresoDiario(it, listOf(operaciones.id))) }
+        val nivel = NivelMinijuegoUseCase(MisionRepositoryCatalogo(), progreso, reloj(hoy))
+        assertEquals(3.0, nivel(TipoMision.OPERACIONES), 0.0)
+        // 9 días en blanco para la escena: 7 fuera de la gracia la dejan en 0, aunque se jugó operaciones.
+        assertEquals(0.0, nivel(TipoMision.ESCENA), 0.0)
     }
 }

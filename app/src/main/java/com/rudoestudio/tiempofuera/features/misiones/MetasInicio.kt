@@ -1,5 +1,9 @@
 package com.rudoestudio.tiempofuera.features.misiones
 
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.foundation.layout.wrapContentWidth
+import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_MISIONES_ANDROID
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.rudoestudio.tiempofuera.domain.misiones.descripcionVisible
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
@@ -311,7 +315,7 @@ private fun TextoMosaico(texto: String, tamano: Int, grosor: Dp) {
 
 // region Minijuegos
 
-/** Las dos fichas lado a lado, con su encabezado. En iOS: `MisionesListView`. */
+/** Las fichas lado a lado, con su encabezado (en Android son tres: suma operaciones). En iOS: `MisionesListView`. */
 @Composable
 private fun Minijuegos(estado: EstadoMetas, alAbrirMision: (Mision) -> Unit) {
     if (estado.minijuegos.isEmpty()) return
@@ -321,7 +325,7 @@ private fun Minijuegos(estado: EstadoMetas, alAbrirMision: (Mision) -> Unit) {
             modifier = Modifier.padding(horizontal = 24.dp),
         )
         Text(
-            "Entrena la memoria en un par de minutos.", style = ArvoBold.copy(fontSize = 13.sp), color = ColoresTF.Blanco,
+            "Entrena el coco en un par de minutos.", style = ArvoBold.copy(fontSize = 13.sp), color = ColoresTF.Blanco,
             modifier = Modifier.padding(horizontal = 24.dp),
         )
         Row(
@@ -351,6 +355,7 @@ private fun FichaMinijuego(mision: Mision, jugadas: Int, cerrado: Boolean, bloqu
     val nombre = when (mision.tipoMision) {
         TipoMision.SECUENCIA -> "SECUENCIA"
         TipoMision.ESCENA -> "ESCENA"
+        TipoMision.OPERACIONES -> "CUENTAS"
         else -> mision.titulo.uppercase()
     }
     Box(
@@ -372,6 +377,7 @@ private fun FichaMinijuego(mision: Mision, jugadas: Int, cerrado: Boolean, bloqu
                     when (mision.tipoMision) {
                         TipoMision.SECUENCIA -> DibujoTambores()
                         TipoMision.ESCENA -> DibujoCasillero()
+                        TipoMision.OPERACIONES -> DibujoCuenta()
                         else -> Image(painterResource(iconoDivision(mision.actividad)), null, Modifier.padding(top = 30.dp).size(64.dp))
                     }
                 }
@@ -393,7 +399,9 @@ private fun FichaMinijuego(mision: Mision, jugadas: Int, cerrado: Boolean, bloqu
         )
         InsigniaRecompensa(
             mision.recompensa, atenuada,
-            Modifier.align(Alignment.TopEnd).offset(10.dp, (-20).dp).graphicsLayer { scaleX = 0.8f; scaleY = 0.8f },
+            // Con tres fichas no cabe a lo ancho: se mide a su tamaño y se achica un poco más.
+            Modifier.align(Alignment.TopEnd).wrapContentWidth(Alignment.End, unbounded = true).offset(10.dp, (-20).dp)
+                .graphicsLayer { scaleX = 0.72f; scaleY = 0.72f; transformOrigin = TransformOrigin(1f, 0.5f) },
         )
     }
 }
@@ -423,6 +431,21 @@ private fun TamborFicha(color: Color, numero: String?, espejado: Boolean, encend
     }
 }
 
+/** Una cuenta de la misión de operaciones con su placa de respuesta, como en la pantalla. */
+@Composable
+private fun DibujoCuenta() {
+    Column(Modifier.padding(top = 22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        TextoContorno("7 × 8", TextStyle(fontFamily = PirataOne, fontSize = 30.sp), ColoresTF.Blanco, ColoresTF.AzulNoche, 2.dp)
+        val forma = RoundedCornerShape(8.dp)
+        Box(
+            Modifier.size(64.dp, 38.dp).background(ColoresTF.AzulNoche, forma).border(2.dp, ColoresTF.Blanco, forma),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("?", style = TextStyle(fontFamily = PirataOne, fontSize = 28.sp), color = ColoresTF.Blanco.copy(alpha = 0.5f))
+        }
+    }
+}
+
 /** El casillero de la misión, más alto que su espacio: la banda tapa su parte de abajo. */
 @Composable
 private fun DibujoCasillero() {
@@ -448,7 +471,7 @@ private fun DibujoCasillero() {
 private fun MetasPreview() = TiempoFueraTheme {
     val estado = EstadoMetas(
         accesos = MisionesEspeciales.ids.map { id -> CATALOGO_MISIONES_LIGA.first { it.id == id } },
-        minijuegos = ObtenerMinijuegosUseCase.TIPOS.map { tipo -> CATALOGO_MISIONES_DIARIAS.first { it.tipoMision == tipo } },
+        minijuegos = ObtenerMinijuegosUseCase.TIPOS.map { tipo -> (CATALOGO_MISIONES_DIARIAS + CATALOGO_MISIONES_ANDROID).first { it.tipoMision == tipo } },
     )
     Column(Modifier.background(ColoresTF.Celeste)) {
         AccesosRapidos(estado) {}

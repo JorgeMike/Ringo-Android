@@ -11,9 +11,9 @@ import kotlin.math.max
 import kotlin.math.sqrt
 
 /**
- * Los dos minijuegos de memoria de Inicio: uno de escena y uno de secuencia. Son fijos: siempre
- * los mismos, y la cartelera no los sortea para no repetirlos. En iOS: `ObtenerMinijuegosUseCase`
- * (M16.7).
+ * Los minijuegos de Inicio: los dos de memoria de iOS (escena y secuencia) y, solo en Android, el
+ * de operaciones. Son fijos: siempre los mismos, y la cartelera no los sortea para no repetirlos.
+ * En iOS: `ObtenerMinijuegosUseCase` (M16.7).
  */
 class ObtenerMinijuegosUseCase @Inject constructor(
     private val misiones: MisionRepository,
@@ -24,7 +24,11 @@ class ObtenerMinijuegosUseCase @Inject constructor(
     }
 
     companion object {
-        val TIPOS = listOf(TipoMision.ESCENA, TipoMision.SECUENCIA)
+        /** Los de memoria, como en iOS: practicar uno evita que el otro baje de nivel. */
+        val TIPOS_MEMORIA = listOf(TipoMision.ESCENA, TipoMision.SECUENCIA)
+
+        /** Operaciones va al final y aparte: solo existe en Android (M6.13). */
+        val TIPOS = TIPOS_MEMORIA + TipoMision.OPERACIONES
 
         /** Partidas por día de cada uno: practicar repartido rinde más que un maratón. */
         const val JUGADAS_POR_DIA = 3
@@ -102,6 +106,30 @@ object DificultadMinijuego {
 
     /** Figuras de la escena: las de la misión más las de la práctica. */
     fun figurasEscena(nivel: Double, figurasMision: Int): Int = max(figurasMision, 1) + amplitudExtra(nivel)
+
+    /**
+     * Operaciones (solo Android): con la práctica, las cuentas pasan a las del nivel siguiente.
+     * Cada cuenta tiene su tiempo límite, más largo en los niveles con cuentas más pesadas.
+     */
+    data class Operaciones(val nivel: NivelOperaciones, val segundosPorCuenta: Int) {
+        companion object {
+            /** Nivel de práctica con el que se sube un escalón: a medio y luego a difícil. */
+            val ESCALONES = listOf(3.0, 10.0)
+
+            fun segundos(nivel: NivelOperaciones): Int = when (nivel) {
+                NivelOperaciones.FACIL -> 15
+                NivelOperaciones.MEDIO -> 25
+                NivelOperaciones.DIFICIL -> 40
+            }
+
+            fun de(nivel: Double, mision: Mision): Operaciones {
+                val base = JuegoOperaciones.nivel(mision)
+                val escalones = ESCALONES.count { nivel >= it }
+                val cuentas = NivelOperaciones.entries[minOf(base.ordinal + escalones, NivelOperaciones.entries.lastIndex)]
+                return Operaciones(cuentas, segundos(cuentas))
+            }
+        }
+    }
 }
 
 /**
@@ -120,7 +148,9 @@ class NivelMinijuegoUseCase @Inject constructor(
             val ids = catalogo.filter { it.tipoMision in tipos }.map { it.id }.toSet()
             return historial.filter { dia -> dia.misiones.any { it in ids } }.map { it.dia }
         }
-        DificultadMinijuego.nivel(diasCon(listOf(tipo)), diasCon(ObtenerMinijuegosUseCase.TIPOS), LocalDate.now(reloj))
+        // Escena y secuencia se cuidan entre sí (como en iOS); operaciones solo cuenta lo suyo.
+        val grupo = ObtenerMinijuegosUseCase.TIPOS_MEMORIA.takeIf { tipo in it } ?: listOf(tipo)
+        DificultadMinijuego.nivel(diasCon(listOf(tipo)), diasCon(grupo), LocalDate.now(reloj))
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {

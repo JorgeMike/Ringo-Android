@@ -458,7 +458,7 @@ class CasosDeUsoTest {
 
     @Test
     fun `iOS - cada partida de minijuego cuenta para el limite del dia`() = runTest {
-        val secuencia = ObtenerMinijuegosUseCase(MisionRepositoryCatalogo())().last()
+        val secuencia = ObtenerMinijuegosUseCase(MisionRepositoryCatalogo())().first { it.tipoMision == TipoMision.SECUENCIA }
         repeat(2) { completarMision()(secuencia, unidades = 1) }
         assertEquals(2, jugadas.jugadas(secuencia.id, hoy))
     }
