@@ -8,7 +8,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import com.rudoestudio.tiempofuera.features.pantallachica.PantallaChica
+import com.rudoestudio.tiempofuera.features.pantallachica.RingEquivocado
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.rudoestudio.tiempofuera.core.designsystem.TiempoFueraTheme
@@ -64,10 +71,16 @@ class MainActivity : ComponentActivity() {
             val deepLink by deepLinkPendiente.collectAsState()
             CompositionLocalProvider(LocalHaptics provides haptics, LocalAudio provides audio) {
                 TiempoFueraTheme {
-                    RootScreen(
-                        deepLinkPendiente = deepLink,
-                        alAtenderDeepLink = { deepLinkPendiente.value = null },
-                    )
+                    // Cambia de pantalla sin reiniciar la app (plegables): se vuelve a medir con la configuración.
+                    val configuracion = LocalConfiguration.current
+                    val pantallaChica = remember(configuracion) { PantallaChica.deLaActividad(this@MainActivity) }
+                    Box(Modifier.fillMaxSize()) {
+                        RootScreen(
+                            deepLinkPendiente = deepLink,
+                            alAtenderDeepLink = { deepLinkPendiente.value = null },
+                        )
+                        if (pantallaChica) RingEquivocado()
+                    }
                 }
             }
         }
