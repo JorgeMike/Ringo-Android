@@ -182,6 +182,41 @@ class TiendaTest {
         assertTrue(tienda.sobresPendientes().isEmpty())
     }
 
+    // region Protector de racha (M16.14), de `ComprarProtectorRachaTests`
+
+    @Test
+    fun `iOS - cobra y suma un protector hasta el maximo`() = runTest {
+        val perfiles = PerfilesFake(perfilBase().copy(monedas = 1_000, protectoresRacha = UserProfile.MAX_PROTECTORES_RACHA - 1))
+        val tienda = tienda(perfiles)
+
+        tienda.comprarProtectorRacha(CatalogoTienda.protectorRacha.precioEnergia)
+        assertEquals(600, perfiles.obtenerPerfil().monedas)
+        assertEquals(UserProfile.MAX_PROTECTORES_RACHA, perfiles.obtenerPerfil().protectoresRacha)
+
+        try {
+            tienda.comprarProtectorRacha(400)
+            fail()
+        } catch (_: ErrorTienda.MaximoProtectores) {
+            // esperado
+        }
+        assertEquals(600, perfiles.obtenerPerfil().monedas)
+    }
+
+    @Test
+    fun `iOS - sin monedas suficientes no compra protector`() = runTest {
+        val perfiles = PerfilesFake(perfilBase().copy(monedas = 100, protectoresRacha = 0))
+        try {
+            tienda(perfiles).comprarProtectorRacha(400)
+            fail()
+        } catch (_: ErrorTienda.MonedasInsuficientes) {
+            // esperado
+        }
+        assertEquals(0, perfiles.obtenerPerfil().protectoresRacha)
+        assertEquals(100, perfiles.obtenerPerfil().monedas)
+    }
+
+    // endregion
+
     @Test
     fun `tachar un sobre que no estaba pendiente no cambia nada`() = runTest {
         val engagement = EstadoEngagementFake()

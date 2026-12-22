@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.tienda
 
+import com.rudoestudio.tiempofuera.domain.tienda.ProtectorRachaTienda
+import androidx.compose.ui.draw.alpha
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.EstallidoShape
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Spring
@@ -137,6 +139,7 @@ fun TiendaScreen(viewModel: TiendaViewModel = hiltViewModel()) {
         alComprarSobre = viewModel::comprarSobre,
         alComprarPinata = viewModel::comprarPinata,
         alPedirTiempoExtra = viewModel::pedirTiempoExtra,
+        alComprarProtector = viewModel::comprarProtectorRacha,
     )
 
     val confirmacion = recordarUltimo(estado.confirmacion)
@@ -162,6 +165,16 @@ fun TiendaScreen(viewModel: TiendaViewModel = hiltViewModel()) {
         alCerrar = viewModel::cerrarResultado,
         acciones = listOf(AccionPopup("CONTINUAR")),
     )
+    PopupRingo(visible = estado.protectorComprado, titulo = "¡Racha protegida!", alCerrar = viewModel::cerrarAvisoProtector) {
+        Image(painterResource(R.drawable.protector_racha_icon), null, Modifier.size(72.dp))
+        Text(
+            "Tienes ${estado.protectoresRacha} de ${estado.maximoProtectores} protectores. Si un día no haces misión, uno salvará tu racha.",
+            style = ArvoBold.copy(fontSize = 16.sp),
+            color = ColoresTF.Blanco,
+            textAlign = TextAlign.Center,
+        )
+        BotonLCompacto(ColoresTF.Amarillo, "¡GENIAL!", escala = 0.8f, alTocar = viewModel::cerrarAvisoProtector)
+    }
     PopupRingo(visible = estado.avisoResistencia, titulo = "¡Resististe!", alCerrar = viewModel::cerrarAvisoResistencia) {
         Image(painterResource(R.drawable.moneda_icon), null, Modifier.size(72.dp))
         Text(
@@ -180,6 +193,7 @@ private fun ContenidoTienda(
     alComprarSobre: (SobreTienda) -> Unit,
     alComprarPinata: () -> Unit,
     alPedirTiempoExtra: (TiempoExtra) -> Unit,
+    alComprarProtector: () -> Unit = {},
 ) {
     Box(Modifier.fillMaxSize().clipToBounds()) {
         FondoTienda()
@@ -193,7 +207,7 @@ private fun ContenidoTienda(
         ) {
             Encabezado(estado, Modifier.padding(horizontal = 20.dp).padding(top = 8.dp))
             // Espacio para el título "TIENDA", que sobresale del panel.
-            PanelTienda(estado, alComprarSobre, alComprarPinata, alPedirTiempoExtra, Modifier.padding(top = 100.dp, start = 16.dp, end = 28.dp))
+            PanelTienda(estado, alComprarSobre, alComprarPinata, alPedirTiempoExtra, alComprarProtector, Modifier.padding(top = 100.dp, start = 16.dp, end = 28.dp))
             estado.error?.let { BannerErrorTienda(it, Modifier.padding(horizontal = 20.dp).padding(top = 20.dp)) }
         }
         VendedorTienda(Modifier.align(Alignment.BottomCenter))
@@ -221,6 +235,7 @@ private fun PanelTienda(
     alComprarSobre: (SobreTienda) -> Unit,
     alComprarPinata: () -> Unit,
     alPedirTiempoExtra: (TiempoExtra) -> Unit,
+    alComprarProtector: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val forma = remember { Cuadrilatero(arribaIzquierda = DpOffset(16.dp, 0.dp), abajoIzquierda = DpOffset(0.dp, (-40).dp)) }
@@ -238,6 +253,7 @@ private fun PanelTienda(
         ) {
             SeccionSobres(estado, alComprarSobre)
             if (estado.muestraTiempoExtra) SeccionTiempoExtra(estado, alPedirTiempoExtra, Modifier.padding(top = 14.dp))
+            SeccionRacha(estado, alComprarProtector, Modifier.padding(top = 14.dp))
             SeccionEspecial(estado, alComprarPinata, Modifier.padding(top = 14.dp))
         }
         Image(
@@ -565,6 +581,92 @@ private fun AvisoTiempoExtra(mensaje: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(Icons.Filled.Info, null, tint = ColoresTF.Amarillo, modifier = Modifier.size(18.dp))
         Text(mensaje, style = ArvoBold.copy(fontSize = 12.sp), color = ColoresTF.Blanco)
+    }
+}
+
+// endregion
+
+// region Racha
+
+@Composable
+private fun SeccionRacha(estado: EstadoTienda, alComprar: () -> Unit, modifier: Modifier = Modifier) {
+    val banda = remember {
+        Cuadrilatero(DpOffset(9.dp, 0.dp), DpOffset(0.dp, 14.dp), DpOffset((-5).dp, 0.dp), DpOffset(0.dp, (-7).dp))
+    }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        BannerSeccionTienda("Racha", ColoresTF.CelesteClaro, Modifier.padding(start = 16.dp).zIndex(2f), icono = R.drawable.protector_racha_icon)
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .banda(AzulBandaSobres, banda, arriba = 30.dp, izquierda = 4.dp, derecha = 4.dp)
+                .padding(start = 22.dp, end = 22.dp, top = 8.dp, bottom = 26.dp),
+        ) {
+            ProtectorRachaTarjeta(estado.protectorRacha, estado.protectoresRacha, estado.maximoProtectores, estado.puedeComprarProtector, alComprar)
+        }
+    }
+}
+
+/**
+ * Fila con el escudo, cuántos tienes y el precio; al llegar al máximo dice "MÁXIMO" en lugar
+ * del precio (M16.14). En iOS: `ProtectorRachaTarjeta`.
+ */
+@Composable
+private fun ProtectorRachaTarjeta(protector: ProtectorRachaTienda, cantidad: Int, maximo: Int, habilitado: Boolean, alComprar: () -> Unit) {
+    val forma = remember { Cuadrilatero(arribaIzquierda = DpOffset(6.dp, 0.dp), abajoDerecha = DpOffset((-6).dp, 0.dp)) }
+    val lleno = cantidad >= maximo
+    ProductoTienda(
+        habilitado || lleno,
+        "Protector de racha. Tienes $cantidad de $maximo. " + if (lleno) "Ya tienes el máximo" else "Cuesta ${protector.precioEnergia} monedas",
+        alComprar,
+        Modifier.fillMaxWidth().padding(bottom = 12.dp), // la etiqueta cuelga por abajo
+    ) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .drawBehind {
+                    val contorno = forma.createOutline(size, layoutDirection, this)
+                    translate((-8).dp.toPx(), 8.dp.toPx()) { drawOutline(contorno, ColoresTF.AzulNoche) }
+                    drawOutline(contorno, ColoresTF.Amarillo)
+                }
+                .padding(start = 14.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Image(painterResource(R.drawable.protector_racha_icon), null, Modifier.size(58.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextoContorno("Protector de racha", ArvoBold.copy(fontSize = 17.sp), ColoresTF.Blanco, ColoresTF.AzulNoche, 2.dp, maxLineas = 1)
+                Text("Salva tu racha un día sin misión", style = ArvoBold.copy(fontSize = 12.sp), color = ColoresTF.AzulNoche, maxLines = 2)
+                // Un escudo por lugar: lleno si ya lo tienes.
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    repeat(maximo) { i ->
+                        Image(
+                            painterResource(R.drawable.protector_racha_icon), null,
+                            Modifier.size(18.dp).saturacion(if (i < cantidad) 1f else 0f).alpha(if (i < cantidad) 1f else 0.4f),
+                        )
+                    }
+                }
+            }
+        }
+        val etiqueta = Modifier.align(Alignment.BottomEnd).offset(x = (-12).dp, y = 12.dp)
+        if (lleno) EtiquetaTextoTienda("MÁXIMO", etiqueta) else EtiquetaPrecioTienda(protector.precioEnergia, etiqueta, tamanoFuente = 16)
+    }
+}
+
+/** Etiqueta sin precio, para estados como "MÁXIMO". En iOS: `EtiquetaTextoTienda`. */
+@Composable
+private fun EtiquetaTextoTienda(texto: String, modifier: Modifier = Modifier) {
+    val forma = remember { ParalelogramoShape(9.dp) }
+    Box(
+        modifier
+            .semantics { invisibleToUser() }
+            .drawBehind {
+                val contorno = forma.createOutline(size, layoutDirection, this)
+                translate(0f, 3.dp.toPx()) { drawOutline(contorno, Color.Black.copy(alpha = 0.35f)) }
+                drawOutline(contorno, ColoresTF.AzulNoche)
+            }
+            .padding(horizontal = 14.dp, vertical = 3.dp),
+    ) {
+        TextoContorno(texto, ArvoBold.copy(fontSize = 15.sp), ColoresTF.Blanco, Color.Black, 1.2.dp, maxLineas = 1)
     }
 }
 

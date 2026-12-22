@@ -24,6 +24,8 @@ sealed class ErrorTienda(mensaje: String) : Exception(mensaje) {
     class TiempoExtraYaActivo : ErrorTienda("Ya tienes tiempo extra activo. Espera a que termine.")
 
     class SinBloqueoActivo : ErrorTienda("No tienes apps bloqueadas en este momento.")
+
+    class MaximoProtectores : ErrorTienda("Ya tienes el máximo de protectores de racha.")
 }
 
 /**
@@ -65,6 +67,15 @@ class ComprarItemTiendaUseCase @Inject constructor(
 ) {
     /** El luchador del sobre lo sortea `SorteoLuchadorUseCase` al abrirlo, como en iOS. */
     suspend fun comprarSobre(rareza: Rareza, precio: Int) = cobrarSobres(listOf(rareza), precio)
+
+    /** Un protector de racha más, hasta el máximo (M16.14). En iOS: `comprarProtectorRacha(precio:)`. */
+    suspend fun comprarProtectorRacha(precio: Int) {
+        val perfil = perfiles.obtenerPerfil()
+        if (!perfil.puedeAgregarProtector) throw ErrorTienda.MaximoProtectores()
+        if (!perfil.tieneMonedasSuficientes(precio)) throw ErrorTienda.MonedasInsuficientes()
+        val ahora = reloj.instant()
+        perfiles.guardarPerfil(perfil.gastarMonedas(precio, ahora).sumarProtectorRacha(ahora = ahora))
+    }
 
     /** Devuelve las rarezas de los sobres de la piñata, de menor a mayor. */
     suspend fun comprarPinata(precio: Int, azar: Random = Random.Default): List<Rareza> {
