@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.domain
 
+import com.rudoestudio.tiempofuera.domain.tienda.EntregarSobreUseCase
 import com.rudoestudio.tiempofuera.domain.misiones.recompensaVisible
 import com.rudoestudio.tiempofuera.domain.misiones.descripcionVisible
 import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_MISIONES_LIGA
@@ -489,6 +490,20 @@ class CasosDeUsoTest {
         assertEquals(calculador.puntosRequeridos(IncrementoNivelDuplicado.incremento(Rareza.COMUN)), resultado.puntosPoderNuevo)
         assertEquals(2, resultado.nivelNuevo)
         assertEquals(2, luchadores.obtenerPorId(1)!!.nivel)
+    }
+
+    @Test
+    fun `B1 - entregar el sobre guarda al luchador y tacha el sobre por su rareza, no la del luchador`() = runTest {
+        perfiles.actual = perfiles.actual.copy(monedas = 1_000)
+        val tienda = ComprarItemTiendaUseCase(perfiles, historico, TiempoExtraFake(), historialHabitos, estadoEngagement, SuenoFake(), reloj(hoy))
+        val entregar = EntregarSobreUseCase(RecolectarLuchadorUseCase(luchadores, api, calculador, backgroundScope), tienda)
+        tienda.comprarSobre(Rareza.RARO, 300)
+        // Fénix es épico, pero pudo salir de un sobre raro (rareza de origen, M16.15).
+        val resultado = entregar(2, Rareza.RARO)
+        assertFalse(resultado.esDuplicado)
+        assertEquals(1, luchadores.obtenerPorId(2)!!.cantidad)
+        assertTrue(tienda.sobresPendientes().isEmpty())
+        assertEquals(700, perfiles.actual.monedas)
     }
 
     @Test

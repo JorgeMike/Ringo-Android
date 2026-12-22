@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.features.recompensas
 
+import com.rudoestudio.tiempofuera.domain.tienda.EntregarSobreUseCase
 import kotlin.coroutines.cancellation.CancellationException
 import com.rudoestudio.tiempofuera.domain.carteleras.CarteleraDelDia
 import com.rudoestudio.tiempofuera.domain.carteleras.CarteleraDelDiaUseCase
@@ -16,8 +17,6 @@ import com.rudoestudio.tiempofuera.core.logging.AppLogger
 import com.rudoestudio.tiempofuera.domain.luchadores.CalculadorDeNivel
 import com.rudoestudio.tiempofuera.domain.luchadores.Luchador
 import com.rudoestudio.tiempofuera.domain.luchadores.Rareza
-import com.rudoestudio.tiempofuera.domain.luchadores.RecolectarLuchadorUseCase
-import com.rudoestudio.tiempofuera.domain.tienda.ComprarItemTiendaUseCase
 import com.rudoestudio.tiempofuera.domain.luchadores.ResultadoRecoleccion
 import com.rudoestudio.tiempofuera.domain.luchadores.SorteoLuchadorUseCase
 import com.rudoestudio.tiempofuera.domain.perfil.UserProfileRepository
@@ -82,11 +81,10 @@ class PresentadorRecompensas @Inject constructor() {
 class RecompensasViewModel @Inject constructor(
     private val presentador: PresentadorRecompensas,
     private val sorteo: SorteoLuchadorUseCase,
-    private val recolectarLuchador: RecolectarLuchadorUseCase,
+    private val entregarSobre: EntregarSobreUseCase,
     private val calculador: CalculadorDeNivel,
     private val audio: AudioService,
     private val salidaClaraHoy: SalidaClaraUseCase,
-    private val tienda: ComprarItemTiendaUseCase,
     private val cartelera: CarteleraDelDiaUseCase,
     perfiles: UserProfileRepository,
 ) : ViewModel() {
@@ -128,13 +126,18 @@ class RecompensasViewModel @Inject constructor(
     }
 
     /**
-     * Al recolectar se tacha el sobre pendiente de la tienda, si lo había (en iOS: `alEntregar`
-     * de `SobrePersonajeViewModel`). El luchador sale de un sobre de su misma rareza.
+     * Guarda el luchador del sobre de [rarezaSobre] y tacha el sobre pendiente de la tienda, si
+     * lo había (bug B1: se llama en cuanto sale el luchador). No se cancela al cerrar la pantalla.
      */
-    suspend fun recolectar(luchador: Luchador): Result<ResultadoRecoleccion> =
-        runCatching { recolectarLuchador(luchador.id) }
-            .onSuccess { runCatching { tienda.marcarSobreEntregado(luchador.rareza) }.onFailure { AppLogger.error(it, "RecompensasViewModel") } }
-            .onFailure { AppLogger.error(it, "RecompensasViewModel") }
+    suspend fun entregar(luchador: Luchador, rarezaSobre: Rareza): Result<ResultadoRecoleccion> =
+        try {
+            Result.success(withContext(NonCancellable) { entregarSobre(luchador.id, rarezaSobre) })
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AppLogger.error(e, "RecompensasViewModel")
+            Result.failure(e)
+        }
 
     /** Cómo está la piñata de la semana; `null` si no se pudo leer. */
     suspend fun carteleraDeHoy(): CarteleraDelDia? = try {

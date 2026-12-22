@@ -113,6 +113,18 @@ internal fun SobrePersonajePantalla(
     var fallo by remember { mutableStateOf(false) }
     var errorRecoleccion by remember { mutableStateOf<String?>(null) }
     var recolectando by remember { mutableStateOf(false) }
+    /** El luchador ya quedó guardado: "RECOLECTAR" solo sigue con el flujo. */
+    var entregado by remember { mutableStateOf<ResultadoRecoleccion?>(null) }
+
+    /** Guarda el luchador y gasta el sobre (bug B1: en cuanto sale, no al tocar "RECOLECTAR"). */
+    suspend fun entregar(l: Luchador): ResultadoRecoleccion? {
+        recolectando = true
+        val resultado = viewModel.entregar(l, rareza).getOrNull()
+        errorRecoleccion = if (resultado == null) "No se pudo guardar tu luchador. Intenta de nuevo." else null
+        entregado = resultado
+        recolectando = false
+        return resultado
+    }
 
     val flote = rememberInfiniteTransition(label = "sobre")
     val y by flote.animateFloat(0f, -14f, infiniteRepeatable(tween(1600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "flote")
@@ -149,7 +161,12 @@ internal fun SobrePersonajePantalla(
         if (toques >= TOQUES_SOBRE) {
             alcance.launch {
                 val sorteado = viewModel.sortear(rareza)
-                if (sorteado == null) fallo = true else luchador = sorteado
+                if (sorteado == null) {
+                    fallo = true
+                } else {
+                    luchador = sorteado
+                    entregar(sorteado)
+                }
             }
         }
     }
@@ -243,13 +260,8 @@ internal fun SobrePersonajePantalla(
                     if (duplicado) "RECOLECTAR Y SUBIR DE NIVEL" else "RECOLECTAR",
                     habilitado = !recolectando,
                     alTocar = {
-                        recolectando = true
-                        alcance.launch {
-                            viewModel.recolectar(l)
-                                .onSuccess { alRecolectar(l, it) }
-                                .onFailure { errorRecoleccion = "No se pudo guardar tu luchador. Intenta de nuevo." }
-                            recolectando = false
-                        }
+                        // Si no se pudo guardar al salir, se reintenta aquí.
+                        entregado?.let { alRecolectar(l, it) } ?: alcance.launch { entregar(l)?.let { alRecolectar(l, it) } }
                     },
                     modifier = Modifier.ocultoAlCompartir(),
                 )
