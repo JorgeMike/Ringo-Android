@@ -61,10 +61,6 @@ class UserApiRepositoryImpl @Inject constructor(
         llamar("No se pudo actualizar el luchador.") { api.actualizarLuchador(luchador.id, cuerpo) }
     }
 
-    override suspend fun guardarProgresoUsuario(progreso: ProgresoUsuarioRemoto) {
-        llamar("No se pudo guardar el progreso del usuario.") { api.guardarProgreso(progreso.aDto()) }
-    }
-
     override suspend fun sincronizar(sincronizacion: SincronizacionProgreso): SincronizacionProgreso {
         val cuerpo = SincronizacionDto(
             ligas = sincronizacion.ligas.map { it.aDto() }.ifEmpty { null },

@@ -1,5 +1,8 @@
 package com.rudoestudio.tiempofuera
 
+import androidx.lifecycle.ProcessLifecycleOwner
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.DefaultLifecycleObserver
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
@@ -49,6 +52,11 @@ class TiempoFueraApp : Application(), Configuration.Provider {
         FinDeDiaWorker.procesarAhora(this)
         notificacionMision.iniciar()
         widgetRacha.iniciar()
+        // Al mandar la app a segundo plano se sube el progreso, si cambió (M16.13). Los niveles
+        // de luchadores y ligas solo viven aquí hasta subirse: sin esto, reinstalar los perdía.
+        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onStop(owner: LifecycleOwner) = sincronizacion.subirAlSalir()
+        })
         // Tras "Forzar detención" no corre nada nuestro hasta que se vuelve a abrir la app.
         alcance.launch { runCatching { atenderProteccion(avisarAtorada = false) }.onFailure { AppLogger.error(it, "TiempoFueraApp") } }
     }

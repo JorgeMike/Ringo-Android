@@ -156,15 +156,13 @@ class ProgramarRecordatoriosRachaUseCase @Inject constructor(
 
 /**
  * Cierra los días que pasaron sin racha: cada día perdido gasta un protector (y queda como
- * protegido) o, sin protectores, la racha vuelve a 0. Pasada la hora de fin del día, sube
- * el progreso al API; si falla, el error sale para reintentar. En iOS:
- * `ProcesarFinDeDiaUseCase` (en Android corre en WorkManager, M12.4).
+ * protegido) o, sin protectores, la racha vuelve a 0. Ya no sube nada al API: el progreso se
+ * sube al salir de la app (M16.13). En iOS: `ProcesarFinDeDiaUseCase` (en Android corre en
+ * WorkManager, M12.4).
  */
 class ProcesarFinDeDiaUseCase @Inject constructor(
     private val perfiles: UserProfileRepository,
     private val historico: HistoricoRachaRepository,
-    private val api: UserApiRepository,
-    private val sueno: ConfiguracionHabitoSuenoRepository,
     private val eventos: EventoRachaRepository,
     private val reloj: Clock,
 ) {
@@ -212,26 +210,7 @@ class ProcesarFinDeDiaUseCase @Inject constructor(
             }
         }
 
-        guardarProgresoSiCorresponde(perfil, fechaActual, hoy)
         return perfil
-    }
-
-    private suspend fun guardarProgresoSiCorresponde(perfil: UserProfile, fechaActual: Instant, hoy: LocalDate) {
-        val minutosFinDia = sueno.obtenerConfiguracionHabitoSueno()?.horaFinDia
-            ?: perfil.horaFinDia.takeIf { it > 0 }
-            ?: (23 * 60)
-        val finDelDia = hoy.atStartOfDay(reloj.zone).plusMinutes(minutosFinDia.toLong()).toInstant()
-        if (fechaActual < finDelDia) return
-        api.guardarProgresoUsuario(
-            ProgresoUsuarioRemoto(
-                luchadorId = perfil.luchadorSeleccionado.id,
-                puntosPoder = perfil.puntosPoder,
-                monedas = perfil.monedas,
-                diasRacha = perfil.diasRacha,
-                protectoresRacha = perfil.protectoresRacha,
-                lastActivityDate = perfil.lastActivityDate ?: reloj.instant(),
-            ),
-        )
     }
 }
 

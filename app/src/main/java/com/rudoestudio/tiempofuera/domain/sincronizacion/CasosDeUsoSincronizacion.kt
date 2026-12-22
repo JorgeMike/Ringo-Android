@@ -60,12 +60,35 @@ class ProgresoLocal @Inject constructor(
     }
 }
 
-/** Manda lo local y aplica lo que regresa la nube. En iOS: `SincronizarProgresoUseCase` (M1.5). */
+/** Sube el progreso local a la nube (M1.5, M16.13). En iOS: `SincronizarProgresoUseCase`. */
 class SincronizarProgresoUseCase @Inject constructor(
     private val local: ProgresoLocal,
     private val api: UserApiRepository,
+    private val registro: RegistroSubidas,
 ) {
-    suspend operator fun invoke(): SincronizacionProgreso = api.sincronizar(local.leer()).also { local.aplicar(it) }
+    /** Sube todo y aplica la respuesta del servidor (botón del perfil). */
+    suspend operator fun invoke(): SincronizacionProgreso {
+        val actual = local.leer()
+        val respuesta = api.sincronizar(actual)
+        registro.recordar(actual.huella())
+        local.aplicar(respuesta)
+        return respuesta
+    }
+
+    /**
+     * Sube solo si algo cambió desde la última subida confirmada (al salir de la app). No se
+     * aplica la respuesta: el servidor devuelve lo mismo que se mandó, y aplicarla pisaría lo
+     * que se haya ganado mientras la petición iba en camino. Devuelve si subió.
+     */
+    suspend fun subirSiHayCambios(): Boolean {
+        val actual = local.leer()
+        val huella = actual.huella()
+        if (registro.ultimaHuella() == huella) return false
+        api.sincronizar(actual)
+        // Solo tras la confirmación: si falla o la app muere antes, la próxima vez se vuelve a subir.
+        registro.recordar(huella)
+        return true
+    }
 }
 
 /** Baja el perfil de la nube y siembra luchadores y ligas. En iOS: `ObtenerPerfilUsuarioUseCase`. */

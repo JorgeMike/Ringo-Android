@@ -90,7 +90,7 @@ class CasosDeUsoTest {
 
     private val eventosRacha = EventosRachaFake()
 
-    private fun finDeDia(sueno: SuenoFake = SuenoFake()) = ProcesarFinDeDiaUseCase(perfiles, historico, api, sueno, eventosRacha, reloj(hoy))
+    private fun finDeDia() = ProcesarFinDeDiaUseCase(perfiles, historico, eventosRacha, reloj(hoy))
 
     private fun instante(hora: Int, minuto: Int = 0) = reloj(hoy, hora, minuto).instant()
 
@@ -250,28 +250,6 @@ class CasosDeUsoTest {
     // region Fin de día
 
     @Test
-    fun `iOS - un fallo de red permite reintentar el guardado`() = runTest {
-        api.falla = IOException("sin internet")
-        try {
-            finDeDia()(instante(23, 30))
-            fail("El error de red debe salir para poder reintentar")
-        } catch (e: IOException) {
-            // esperado
-        }
-        api.falla = null
-        finDeDia()(instante(23, 30))
-        assertEquals(1, api.progresosGuardados.size)
-    }
-
-    @Test
-    fun `iOS - abrir antes del cierre no impide guardar despues`() = runTest {
-        finDeDia()(instante(10))
-        assertTrue(api.progresosGuardados.isEmpty())
-        finDeDia()(instante(23, 30))
-        assertEquals(1, api.progresosGuardados.size)
-    }
-
-    @Test
     fun `iOS - la racha vuelve a cero si no se activo ayer y no hay protectores`() = runTest {
         perfiles.actual = perfiles.actual.copy(diasRacha = 5, protectoresRacha = 0, lastActivityDate = reloj(hoy.minusDays(2)).instant())
         assertEquals(0, finDeDia()(instante(12)).diasRacha)
@@ -298,15 +276,6 @@ class CasosDeUsoTest {
         assertEquals(true, historico.obtenerRegistro(hoy.minusDays(4))?.usoProtectorRacha)
         assertEquals(true, historico.obtenerRegistro(hoy.minusDays(3))?.usoProtectorRacha)
         assertNull(historico.obtenerRegistro(hoy.minusDays(2)))
-    }
-
-    @Test
-    fun `iOS - guarda en el API solo despues de la hora de fin del dia`() = runTest {
-        val sueno = SuenoFake(ConfiguracionHabitoSueno(horaInicioDia = 7 * 60, horaFinDia = 23 * 60, colchonUso = 30))
-        finDeDia(sueno)(instante(14))
-        assertTrue(api.progresosGuardados.isEmpty())
-        finDeDia(sueno)(instante(23, 15))
-        assertEquals(1, api.progresosGuardados.size)
     }
 
     // endregion

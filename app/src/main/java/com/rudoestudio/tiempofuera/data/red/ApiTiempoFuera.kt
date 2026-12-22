@@ -35,8 +35,6 @@ interface ApiTiempoFuera {
     @PUT("me/luchadores/{luchadorId}")
     suspend fun actualizarLuchador(@Path("luchadorId") luchadorId: Int, @Body cuerpo: LuchadorRequestDto): LuchadorResponseDto
 
-    @PATCH("me/progreso")
-    suspend fun guardarProgreso(@Body cuerpo: ProgresoUsuarioDto): ProgresoUsuarioDto
 
     @PUT("me/sincronizacion")
     suspend fun sincronizar(@Body cuerpo: SincronizacionDto): SincronizacionResponseDto

@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.domain
 
+import com.rudoestudio.tiempofuera.domain.sincronizacion.RegistroSubidas
 import com.rudoestudio.tiempofuera.domain.perfil.RachaReparable
 import com.rudoestudio.tiempofuera.domain.perfil.EventoRachaRepository
 import com.rudoestudio.tiempofuera.domain.perfil.EventoRacha
@@ -135,7 +136,6 @@ class SuenoFake(var configuracion: ConfiguracionHabitoSueno? = null) : Configura
 
 class ApiFake(var perfilRemoto: PerfilOnboardingExistente? = null) : UserApiRepository {
     var falla: Exception? = null
-    val progresosGuardados = mutableListOf<ProgresoUsuarioRemoto>()
     val luchadoresActualizados = mutableListOf<Luchador>()
 
     private fun revisar() = falla?.let { throw it }
@@ -158,12 +158,10 @@ class ApiFake(var perfilRemoto: PerfilOnboardingExistente? = null) : UserApiRepo
         luchadoresActualizados += luchador
     }
 
-    override suspend fun guardarProgresoUsuario(progreso: ProgresoUsuarioRemoto) {
-        revisar()
-        progresosGuardados += progreso
-    }
+    var sincronizaciones = 0
 
     override suspend fun sincronizar(sincronizacion: SincronizacionProgreso): SincronizacionProgreso {
+        sincronizaciones++
         revisar()
         return sincronizacion
     }
@@ -420,4 +418,10 @@ class HabitosApiFake : com.rudoestudio.tiempofuera.domain.habitos.HabitosApiRepo
         if (falla) throw com.rudoestudio.tiempofuera.domain.sincronizacion.ErrorApi.SinConexion()
         return remotos
     }
+}
+
+class RegistroSubidasFake : RegistroSubidas {
+    var huella: String? = null
+    override suspend fun ultimaHuella() = huella
+    override suspend fun recordar(huella: String) { this.huella = huella }
 }

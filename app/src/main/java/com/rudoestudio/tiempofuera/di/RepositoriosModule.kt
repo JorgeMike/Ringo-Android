@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.di
 
+import com.rudoestudio.tiempofuera.domain.sincronizacion.RegistroSubidas
+import com.rudoestudio.tiempofuera.data.sincronizacion.RegistroSubidasDataStore
 import com.rudoestudio.tiempofuera.data.catalogo.CartelesCatalogo
 import com.rudoestudio.tiempofuera.data.misiones.JugadasMinijuegoDataStore
 import com.rudoestudio.tiempofuera.domain.carteleras.CartelesRepository
@@ -213,6 +215,9 @@ abstract class RepositoriosModule {
 
     @Binds
     abstract fun estadoEngagement(impl: EstadoEngagementDataStore): EstadoEngagementRepository
+
+    @Binds
+    abstract fun registroSubidas(impl: RegistroSubidasDataStore): RegistroSubidas
 
     @Binds
     abstract fun habitosApi(impl: HabitosApiRepositoryImpl): HabitosApiRepository
