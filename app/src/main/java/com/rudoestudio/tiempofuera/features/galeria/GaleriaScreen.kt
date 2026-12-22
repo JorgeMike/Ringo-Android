@@ -1,5 +1,8 @@
 package com.rudoestudio.tiempofuera.features.galeria
 
+import com.rudoestudio.tiempofuera.features.home.EventoRachaPantalla
+import com.rudoestudio.tiempofuera.domain.perfil.OfertaReparacionRacha
+import com.rudoestudio.tiempofuera.domain.perfil.EventoRacha
 import com.rudoestudio.tiempofuera.features.privacidad.PeticionConsentimiento
 import com.rudoestudio.tiempofuera.domain.privacidad.TratamientoSensible
 import com.rudoestudio.tiempofuera.domain.ligas.RecompensaNivel
@@ -431,26 +434,46 @@ fun GaleriaScreen(alVolver: () -> Unit) {
         }
         Seccion("Hábitos · M15.11") {
             var sugerencia by remember { mutableStateOf<Sugerencia?>(null) }
-            var resumen by remember { mutableStateOf(false) }
+            var resumen by remember { mutableStateOf<ResumenSemanal?>(null) }
             listOf(
                 Sugerencia(TipoSugerencia.BAJAR_LIMITE, nuevoLimiteMinutos = 105, otorgaSobre = true),
                 Sugerencia(TipoSugerencia.SUBIR_LIMITE, nuevoLimiteMinutos = 135),
                 Sugerencia(TipoSugerencia.ADELANTAR_SUENO),
                 Sugerencia(TipoSugerencia.HORA_DIFICIL, hora = 22),
             ).forEach { s -> BotonLCompacto(ColoresTF.Celeste, s.titulo.uppercase(), escala = 0.8f, alTocar = { sugerencia = s }) }
-            BotonLCompacto(ColoresTF.Amarillo, "RESUMEN SEMANAL", escala = 0.8f, alTocar = { resumen = true })
+            // Los cuatro carteles del resumen (M16.11): ganaste, revancha, empate y primera semana.
+            listOf(
+                "RESUMEN · GANASTE" to 790, "RESUMEN · REVANCHA" to 500, "RESUMEN · EMPATE" to 640, "RESUMEN · PRIMERA" to null,
+            ).forEach { (nombre, anterior) ->
+                BotonLCompacto(ColoresTF.Amarillo, nombre, escala = 0.8f, alTocar = {
+                    resumen = ResumenSemanal(LocalDate.now(), 640, anterior, diasSinLimite = 5, diasConDatos = 7, mejorDia = LocalDate.now().minusDays(3), diasRacha = 6)
+                })
+            }
             val actual = recordarUltimo(sugerencia)
             PopupRingo(sugerencia != null, actual?.titulo.orEmpty(), alCerrar = { sugerencia = null }) {
                 actual?.let {
                     SugerenciaTarjeta(it, TipoPersonalidad.EXPLORADOR, null, null, false, alAceptar = { sugerencia = null }, alRechazar = { sugerencia = null })
                 }
             }
-            if (resumen) {
-                DialogoPantallaCompleta(alAtras = { resumen = false }) {
-                    ResumenSemanalPantalla(
-                        ResumenSemanal(LocalDate.now(), 640, 790, diasSinLimite = 5, diasConDatos = 7, mejorDia = LocalDate.now().minusDays(3), diasRacha = 6),
-                        luchador = null, nombreLuchador = "Ringo", alCerrar = { resumen = false },
-                    )
+            resumen?.let { r ->
+                DialogoPantallaCompleta(alAtras = { resumen = null }) {
+                    ResumenSemanalPantalla(r, imagenLuchador = "Ringo", nombreLuchador = "Ringo", alCerrar = { resumen = null })
+                }
+            }
+        }
+        Seccion("Evento de racha · M16.11") {
+            // Solo para ver: reparar no cobra nada.
+            var evento by remember { mutableStateOf<Pair<EventoRacha, OfertaReparacionRacha?>?>(null) }
+            listOf(
+                "PERDIDA" to (EventoRacha.Perdida(12) to null),
+                "PERDIDA · NO ALCANZA" to (EventoRacha.Perdida(12) to OfertaReparacionRacha(12, 600, 450)),
+                "PERDIDA · ALCANZA" to (EventoRacha.Perdida(12) to OfertaReparacionRacha(12, 600, 900)),
+                "SALVADA · SIN PROTECTORES" to (EventoRacha.Salvada(12, 1, 0) to null),
+                "SALVADA · QUEDAN 2" to (EventoRacha.Salvada(12, 1, 2) to null),
+            ).forEach { (nombre, e) -> BotonLCompacto(ColoresTF.Celeste, nombre, escala = 0.8f, alTocar = { evento = e }) }
+            evento?.let { (e, oferta) ->
+                DialogoPantallaCompleta(alAtras = { evento = null }) {
+                    EventoRachaPantalla(e, oferta, reparando = false, alReparar = { evento = null }, alCerrar = { evento = null })
                 }
             }
         }
