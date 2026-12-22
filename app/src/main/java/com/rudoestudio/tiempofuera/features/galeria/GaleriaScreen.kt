@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.galeria
 
+import com.rudoestudio.tiempofuera.features.privacidad.PeticionConsentimiento
+import com.rudoestudio.tiempofuera.domain.privacidad.TratamientoSensible
 import com.rudoestudio.tiempofuera.domain.ligas.RecompensaNivel
 import com.rudoestudio.tiempofuera.features.ligas.VueloDePremios
 import com.rudoestudio.tiempofuera.features.ligas.AnimacionCobro
@@ -326,6 +328,18 @@ fun GaleriaScreen(alVolver: () -> Unit) {
                     AccionPopup("Seguir peleando", AccionPopup.Estilo.SECUNDARIO),
                 ),
             )
+        }
+
+        Seccion("Consentimiento · M16.16") {
+            // Solo para ver: no guarda la autorización.
+            var tratamiento by remember { mutableStateOf<TratamientoSensible?>(null) }
+            var visto by remember { mutableStateOf(TratamientoSensible.LAGARTIJAS) }
+            TratamientoSensible.entries.forEach { t ->
+                BotonLCompacto(ColoresTF.Celeste, t.name, escala = 0.8f, alTocar = { visto = t; tratamiento = t })
+            }
+            PopupRingo(tratamiento != null, "Tu privacidad", alCerrar = { tratamiento = null }) {
+                PeticionConsentimiento(visto, autorizando = false, fallo = false, alAutorizar = { tratamiento = null }, alRechazar = { tratamiento = null })
+            }
         }
 
         Seccion("Paneles · M15.2") {

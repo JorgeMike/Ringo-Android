@@ -204,7 +204,7 @@ private fun ContenidoConfPermisos(
     }
     if (mostrandoAviso) {
         DialogoPantallaCompleta(alAtras = { mostrandoAviso = false }) {
-            AvisoPrivacidadSensibles(null, autorizando = false, alAutorizar = {}, alCerrar = { mostrandoAviso = false })
+            AvisoPrivacidadSensibles { mostrandoAviso = false }
         }
     }
 }

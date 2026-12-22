@@ -1,5 +1,15 @@
 package com.rudoestudio.tiempofuera.features.privacidad
 
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.PopupRingo
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonLCompacto
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -33,8 +43,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.rudoestudio.tiempofuera.core.designsystem.Arvo
 import com.rudoestudio.tiempofuera.core.designsystem.ColoresTF
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.AlertaRingo
-import com.rudoestudio.tiempofuera.core.designsystem.componentes.BotonL
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.DialogoPantallaCompleta
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.FondoTienda
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.PanelIrregular
@@ -95,7 +103,7 @@ class ConsentimientoViewModel @Inject constructor(
     fun autorizar() {
         val tratamiento = _estado.value.pendiente ?: return
         if (_estado.value.autorizando) return
-        _estado.update { it.copy(autorizando = true) }
+        _estado.update { it.copy(autorizando = true, error = false) }
         viewModelScope.launch {
             try {
                 consentimientos.autorizar(tratamiento)
@@ -115,36 +123,87 @@ class ConsentimientoViewModel @Inject constructor(
         alRechazar()
     }
 
-    fun limpiarError() = _estado.update { it.copy(error = false) }
-}
-
-/** El aviso de [viewModel], si hay uno pendiente. */
-@Composable
-fun AvisoConsentimiento(viewModel: ConsentimientoViewModel = hiltViewModel()) {
-    val estado by viewModel.estado.collectAsStateWithLifecycle()
-    val tratamiento = estado.pendiente ?: return
-    DialogoPantallaCompleta(alAtras = viewModel::rechazar) {
-        AvisoPrivacidadSensibles(tratamiento, estado.autorizando, viewModel::autorizar, viewModel::rechazar)
-        AlertaRingo(
-            visible = estado.error,
-            titulo = "No se pudo guardar tu autorización",
-            mensaje = "Revisa tu conexión e intenta de nuevo.",
-            alCerrar = viewModel::limpiarError,
-        )
-    }
 }
 
 /**
- * El Aviso de Privacidad Simplificado de datos sensibles y, si hay [tratamiento], qué se pide y
- * los botones para autorizarlo. En iOS: `AvisoPrivacidadSensiblesView`.
+ * Pide el consentimiento de [viewModel] en un popup corto ("Autorizar" / "Ahora no") con un
+ * enlace al aviso completo (M16.16). En iOS: `PeticionConsentimiento` dentro de `.popupRingo`.
  */
 @Composable
-fun AvisoPrivacidadSensibles(
-    tratamiento: TratamientoSensible?,
+fun AvisoConsentimiento(viewModel: ConsentimientoViewModel = hiltViewModel()) {
+    val estado by viewModel.estado.collectAsStateWithLifecycle()
+    // El último pedido sigue pintado mientras el popup se va.
+    var ultimo by remember { mutableStateOf<TratamientoSensible?>(null) }
+    estado.pendiente?.let { ultimo = it }
+    val tratamiento = ultimo ?: return
+    PopupRingo(visible = estado.pendiente != null, titulo = "Tu privacidad", alCerrar = viewModel::rechazar) {
+        PeticionConsentimiento(tratamiento, estado.autorizando, estado.error, viewModel::autorizar, viewModel::rechazar)
+    }
+}
+
+/** Lo de dentro del popup: qué se autoriza, el enlace al aviso completo y los botones. */
+@Composable
+internal fun ColumnScope.PeticionConsentimiento(
+    tratamiento: TratamientoSensible,
     autorizando: Boolean,
+    fallo: Boolean,
     alAutorizar: () -> Unit,
-    alCerrar: () -> Unit,
+    alRechazar: () -> Unit,
 ) {
+    var leyendoAviso by remember { mutableStateOf(false) }
+    Text(
+        tratamiento.solicitud + " ¿Lo autorizas?",
+        style = TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold, fontSize = 16.sp),
+        color = ColoresTF.Blanco,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.align(Alignment.CenterHorizontally),
+    )
+    Enlace("Leer el aviso de privacidad", ColoresTF.Amarillo, 14) { leyendoAviso = true }
+    if (fallo) {
+        Text(
+            "No se pudo guardar tu autorización. Revisa tu conexión e intenta de nuevo.",
+            style = TextStyle(fontFamily = Arvo, fontSize = 13.sp),
+            color = ColoresTF.Amarillo,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+        )
+    }
+    BotonLCompacto(
+        ColoresTF.Amarillo, if (autorizando) "GUARDANDO…" else "AUTORIZAR", 0.8f, alAutorizar,
+        Modifier.align(Alignment.CenterHorizontally).semantics { contentDescription = "Autorizar" },
+        habilitado = !autorizando,
+    )
+    Enlace("Ahora no", ColoresTF.Blanco, 14, habilitado = !autorizando, alTocar = alRechazar)
+    if (leyendoAviso) {
+        DialogoPantallaCompleta(alAtras = { leyendoAviso = false }) {
+            AvisoPrivacidadSensibles { leyendoAviso = false }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.Enlace(texto: String, color: Color, tamano: Int, habilitado: Boolean = true, alTocar: () -> Unit) {
+    Text(
+        texto,
+        style = TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold, fontSize = tamano.sp, textDecoration = TextDecoration.Underline),
+        color = color,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .align(Alignment.CenterHorizontally)
+            .defaultMinSize(minHeight = 44.dp)
+            .clickable(enabled = habilitado, role = Role.Button, onClick = alTocar)
+            .wrapContentHeight(Alignment.CenterVertically)
+            .padding(horizontal = 16.dp),
+    )
+}
+
+/**
+ * El Aviso de Privacidad Simplificado de datos sensibles completo, solo para leer: el
+ * consentimiento se pide aparte, en [AvisoConsentimiento] (M16.16). En iOS:
+ * `AvisoPrivacidadSensiblesView`.
+ */
+@Composable
+fun AvisoPrivacidadSensibles(alCerrar: () -> Unit) {
     Box(Modifier.fillMaxSize()) {
         FondoTienda()
         Column(
@@ -155,31 +214,19 @@ fun AvisoPrivacidadSensibles(
             TituloGrande("Aviso de privacidad", 36)
             val scroll = rememberScrollState()
             Box(Modifier.weight(1f).fillMaxWidth().desvanecidoInferior(scroll.canScrollForward).verticalScroll(scroll)) {
-                PanelIrregular(Modifier.fillMaxWidth().padding(end = 16.dp, bottom = 24.dp), relleno = ColoresTF.AzulNoche) {
+                PanelIrregular(Modifier.fillMaxWidth().padding(end = 16.dp, bottom = 32.dp), relleno = ColoresTF.AzulNoche) {
                     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         PARRAFOS.forEach { Text(html(it), style = TextStyle(fontFamily = Arvo, fontSize = 14.sp), color = ColoresTF.Blanco) }
                     }
                 }
             }
-            if (tratamiento != null) {
-                Text(
-                    tratamiento.solicitud + " ¿Autorizas este tratamiento?",
-                    style = TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold, fontSize = 15.sp),
-                    color = ColoresTF.Blanco,
-                    textAlign = TextAlign.Center,
-                )
-                BotonL(
-                    ColoresTF.Amarillo, if (autorizando) "GUARDANDO…" else "AUTORIZAR TRATAMIENTO",
-                    alTocar = alAutorizar, habilitado = !autorizando,
-                )
-            }
             Text(
-                if (tratamiento == null) "Cerrar" else "Ahora no",
+                "Cerrar",
                 style = TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold, fontSize = 18.sp, textDecoration = TextDecoration.Underline),
                 color = ColoresTF.Blanco,
                 modifier = Modifier
                     .defaultMinSize(minHeight = 44.dp)
-                    .clickable(enabled = !autorizando, role = Role.Button, onClick = alCerrar)
+                    .clickable(role = Role.Button, onClick = alCerrar)
                     .padding(horizontal = 24.dp, vertical = 8.dp),
             )
         }
