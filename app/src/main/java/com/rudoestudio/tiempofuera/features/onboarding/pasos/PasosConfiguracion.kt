@@ -176,12 +176,12 @@ private fun ContenidoConfPermisos(
                 }
                 SeccionApps(
                     R.drawable.ejercicio_icon, "Apps de distracción", "Las que te quitan más tiempo.",
-                    "Se bloquean durante las misiones con temporizador y cuando llegas a tu límite diario. En la liga Fuera de las cuerdas, cada hora sin abrirlas te da EXP.",
+                    "Se bloquean durante las misiones con temporizador y cuando llegas a tu límite diario. Cada hora sin abrirlas te da energía y sube la liga Fuera de las cuerdas.",
                     estado.appsDistraccion, Modifier.entrada(EntradaLucha.POP, visibles >= 3),
                 ) { alElegirApps(TipoGrupoApps.DISTRACCION) }
                 SeccionApps(
                     R.drawable.lectura_icon, "Apps educativas", "Las que usas para aprender.",
-                    "Nunca se bloquean: al contrario, cada 5 minutos de uso te dan EXP en la liga La llave del Saber.",
+                    "Nunca se bloquean: al contrario, cada 5 minutos de uso te dan energía y suben la liga La llave del Saber.",
                     estado.appsEducativas, Modifier.entrada(EntradaLucha.POP, visibles >= 4),
                 ) { alElegirApps(TipoGrupoApps.EDUCATIVAS) }
             }
@@ -311,7 +311,7 @@ private fun ContenidoConfUsoMax(
                 // Con apps educativas los avisos van cada 5 min fijos: son las vueltas que paga "Rastreo educativo".
                 PanelOnboarding(TipoGrupoApps.EDUCATIVAS.nombreVisible, icono = R.drawable.lectura_icon) {
                     Text(
-                        "Te avisamos cada 5 min de uso, y cada vuelta te da EXP en la liga La llave del Saber.",
+                        "Te avisamos cada 5 min de uso, y cada vuelta te da energía y sube la liga La llave del Saber.",
                         style = arvo(13), color = ColoresTF.Blanco,
                     )
                 }

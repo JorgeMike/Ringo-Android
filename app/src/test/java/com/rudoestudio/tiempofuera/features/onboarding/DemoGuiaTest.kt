@@ -34,24 +34,25 @@ class DemoGuiaTest {
     }
 
     @Test
-    fun `la diaria llena la bolsa y la de liga sube la barra`() {
-        val antes = DemoGuia.misiones(0.5)
-        assertEquals(0, antes.fila)
-        assertTrue(antes.presionando)
-        assertNotNull(DemoGuia.misiones(1.0).vueloBolsa)
-        val premiada = DemoGuia.misiones(2.0)
-        assertEquals(135, premiada.puntos)
-        assertEquals(325, premiada.energia)
-        val liga = DemoGuia.misiones(DemoGuia.INSTANTE_MISIONES)
-        assertEquals(1, liga.fila)
-        assertNotNull(liga.expFlotando)
-        assertEquals(0.8, DemoGuia.misiones(4.9).progreso, 1e-9)
+    fun `iOS - la cartelera va de apertura a estelar y golpea la pinata`() {
+        val apertura = DemoGuia.cartelera(0.5)
+        assertEquals(0, apertura.ronda)
+        assertTrue(apertura.presionando)
+        assertEquals(1, DemoGuia.cartelera(1.5).ronda)
+        assertEquals(2, DemoGuia.cartelera(3.0).ronda)
+        val final = DemoGuia.cartelera(DemoGuia.INSTANTE_CARTELERA)
+        assertEquals(DemoGuia.pasosCartelera.size, final.ronda)
+        assertEquals(1.0, final.pinata, 1e-9)
+        assertEquals(DemoGuia.pasosCartelera.size, DemoGuia.rivalesCartelera.size)
+        // Es un ciclo: vuelve a empezar.
+        assertEquals(DemoGuia.cartelera(0.0), DemoGuia.cartelera(DemoGuia.CICLO_CARTELERA))
     }
 
     @Test
-    fun `la liga sube de nivel y rompe la pinata`() {
+    fun `iOS - la pelea del dia sube un nivel y la pinata suelta sobres`() {
         assertEquals(9, DemoGuia.liga(1.0).nivel)
-        assertNull(DemoGuia.liga(2.0).expFlotando)
+        assertNull(DemoGuia.liga(2.0).nivelFlotando)
+        assertNotNull(DemoGuia.liga(1.0).nivelFlotando)
         val pinata = DemoGuia.liga(DemoGuia.INSTANTE_LIGA)
         assertEquals(10, pinata.nivel)
         assertTrue(pinata.pinataVisible)

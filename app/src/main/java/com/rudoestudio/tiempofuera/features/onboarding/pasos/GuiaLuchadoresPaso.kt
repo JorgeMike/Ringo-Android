@@ -1,5 +1,15 @@
 package com.rudoestudio.tiempofuera.features.onboarding.pasos
 
+import androidx.compose.foundation.layout.wrapContentSize
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.formaDetras
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.ParalelogramoShape
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.Cuadrilatero
+import com.rudoestudio.tiempofuera.core.designsystem.AssetsIos
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.border
 import android.provider.Settings
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
@@ -89,17 +99,17 @@ private val PaginasGuia = listOf(
         "Piedra le gana a Tijera, Tijera a Papel y Papel a Piedra. Si tu rival te gana en tipo, pelea más rápido. Versátil no pierde contra nadie.",
     ),
     PaginaGuia(
-        "Misiones", "diarias y de liga",
-        "Las diarias te dan puntos de poder y energía para usarlos como quieras. Las de liga te dan EXP para subir de nivel a tu luchador.",
+        "La cartelera", "del día",
+        "Cada día escoges tus peleas: apertura, semifinal y estelar. Cada una es una misión que te da poder y energía. Gana las tres y golpea la piñata de la semana: cada golpe suelta energía y poder, y al quinto se rompe con sobres.",
     ),
     PaginaGuia(
         "Las ligas", "de pelea",
-        "Cada liga es un hábito. Sube sus niveles, vence a su campeón y tu luchador se lleva los premios. Algunos traen una piñata: rómpela y suelta varios sobres.",
+        "Cada liga es un hábito. Gana una pelea con su ícono y sube un nivel por día. Vence a su campeón y llévate los premios; algunos traen una piñata llena de sobres.",
     ),
 )
 
 /**
- * Paso 15 (solo cuentas nuevas, iOS 1.2): qué son los luchadores, sus tipos, las misiones y las
+ * Paso 15 (solo cuentas nuevas, iOS 1.2): qué son los luchadores, sus tipos, la cartelera y las
  * ligas, en páginas cortas con una demo animada cada una. En iOS: `GuiaLuchadoresView`.
  */
 @Composable
@@ -152,7 +162,7 @@ fun GuiaLuchadoresPaso(alContinuar: () -> Unit, @DrawableRes luchador: Int = R.d
                         when (pagina) {
                             0 -> DemoLuchador(luchador)
                             1 -> DemoTipos()
-                            2 -> DemoMisiones(luchador)
+                            2 -> DemoCartelera(luchador)
                             else -> DemoLiga()
                         }
                         }
@@ -309,86 +319,101 @@ private fun DemoTipos() {
     }
 }
 
-/** La diaria llena tu bolsa, la de liga sube a tu luchador. En iOS: `DemoMisionesView`. */
+/** Apertura → semifinal → estelar → golpe a la piñata (M16.12). En iOS: `DemoCarteleraView`. */
 @Composable
-private fun DemoMisiones(@DrawableRes luchador: Int) {
-    val t = rememberRelojDemo(DemoGuia.INSTANTE_MISIONES)
-    val f = DemoGuia.misiones(t)
-    Column(Modifier.clearAndSetSemantics {}, verticalArrangement = Arrangement.spacedBy(30.dp)) {
-        // Diaria → tu bolsa: puntos de poder y energía para lo que quieras.
-        Box(contentAlignment = Alignment.Center) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MisionDemo("DIARIA", ColoresTF.Celeste, 0, f)
-                Column(Modifier.width(112.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Contador(R.drawable.puntos_poder_icon, f.puntos)
-                    Contador(R.drawable.moneda_icon, f.energia)
+private fun DemoCartelera(@DrawableRes luchador: Int) {
+    val t = rememberRelojDemo(DemoGuia.INSTANTE_CARTELERA)
+    val f = DemoGuia.cartelera(t)
+    val completa = f.ronda == DemoGuia.pasosCartelera.size
+    Column(Modifier.clearAndSetSemantics {}, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Row(Modifier.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            DemoGuia.pasosCartelera.forEachIndexed { indice, paso ->
+                val color = when {
+                    indice < f.ronda -> ColoresTF.Verde
+                    indice == f.ronda -> ColoresTF.Naranja
+                    else -> ColoresTF.AzulNoche.copy(alpha = 0.6f)
                 }
-            }
-            f.vueloBolsa?.let { vuelo ->
-                Row(
-                    Modifier.graphicsLayer {
-                        translationX = (-40 + 120 * vuelo).toFloat() * density
-                        translationY = (-30 * sin(vuelo * PI)).toFloat() * density
-                        scaleX = (1 - 0.3 * vuelo).toFloat(); scaleY = scaleX
-                        alpha = (1 - 0.5 * vuelo).toFloat()
-                    },
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                Box(
+                    Modifier.weight(1f).heightIn(min = 22.dp).background(color, remember { ParalelogramoShape(5.dp) }),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Icono(R.drawable.puntos_poder_icon, 28)
-                    Icono(R.drawable.moneda_icon, 28)
+                    Text(paso, style = arvo(10), color = ColoresTF.Blanco, maxLines = 1, softWrap = false)
                 }
+            }
+            Image(
+                painterResource(R.drawable.sobre_cerrado_icon), null,
+                Modifier.size(22.dp, 30.dp).saturacion(if (completa) 1f else 0f),
+            )
+        }
+        AnimatedContent(
+            f.ronda,
+            Modifier.height(150.dp).fillMaxWidth(),
+            contentAlignment = Alignment.Center,
+            transitionSpec = { (scaleIn(spring(0.6f, Spring.StiffnessMediumLow), 0.8f) + fadeIn()) togetherWith fadeOut() },
+            label = "cartelera",
+        ) { ronda ->
+            // El golpe es de la pelea en pantalla; la que sale ya no se mueve.
+            val actual = if (ronda == f.ronda) f else DemoGuia.Cartelera(ronda = ronda, golpe = 1.0, pinata = 1.0)
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                if (ronda < DemoGuia.pasosCartelera.size) CartelDemo(luchador, actual) else GolpePinataDemo(actual)
             }
         }
-        // Liga → EXP para tu luchador.
-        Box(contentAlignment = Alignment.Center) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MisionDemo("LIGA", ColoresTF.Verde, 1, f)
-                Row(Modifier.width(112.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ImagenPixel(luchador, 50.dp)
-                    BarraProgresoParalelogramo(f.progreso.toFloat(), ColoresTF.Amarillo, Modifier.size(56.dp, 16.dp))
-                }
-            }
-            f.expFlotando?.let { flotando ->
-                TextoPirata(
-                    "+20 EXP", 26, ColoresTF.Amarillo,
-                    modifier = Modifier.graphicsLayer {
-                        translationX = (-40 + 110 * flotando).toFloat() * density
-                        translationY = (-30 - 10 * flotando).toFloat() * density
-                        alpha = (1 - flotando).toFloat()
+    }
+}
+
+private val FormaCartelDemo = Cuadrilatero(arribaIzquierda = DpOffset(6.dp, 0.dp), abajoDerecha = DpOffset((-6).dp, 0.dp))
+
+/** Una pelea de la cartelera: tu luchador contra el rival de esa ronda. */
+@Composable
+private fun CartelDemo(@DrawableRes luchador: Int, f: DemoGuia.Cartelera) {
+    Box(Modifier.wrapContentSize()) {
+        Row(
+            Modifier
+                .formaDetras(FormaCartelDemo, ColoresTF.AzulNoche, DpOffset((-6).dp, 6.dp))
+                .background(ColoresTF.AzulMision, FormaCartelDemo)
+                .border(3.dp, Color.Black, FormaCartelDemo)
+                .padding(horizontal = 22.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            ImagenPixel(luchador, 70.dp)
+            TextoContorno("VS", pirata(28), ColoresTF.Amarillo, Color.Black, 4.dp)
+            ImagenPixel(
+                AssetsIos.imagen(DemoGuia.rivalesCartelera[f.ronda]) ?: R.drawable.el_dummy, 70.dp,
+                Modifier
+                    .saturacion((1 - f.golpe).toFloat())
+                    .graphicsLayer {
+                        scaleX = -1f
+                        rotationZ = (-35 * f.golpe).toFloat()
+                        translationX = (30 * f.golpe).toFloat() * density
+                        translationY = (16 * f.golpe).toFloat() * density
+                        alpha = (1 - 0.5 * f.golpe).toFloat()
                     },
-                )
-            }
+            )
         }
-    }
-}
-
-@Composable
-private fun MisionDemo(texto: String, color: androidx.compose.ui.graphics.Color, fila: Int, f: DemoGuia.Misiones) {
-    val activa = f.fila == fila
-    Box(Modifier.size(160.dp, 58.dp), contentAlignment = Alignment.Center) {
-        BotonL(
-            color, texto, {},
-            Modifier.requiredSize(210.dp, 76.dp).graphicsLayer { scaleX = 0.75f; scaleY = 0.75f },
-            ancho = 210.dp, hundido = activa && f.presionando,
-        )
         PunoDemo(
-            if (activa) f.acercamientoPuno else 0.0, activa && f.presionando,
-            Modifier.align(Alignment.CenterEnd).offset(10.dp, 18.dp).graphicsLayer { scaleX = 0.55f; scaleY = 0.55f },
+            f.acercamientoPuno, f.presionando,
+            Modifier.align(Alignment.BottomEnd).offset(18.dp, 26.dp).graphicsLayer { scaleX = 0.6f; scaleY = 0.6f },
         )
     }
 }
 
 @Composable
-private fun Contador(@DrawableRes imagen: Int, valor: Int) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        Icono(imagen, 28)
-        AnimatedContent(valor, transitionSpec = { slideInVertically { it } + fadeIn() togetherWith fadeOut() }, label = "contador") {
-            TextoPirata("$it", 26)
-        }
+private fun GolpePinataDemo(f: DemoGuia.Cartelera) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        ImagenPixel(
+            R.drawable.pinata, 100.dp,
+            Modifier.graphicsLayer {
+                val arco = sin(f.pinata * PI).toFloat()
+                rotationZ = -14f * arco
+                scaleX = 1 + 0.12f * arco; scaleY = scaleX
+            },
+        )
+        TextoPirata("+1 GOLPE", 30, ColoresTF.Amarillo, modifier = Modifier.graphicsLayer { alpha = f.pinata.toFloat() })
     }
 }
 
-/** Misión → EXP → nivel → piñata. En iOS: `DemoLigaView`. */
+/** Pelea del día → +1 nivel → piñata. En iOS: `DemoLigaView`. */
 @Composable
 private fun DemoLiga() {
     val t = rememberRelojDemo(DemoGuia.INSTANTE_LIGA)
@@ -419,10 +444,12 @@ private fun DemoLiga() {
 private fun MisionLiga(f: DemoGuia.Liga) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Box(contentAlignment = Alignment.Center) {
-            BotonL(ColoresTF.Verde, "MISIÓN", {}, Modifier.graphicsLayer { scaleX = 0.7f; scaleY = 0.7f }, hundido = f.presionando)
-            f.expFlotando?.let { flotando ->
+            BotonL(ColoresTF.Verde, "PELEA DEL DÍA", {}, Modifier.graphicsLayer { scaleX = 0.7f; scaleY = 0.7f }, hundido = f.presionando)
+            // El ícono de la liga: la pelea que lo lleva es la que la sube.
+            Icono(R.drawable.lectura_icon, 44, Modifier.align(Alignment.TopStart).offset(28.dp, (-24).dp).rotate(-8f))
+            f.nivelFlotando?.let { flotando ->
                 TextoPirata(
-                    "+20 EXP", 30, ColoresTF.Amarillo,
+                    "+1 NIVEL", 30, ColoresTF.Amarillo,
                     modifier = Modifier.align(Alignment.TopCenter).graphicsLayer {
                         translationY = (-20 - 50 * flotando).toFloat() * density
                         alpha = (1 - flotando).toFloat()

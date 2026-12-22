@@ -62,48 +62,47 @@ internal object DemoGuia {
         return Tipos((t / duracion).toInt() % enfrentamientos.size, avance(local, 0.6, 0.9))
     }
 
-    // Misiones: la diaria llena tu bolsa, la de liga sube a tu luchador.
+    // Cartelera: apertura → semifinal → estelar → golpe a la piñata (M16.12).
 
-    data class Misiones(
-        /** Qué fila presiona el puño (0 = diaria, 1 = liga). */
-        val fila: Int = 0,
+    data class Cartelera(
+        /** Pelea en juego (0 apertura, 1 semifinal, 2 estelar); 3 = función completa. */
+        val ronda: Int = 0,
         val acercamientoPuno: Double = 0.0,
         val presionando: Boolean = false,
-        /** Avance de los premios de la diaria volando a tu bolsa. */
-        val vueloBolsa: Double? = null,
-        val puntos: Int = 120,
-        val energia: Int = 300,
-        val expFlotando: Double? = null,
-        val progreso: Double = 0.2,
+        /** 0 = el rival sigue en pie, 1 = ya salió volando. */
+        val golpe: Double = 0.0,
+        /** 0 = la piñata quieta, 1 = ya recibió el golpe. */
+        val pinata: Double = 0.0,
     )
 
-    const val CICLO_MISIONES = 5.0
-    const val INSTANTE_MISIONES = 3.4
+    const val CICLO_CARTELERA = 6.0
+    const val INSTANTE_CARTELERA = 5.0
+    val rivalesCartelera = listOf("El Dummy", "Katita", "TitoRito")
+    val pasosCartelera = listOf("APERTURA", "SEMIFINAL", "ESTELAR")
+    private const val POR_PELEA = 1.4
 
-    fun misiones(tiempo: Double): Misiones {
-        val t = tiempo % CICLO_MISIONES
-        // Primer toque: la diaria. Segundo: la de liga.
-        val inicioLiga = 2.2
-        val local = if (t < inicioLiga) t else t - inicioLiga
-        val premiada = t >= 1.6
-        return Misiones(
-            fila = if (t < inicioLiga) 0 else 1,
-            acercamientoPuno = RitmoDemo.acercamiento(local, 0.5, 0.3),
-            presionando = local >= 0.5 && local < 0.8,
-            vueloBolsa = if (t >= 0.8 && t < 1.6) avance(t, 0.8, 1.6) else null,
-            puntos = if (premiada) 135 else 120,
-            energia = if (premiada) 325 else 300,
-            expFlotando = if (t >= inicioLiga + 0.8 && t < inicioLiga + 1.8) avance(t, inicioLiga + 0.8, inicioLiga + 1.8) else null,
-            progreso = 0.2 + 0.6 * avance(t, inicioLiga + 1.0, inicioLiga + 2.0),
-        )
+    fun cartelera(tiempo: Double): Cartelera {
+        val t = tiempo % CICLO_CARTELERA
+        val ronda = minOf((t / POR_PELEA).toInt(), pasosCartelera.size)
+        if (ronda < pasosCartelera.size) {
+            val local = t - ronda * POR_PELEA
+            return Cartelera(
+                ronda = ronda,
+                acercamientoPuno = RitmoDemo.acercamiento(local, 0.4, 0.3),
+                presionando = local >= 0.4 && local < 0.7,
+                golpe = avance(local, 0.7, 1.1),
+            )
+        }
+        val fin = pasosCartelera.size * POR_PELEA
+        return Cartelera(ronda = ronda, pinata = avance(t, fin + 0.2, fin + 0.7))
     }
 
-    // Liga: misión → EXP → nivel → piñata.
+    // Liga: pelea del día → +1 nivel → piñata.
 
     data class Liga(
         val acercamientoPuno: Double = 0.0,
         val presionando: Boolean = false,
-        val expFlotando: Double? = null,
+        val nivelFlotando: Double? = null,
         val progreso: Double = 0.0,
         val nivel: Int = 9,
         val pinataVisible: Boolean = false,
@@ -120,7 +119,7 @@ internal object DemoGuia {
         return Liga(
             acercamientoPuno = RitmoDemo.acercamiento(t, 0.5, 0.3),
             presionando = t >= 0.5 && t < 0.8,
-            expFlotando = if (t >= 0.8 && t < 1.8) avance(t, 0.8, 1.8) else null,
+            nivelFlotando = if (t >= 0.8 && t < 1.8) avance(t, 0.8, 1.8) else null,
             progreso = if (subio) 0.0 else avance(t, 1.0, 2.0),
             nivel = if (subio) 10 else 9,
             pinataVisible = t >= 2.6,
