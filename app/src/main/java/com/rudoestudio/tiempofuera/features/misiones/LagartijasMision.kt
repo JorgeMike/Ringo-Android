@@ -1,6 +1,5 @@
 package com.rudoestudio.tiempofuera.features.misiones
 
-import com.rudoestudio.tiempofuera.domain.misiones.descripcionVisible
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -165,10 +164,6 @@ private fun Lagartijas(mision: Mision, luchador: Int?, alGuardarMarca: (Instant,
             }
         }
         Spacer(Modifier.weight(1f))
-        if (LocalPelea.current == null) TextoContorno(
-            mision.descripcionVisible, arvo(18), ColoresTF.Blanco, Color.Black, 3.dp,
-            alineacion = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp),
-        )
         Box(Modifier.padding(bottom = 28.dp)) {
             // La sombra negra chueca detrás de la cámara, como en iOS.
             Box(Modifier.size(275.dp).offset(10.dp, 15.dp).rotate(-2f).background(Color.Black, DiagonalShape(18.dp)))

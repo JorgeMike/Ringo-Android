@@ -1,6 +1,5 @@
 package com.rudoestudio.tiempofuera.features.misiones
 
-import com.rudoestudio.tiempofuera.domain.misiones.descripcionVisible
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -66,10 +65,6 @@ internal fun SeguimientoMision(mision: Mision, estado: EstadoFlujo, viewModel: M
 
     MisionLayout(espaciado = 12.dp, contenido = {
         Titulo("EN LA MIRA", "tus apps")
-        TextoContorno(
-            mision.descripcionVisible, arvo(18), ColoresTF.Blanco, ColoresTF.Negro, 2.dp,
-            alineacion = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp),
-        )
         Spacer(Modifier.weight(1f))
         Box(Modifier.size(230.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {

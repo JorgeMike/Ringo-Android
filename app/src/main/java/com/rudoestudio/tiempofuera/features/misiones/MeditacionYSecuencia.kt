@@ -1,7 +1,6 @@
 package com.rudoestudio.tiempofuera.features.misiones
 
 import com.rudoestudio.tiempofuera.domain.misiones.PeleaMision
-import com.rudoestudio.tiempofuera.domain.misiones.descripcionVisible
 import com.rudoestudio.tiempofuera.domain.misiones.DificultadMinijuego
 import androidx.compose.foundation.layout.width
 import androidx.compose.animation.fadeIn
@@ -122,10 +121,7 @@ internal fun MeditacionMision(mision: Mision, estado: EstadoFlujo, viewModel: Mi
     val escalaLuchador by animateFloatAsState(if (inhalando == true) 1.08f else 0.95f, respiracion, label = "luchador")
 
     MisionLayout(espaciado = 12.dp, contenido = {
-        if (!enPelea) {
-            Titulo("Medita", "un ratito")
-            TextoContorno(mision.descripcionVisible, arvo(18), ColoresTF.Blanco, ColoresTF.Negro, 2.dp, alineacion = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp))
-        }
+        if (!enPelea) Titulo("Medita", "un ratito")
         Spacer(Modifier.weight(1f))
         Box(Modifier.size(260.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {

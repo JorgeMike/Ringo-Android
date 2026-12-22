@@ -1,5 +1,9 @@
 package com.rudoestudio.tiempofuera.features.misiones
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.CompositionLocalProvider
 import com.rudoestudio.tiempofuera.domain.carteleras.instruccionCorta
 import com.rudoestudio.tiempofuera.domain.luchadores.TonoPiel
@@ -130,6 +134,8 @@ fun MisionFlujoScreen(
             }
         }
         BotonRegresar(alCerrar, Modifier.safeDrawingPadding().padding(start = 6.dp, top = 6.dp))
+        // La previa ya muestra el título en grande; dentro de la misión basta con recordarlo aquí (M16.10).
+        if (estado.tutorialVisto) estado.mision?.let { TituloMisionBarra(it.titulo, Modifier.align(Alignment.TopEnd)) }
         estado.rival?.let { EscenasPelea(pelea, it, estado.usuario?.imagen ?: "Ringo", rendido, viewModel::sonarCampana, alCerrar) }
 
         if (estado.guardando) {
@@ -147,6 +153,20 @@ fun MisionFlujoScreen(
         titulo = "Algo salió mal",
         mensaje = recordarUltimo(estado.error).orEmpty(),
         alCerrar = viewModel::limpiarError,
+    )
+}
+
+/** Título de la misión a la altura del botón de atrás. En iOS: `TituloMisionBarra`. */
+@Composable
+private fun TituloMisionBarra(titulo: String, modifier: Modifier = Modifier) {
+    TextoConSombra(
+        titulo, pirata(if (titulo.length > 44) 21 else 26), colorSombra = ColoresTF.Azul, alineacion = TextAlign.End,
+        modifier = modifier
+            .safeDrawingPadding()
+            .padding(start = 80.dp, end = 16.dp, top = 6.dp) // libra el botón de atrás
+            .heightIn(min = 52.dp)
+            .wrapContentHeight(Alignment.CenterVertically)
+            .semantics { heading() },
     )
 }
 

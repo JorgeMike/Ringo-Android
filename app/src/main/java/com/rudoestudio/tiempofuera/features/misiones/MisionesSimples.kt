@@ -1,7 +1,6 @@
 package com.rudoestudio.tiempofuera.features.misiones
 
 import com.rudoestudio.tiempofuera.domain.misiones.PeleaMision
-import com.rudoestudio.tiempofuera.domain.misiones.descripcionVisible
 import com.rudoestudio.tiempofuera.domain.misiones.recompensaVisible
 import com.rudoestudio.tiempofuera.core.teclas.AlSubirVolumen
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.ANCHO_BOTON_L
@@ -111,14 +110,7 @@ internal fun TiempoMision(mision: Mision, estado: EstadoFlujo, viewModel: Mision
 
     MisionLayout(contenido = {
         // En pelea, el marcador de arriba ya dice contra quién y qué hacer.
-        if (!enPelea) {
-            Titulo("AL RING", "contra el reloj")
-            TextoContorno(
-                mision.descripcionVisible, arvo(18), ColoresTF.Blanco, ColoresTF.Negro, 2.dp,
-                alineacion = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 32.dp, vertical = 12.dp),
-            )
-        }
+        if (!enPelea) Titulo("AL RING", "contra el reloj")
         Spacer(Modifier.weight(1f))
         Box(Modifier.size(260.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
@@ -327,8 +319,6 @@ internal fun AccionesMision(mision: Mision, luchador: Int?, alReclamar: () -> Un
                 Titulo("Haz las", "repeticiones", Modifier.offset(x = (-40).dp))
             }
             Spacer(Modifier.weight(1f))
-            TextoConSombra(mision.titulo, pirata(38), colorSombra = ColoresTF.Celeste, alineacion = TextAlign.Center, modifier = Modifier.padding(horizontal = 16.dp))
-            Text(mision.descripcionVisible, style = arvo(20), color = ColoresTF.Blanco, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 24.dp))
         }
         Row(
             Modifier
