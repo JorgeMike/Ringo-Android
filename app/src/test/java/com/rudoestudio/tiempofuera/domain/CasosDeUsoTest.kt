@@ -399,7 +399,10 @@ class CasosDeUsoTest {
         assertEquals(15, perfiles.actual.monedas)
         assertEquals(2, resultado.progresoLigaActualizado!!.nivelActualId)
         assertEquals((apps.recompensa.exp ?: 0) * 3.0, expDiaria.ganado(2, hoy), 0.0) // el balance semanal cuenta todo
-        assertEquals(2, completarMision(11, 0)(apps, unidades = 1).progresoLigaActualizado!!.nivelActualId)
+        assertEquals(2, resultado.ligaSubida) // al cerrar la recompensa se va a ver la subida
+        val otraVez = completarMision(11, 0)(apps, unidades = 1)
+        assertEquals(2, otraVez.progresoLigaActualizado!!.nivelActualId)
+        assertEquals(null, otraVez.ligaSubida)
     }
 
     @Test

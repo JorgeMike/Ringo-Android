@@ -21,9 +21,9 @@ data object Tienda
 @Serializable
 data object Perfil
 
-/** `AppRoute.ligaNiveles(Liga)` en iOS: el camino de una liga (M9.2). */
+/** `AppRoute.ligaNiveles(Liga)` en iOS: el camino de una liga (M9.2). Con [animarSubida] llega de subir de nivel. */
 @Serializable
-data class LigaNiveles(val ligaId: Int)
+data class LigaNiveles(val ligaId: Int, val animarSubida: Boolean = false)
 
 /** `HeaderDestination.tiendaMonedas`: pantalla completa, sin barra de tabs. Oculta: nada navega aquí (M10.2). */
 @Serializable

@@ -233,6 +233,7 @@ class MisionFlujoViewModel @Inject constructor(
             alGuardar()
             presentador.presentar(
                 FlujoRecompensa.alCompletarMision(resultado.racha.activada, resultado.racha.diasDeRacha, resultado.recompensaOtorgada, resultado.racha.protectorGanado, resultado.golpePinataDisponible),
+                ligaSubida = resultado.ligaSubida,
             )
             if (_estado.value.sesion != null) sesiones.cerrar()
             _estado.update { it.copy(guardando = false, reclamada = true) }

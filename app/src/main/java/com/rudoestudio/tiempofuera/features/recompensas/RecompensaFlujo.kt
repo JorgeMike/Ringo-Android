@@ -77,7 +77,14 @@ import kotlinx.coroutines.delay
  * `MainScaffold`; el onboarding usa [RecompensaFlujo] directo.
  */
 @Composable
-fun RecompensasEncima(viewModel: RecompensasViewModel = hiltViewModel()) {
+fun RecompensasEncima(alAbrirLiga: (ligaId: Int) -> Unit, viewModel: RecompensasViewModel = hiltViewModel()) {
+    val ligaPorAbrir by viewModel.ligaPorAbrir.collectAsStateWithLifecycle()
+    LaunchedEffect(ligaPorAbrir) {
+        val liga = ligaPorAbrir ?: return@LaunchedEffect
+        delay(350) // que se vaya la celebración antes de abrir la liga
+        alAbrirLiga(liga)
+        viewModel.ligaAbierta()
+    }
     val flujo by viewModel.presentado.collectAsStateWithLifecycle()
     flujo?.let { RecompensaFlujo(it, alTerminar = viewModel::cerrar, viewModel = viewModel) }
     // La recompensa es corta por diseño: al acabar, de vuelta a tu día (M15.10). En iOS:

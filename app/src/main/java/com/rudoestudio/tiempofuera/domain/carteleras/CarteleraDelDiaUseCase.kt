@@ -83,9 +83,9 @@ class CarteleraDelDiaUseCase @Inject constructor(
         }
         guardar(nuevo)
 
-        mision.division?.ligaId?.let { avanzarNivelLiga(it, expDeHabito(mision.minutosDeHabito.toDouble()).toDouble()) }
+        val ligaSubida = mision.division?.ligaId?.takeIf { avanzarNivelLiga(it, expDeHabito(mision.minutosDeHabito.toDouble()).toDouble()) != null }
         _cambios.update { it + 1 }
-        resolver(nuevo)
+        resolver(nuevo).copy(ligaSubida = ligaSubida)
     }
 
     /**

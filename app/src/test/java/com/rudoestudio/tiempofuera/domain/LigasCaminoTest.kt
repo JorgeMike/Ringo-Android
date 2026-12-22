@@ -41,4 +41,24 @@ class LigasCaminoTest {
         assertEquals("Vence a $rival para seguir subiendo", estado(10, subioHoy = true).textoAvanceDia)
         assertEquals("¡Liga completada!", estado(100, setOf(10, 25, 50, 75, 100)).textoAvanceDia)
     }
+
+    @Test
+    fun `iOS - al llegar de una mision se ve el nivel de antes y luego sube`() {
+        val llegada = estado(5).prepararSubida()
+        assertEquals(4, llegada.progreso?.nivelActualId)
+        // Si se relee el progreso antes de tiempo, la subida sigue guardada.
+        val releido = llegada.conProgreso(estado(5).progreso!!)
+        assertEquals(4, releido.progreso?.nivelActualId)
+
+        val revelada = releido.revelarSubida()
+        assertEquals(5, revelada.progreso?.nivelActualId)
+        assertEquals(5, revelada.nivelRecienSubido)
+        assertEquals(null, revelada.subidaPorRevelar)
+        assertEquals(revelada, revelada.revelarSubida())
+    }
+
+    @Test
+    fun `en el nivel 1 no hay subida que ensenar`() {
+        assertEquals(estado(1), estado(1).prepararSubida())
+    }
 }

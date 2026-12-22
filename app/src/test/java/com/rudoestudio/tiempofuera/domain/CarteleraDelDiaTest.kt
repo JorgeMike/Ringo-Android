@@ -111,6 +111,7 @@ class CarteleraDelDiaTest {
                 val despues = progresoLigas.obtenerProgreso(ligaId)?.nivelActualId ?: 1
                 assertTrue("máximo 1 nivel por liga al día", despues <= antes + 1)
                 if (despues == antes + 1) subidas++
+                assertEquals(ligaId.takeIf { despues > antes }, dia.ligaSubida)
             }
         }
         assertTrue(subidas > 0)

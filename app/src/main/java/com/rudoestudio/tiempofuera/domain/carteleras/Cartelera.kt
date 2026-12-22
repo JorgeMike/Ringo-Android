@@ -81,6 +81,8 @@ data class CarteleraDelDia(
     val premioCobrado: Boolean,
     val golpesPinata: Int,
     val pinataRota: Boolean,
+    /** La liga que subió de nivel al ganar el cartel; solo la trae `registrarMisionCompletada`. */
+    val ligaSubida: Int? = null,
 ) {
     val completada: Boolean get() = ronda == null
     val premioDisponible: Boolean get() = completada && !premioCobrado

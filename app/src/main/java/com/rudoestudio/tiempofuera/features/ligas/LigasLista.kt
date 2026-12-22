@@ -1,12 +1,14 @@
 package com.rudoestudio.tiempofuera.features.ligas
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
+import com.rudoestudio.tiempofuera.domain.ligas.deLiga
+import com.rudoestudio.tiempofuera.domain.misiones.DivisionMision
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.centrarEn
+import androidx.compose.foundation.layout.fillMaxSize
 import com.rudoestudio.tiempofuera.domain.servicios.Sonido
 import com.rudoestudio.tiempofuera.core.audio.LocalAudio
-import androidx.compose.foundation.border
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material3.Icon
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -43,7 +45,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -180,7 +181,7 @@ fun LigasLista(alAbrirLiga: (Liga) -> Unit, modifier: Modifier = Modifier, viewM
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refrescar() }
     // Hasta saber cuáles están abiertas no se pinta nada, para no enseñar candados de más.
     val abiertas = desbloqueadas ?: return
-    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy((-4).dp)) {
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         ligas.forEach { liga ->
             if (liga.id in abiertas) {
                 TarjetaLiga(liga, rachas[liga.id] ?: 0, bloqueada = false) { alAbrirLiga(liga) }
@@ -238,11 +239,13 @@ private fun fondo(ligaId: Int) = when (ligaId) {
 }
 
 /**
- * Lo que mide la tarjeta tal como la diseñó iOS: el fondo (360 × 128 dp) crecido 1.2. En
- * pantallas más angostas se encoge todo parejo, dejando [MargenLateral] a cada lado.
+ * Las medidas del arte (360 × 128): la franja oscura va de x 60 a 232 y de y 35 a 109; el panel
+ * de la derecha, de x 238 a 348. Crece hasta [EscalaMaxima] y en pantallas angostas se encoge
+ * todo parejo, dejando [MargenLateral] a cada lado.
  */
-private val AnchoDiseno = 432.dp
-private val AltoDiseno = 154.dp
+private val AnchoArte = 360.dp
+private val AltoArte = 128.dp
+private const val EscalaMaxima = 1.2f
 private val MargenLateral = 16.dp
 
 /**
@@ -253,10 +256,10 @@ private val MargenLateral = 16.dp
 internal fun TarjetaLiga(liga: Liga, rachaDias: Int, bloqueada: Boolean, modifier: Modifier = Modifier, alTocar: (() -> Unit)?) {
     val audio = LocalAudio.current
     BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-        val escala = ((maxWidth - MargenLateral * 2) / AnchoDiseno).coerceAtMost(1f)
+        val escala = ((maxWidth - MargenLateral * 2) / AnchoArte).coerceAtMost(EscalaMaxima)
         Box(
             Modifier
-                .size(AnchoDiseno * escala, AltoDiseno * escala)
+                .size(AnchoArte * escala, AltoArte * escala)
                 .saturacion(if (bloqueada) 0f else 1f)
                 .alpha(if (bloqueada) 0.8f else 1f)
                 .then(
@@ -274,33 +277,24 @@ internal fun TarjetaLiga(liga: Liga, rachaDias: Int, bloqueada: Boolean, modifie
             contentAlignment = Alignment.Center,
         ) {
             Box(
-                Modifier.requiredSize(AnchoDiseno, AltoDiseno).graphicsLayer { scaleX = escala; scaleY = escala },
-                contentAlignment = Alignment.Center,
+                Modifier.requiredSize(AnchoArte, AltoArte).graphicsLayer { scaleX = escala; scaleY = escala },
             ) {
-                Image(painterResource(fondo(liga.id)), null, Modifier.graphicsLayer { scaleX = 1.2f; scaleY = 1.2f })
-                // iOS corre el fondo 14 dp a la izquierda; aquí se centra el fondo y se corre el
-                // contenido a la derecha: se ve igual, pero la tarjeta queda centrada.
-                Row(Modifier.offset(x = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.width(240.dp).padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        TextoConSombra(liga.nombre, TextStyle(fontFamily = PirataOne, fontSize = 30.sp), colorSombra = Color.Black)
-                        TextoContorno(descripcion(liga.id), TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold, fontSize = 18.sp), ColoresTF.Blanco, Color.Black, 2.dp)
-                    }
-                    val estrella = liga.luchadorEstrella
-                    Box(contentAlignment = Alignment.Center) {
-                        ImagenPixel(AssetsIos.imagen(estrella.imagen) ?: AssetsIos.imagen(estrella.nombre) ?: R.drawable.ringo, 100.dp, Modifier.rotate(4f))
-                        if (bloqueada) {
-                            Icon(
-                                Icons.Filled.Lock, null, tint = ColoresTF.Blanco,
-                                modifier = Modifier
-                                    .offset(y = 10.dp)
-                                    .background(ColoresTF.AzulNoche, CircleShape)
-                                    .border(3.dp, ColoresTF.Blanco, CircleShape)
-                                    .padding(10.dp)
-                                    .size(24.dp),
-                            )
-                        }
-                    }
+                Image(painterResource(fondo(liga.id)), null, Modifier.fillMaxSize())
+                Column(
+                    Modifier.offset(60.dp, 35.dp).size(172.dp, 74.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+                ) {
+                    TextoConSombra(liga.nombre, estiloQueCabe(liga.nombre, TextStyle(fontFamily = PirataOne, fontSize = 24.sp), 168.dp), colorSombra = Color.Black)
+                    TextoContorno(descripcion(liga.id), TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold, fontSize = 13.sp), ColoresTF.Blanco, Color.Black, 1.dp, maxLineas = 1)
                 }
+                // El ícono de su actividad, en el recuadro de la izquierda: el mismo de los carteles que la suben.
+                DivisionMision.deLiga(liga.id)?.let { AssetsIos.imagen(it.nombreIcono) }?.let {
+                    Image(painterResource(it), null, Modifier.centrarEn(27.dp, 72.dp).size(42.dp))
+                }
+                // El luchador estrella asoma por arriba del panel.
+                val estrella = liga.luchadorEstrella
+                ImagenPixel(AssetsIos.imagen(estrella.imagen) ?: AssetsIos.imagen(estrella.nombre) ?: R.drawable.ringo, 92.dp, Modifier.centrarEn(293.dp, 62.dp).rotate(4f))
+                if (bloqueada) Image(painterResource(R.drawable.candado), null, Modifier.centrarEn(293.dp, 72.dp).size(46.dp, 52.dp))
                 // La racha de la liga, en una etiqueta arriba a la izquierda (iOS 1.2).
                 if (rachaDias > 0) {
                     val dias = "$rachaDias ${if (rachaDias == 1) "día" else "días"}"
@@ -321,5 +315,17 @@ internal fun TarjetaLiga(liga: Liga, rachaDias: Int, bloqueada: Boolean, modifie
                 }
             }
         }
+    }
+}
+
+/** [estilo] encogido lo necesario para que [texto] quepa en un renglón. En iOS: `minimumScaleFactor`. */
+@Composable
+private fun estiloQueCabe(texto: String, estilo: TextStyle, ancho: Dp): TextStyle {
+    val medidor = rememberTextMeasurer()
+    val densidad = LocalDensity.current
+    return remember(texto, estilo, ancho, densidad) {
+        val mide = medidor.measure(texto, estilo, maxLines = 1, softWrap = false).size.width
+        val escala = with(densidad) { ancho.toPx() } / mide.coerceAtLeast(1)
+        if (escala >= 1f) estilo else estilo.copy(fontSize = estilo.fontSize * escala)
     }
 }

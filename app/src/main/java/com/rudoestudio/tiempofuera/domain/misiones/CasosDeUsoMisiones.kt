@@ -87,9 +87,11 @@ class CompletarMisionUseCase @Inject constructor(
             perfiles.guardarPerfil(perfiles.obtenerPerfil().agregarRecompensa(recompensa, ahora))
             // La EXP de la misión ya no se paga: solo dice cuánto hábito fue, para el balance semanal.
             val expHabito = (mision.recompensa.exp ?: 0) * maxOf(unidades, 1).toDouble()
-            val progresoLiga = avanzarNivelLiga(ligaId, expHabito) ?: progresoLigas.obtenerProgreso(ligaId)
+            val subida = avanzarNivelLiga(ligaId, expHabito)
+            val progresoLiga = subida ?: progresoLigas.obtenerProgreso(ligaId)
             if (mision.esperaTrasCompletar != null) esperas.registrar(mision.id, ahora)
-            return ResultadoCompletarMision(mision, racha, recompensa, progresoLiga).also(eventos::publicar)
+            return ResultadoCompletarMision(mision, racha, recompensa, progresoLiga, ligaSubida = ligaId.takeIf { subida != null })
+                .also(eventos::publicar)
         }
 
         // +50 % de monedas si se abrió desde el aviso de la hora difícil (M15.11).
@@ -106,7 +108,7 @@ class CompletarMisionUseCase @Inject constructor(
             AppLogger.error(e, "CompletarMisionUseCase")
             null
         }
-        return ResultadoCompletarMision(mision, racha, recompensa, golpePinataDisponible = funcion?.premioDisponible == true)
+        return ResultadoCompletarMision(mision, racha, recompensa, golpePinataDisponible = funcion?.premioDisponible == true, ligaSubida = funcion?.ligaSubida)
             .also(eventos::publicar)
     }
 }

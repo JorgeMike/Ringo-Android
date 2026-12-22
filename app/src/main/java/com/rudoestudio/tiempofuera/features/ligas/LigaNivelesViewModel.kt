@@ -84,7 +84,30 @@ data class EstadoLiga(
     /** El "¿cuándo y dónde?" de esta liga (M15.10). */
     val intencion: IntencionHabito? = null,
     val editandoIntencion: Boolean = false,
+    /** Los contadores del encabezado. */
+    val puntosPoder: Int = 0,
+    val monedas: Int = 0,
+    /** Llegó tras subir de nivel con una misión: el nivel nuevo, todavía sin mostrar. */
+    val subidaPorRevelar: Int? = null,
+    /** El nivel al que acaba de subir: sale "¡SUBISTE!" un momento. */
+    val nivelRecienSubido: Int? = null,
 ) {
+    /** Muestra un nivel abajo para luego animar la subida al real (solo en pantalla, no se guarda). */
+    fun prepararSubida(): EstadoLiga {
+        val nivel = progreso?.nivelActualId ?: return this
+        return if (nivel > 1) copy(subidaPorRevelar = nivel).conProgreso(progreso) else this
+    }
+
+    /** Progreso recién leído; si la subida no se ha enseñado, sigue un nivel abajo. */
+    fun conProgreso(leido: ProgresoUsuarioLiga): EstadoLiga =
+        if (subidaPorRevelar == null) copy(progreso = leido)
+        else copy(subidaPorRevelar = leido.nivelActualId, progreso = leido.copy(nivelActualId = leido.nivelActualId - 1))
+
+    fun revelarSubida(): EstadoLiga {
+        val nivel = subidaPorRevelar ?: return this
+        return copy(subidaPorRevelar = null, nivelRecienSubido = nivel, progreso = progreso?.copy(nivelActualId = nivel))
+    }
+
     val paleta: PaletaLiga get() = PaletaLiga.para(liga?.id ?: 1)
 
     /** Los 5 tramos del camino (iOS 1.2). */
@@ -147,7 +170,7 @@ data class EstadoLiga(
  */
 @HiltViewModel
 class LigaNivelesViewModel @Inject constructor(
-    estadoGuardado: SavedStateHandle,
+    private val estadoGuardado: SavedStateHandle,
     private val obtenerLigas: ObtenerLigasUseCase,
     private val obtenerProgreso: ObtenerProgresoLigaUseCase,
     private val guardarProgreso: GuardarProgresoLigaUseCase,
@@ -194,8 +217,13 @@ class LigaNivelesViewModel @Inject constructor(
             try {
                 val liga = obtenerLigas().first { it.id == ligaId }
                 _estado.update {
-                    it.copy(cargando = false, liga = liga, niveles = liga.niveles().sortedBy { n -> n.id }, progreso = obtenerProgreso(ligaId))
+                    it.copy(liga = liga, niveles = liga.niveles().sortedBy { n -> n.id }, progreso = obtenerProgreso(ligaId))
                 }
+                // Una sola vez, aunque el sistema vuelva a crear la pantalla.
+                if (estadoGuardado.toRoute<LigaNiveles>().animarSubida && estadoGuardado.get<Boolean>(SUBIDA_VISTA) != true) {
+                    _estado.update { it.prepararSubida() }
+                }
+                _estado.update { it.copy(cargando = false) }
                 refrescarConstancia()
                 val intencion = planearHabito.obtener(ligaId)
                 _estado.update { it.copy(intencion = intencion) }
@@ -205,7 +233,7 @@ class LigaNivelesViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
-            perfiles.perfil.collect { p -> _estado.update { it.copy(luchador = p.luchadorSeleccionado) } }
+            perfiles.perfil.collect { p -> _estado.update { it.copy(luchador = p.luchadorSeleccionado, puntosPoder = p.puntosPoder, monedas = p.monedas) } }
         }
         // Ganar una pelea de esta actividad sube la liga: el camino avanza sin recargar.
         viewModelScope.launch { eventos.completadas.collect { refrescar() } }
@@ -218,13 +246,23 @@ class LigaNivelesViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val progreso = obtenerProgreso(ligaId)
-                _estado.update { it.copy(progreso = progreso) }
+                _estado.update { it.conProgreso(progreso) }
                 refrescarConstancia()
             } catch (e: Exception) {
                 AppLogger.error(e, "LigaNivelesViewModel")
             }
         }
     }
+
+    /** Pasa del nivel de antes al nuevo, con su sonido. */
+    fun revelarSubida() {
+        if (_estado.value.subidaPorRevelar == null) return
+        estadoGuardado[SUBIDA_VISTA] = true
+        _estado.update { it.revelarSubida() }
+        audio.reproducir(Sonido.SUBIDA_NIVEL)
+    }
+
+    fun ocultarAvisoSubida() = _estado.update { it.copy(nivelRecienSubido = null) }
 
     private suspend fun refrescarConstancia() {
         val hoy = LocalDate.now(reloj)
@@ -397,6 +435,7 @@ class LigaNivelesViewModel @Inject constructor(
     fun subirNivelesDePrueba(niveles: Int) {
         viewModelScope.launch {
             val e = _estado.value
+            if (e.subidaPorRevelar != null) return@launch
             val progreso = e.progreso ?: return@launch
             val tope = e.tramos.firstOrNull { it.barreraId !in progreso.nivelesDesbloqueados }?.barreraId ?: return@launch
             val nuevo = progreso.copy(nivelActualId = (progreso.nivelActualId + niveles).coerceAtMost(tope))
@@ -409,4 +448,8 @@ class LigaNivelesViewModel @Inject constructor(
 
     private fun desbloquear(nivel: NivelLiga) =
         _estado.update { it.copy(progreso = it.progreso?.let { p -> p.copy(nivelesDesbloqueados = p.nivelesDesbloqueados + nivel.id) }) }
+
+    private companion object {
+        const val SUBIDA_VISTA = "subidaVista"
+    }
 }

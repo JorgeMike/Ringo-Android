@@ -48,9 +48,14 @@ class PresentadorRecompensas @Inject constructor() {
     var conSalidaClara: Boolean = true
         private set
 
+    /** La liga que subió con la misión que se festeja: al cerrar se va a ver la subida (M16.8). */
+    var ligaSubida: Int? = null
+        private set
+
     /** @param salidaClara `false` para lo que no es una recompensa de verdad (el laboratorio). */
-    fun presentar(flujo: FlujoRecompensa, salidaClara: Boolean = true) {
+    fun presentar(flujo: FlujoRecompensa, salidaClara: Boolean = true, ligaSubida: Int? = null) {
         conSalidaClara = salidaClara
+        this.ligaSubida = ligaSubida
         _flujo.value = flujo
     }
 
@@ -90,8 +95,21 @@ class RecompensasViewModel @Inject constructor(
     /** "¡Listo por hoy!" al terminar una celebración, una vez al día (M15.10). */
     val salidaClara: StateFlow<Boolean> = _salidaClara.asStateFlow()
 
+    /** Liga que hay que abrir para ver su subida. En iOS: `MainTabView.irTrasRecompensaDeMision`. */
+    private val _ligaPorAbrir = MutableStateFlow<Int?>(null)
+    val ligaPorAbrir: StateFlow<Int?> = _ligaPorAbrir.asStateFlow()
+
+    /** La que espera a que se cierre "¡Listo por hoy!"; en iOS la animación corre tapada por ese aviso. */
+    private var ligaEnEspera: Int? = null
+
+    fun ligaAbierta() {
+        _ligaPorAbrir.value = null
+    }
+
     fun cerrarSalidaClara() {
         _salidaClara.value = false
+        _ligaPorAbrir.value = ligaEnEspera
+        ligaEnEspera = null
     }
 
     val presentado: StateFlow<FlujoRecompensa?> = presentador.flujo
@@ -154,11 +172,15 @@ class RecompensasViewModel @Inject constructor(
 
     fun cerrar() {
         val salidaClara = presentador.conSalidaClara
+        val liga = presentador.ligaSubida
         presentador.cerrar()
         if (!salidaClara) return
         viewModelScope.launch {
             if (runCatching { salidaClaraHoy.tocaHoy() }.onFailure { AppLogger.error(it, "RecompensasViewModel") }.getOrDefault(false)) {
+                ligaEnEspera = liga
                 _salidaClara.value = true
+            } else {
+                _ligaPorAbrir.value = liga
             }
         }
     }
