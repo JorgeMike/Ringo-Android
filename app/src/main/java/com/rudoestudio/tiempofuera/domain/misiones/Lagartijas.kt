@@ -1,58 +1,136 @@
 package com.rudoestudio.tiempofuera.domain.misiones
 
-import kotlin.math.abs
-import kotlin.math.acos
+import kotlin.math.max
 
-// M6.9: la misión de lagartijas. El teléfono va en el piso, boca arriba, y la cámara de
-// enfrente ve tu cara: al bajar se ve grande, al subir chica. Cada "bajé y subí" es una.
-// En iOS: `LagartijasViewModel` + `SensorRepeticionesFacialService`, con las mismas cifras.
+// M6.9, rehecha en M16.9: la misión de lagartijas. El celular va de pie en el piso, recargado
+// en la pared, y la cámara de enfrente te ve hacer las lagartijas de frente: cuenta por la altura
+// de los hombros sobre las manos. En iOS: `LagartijasViewModel` + `SensorLagartijasCuerpoService`
+// + `PoseCuerpo`, con las mismas cifras.
 
-/** Que el teléfono esté acostado boca arriba. En iOS: la parte de `iniciarDeteccionSuperficie`. */
-object SuperficieLagartijas {
-    /** Hasta cuántos grados de chueco cuenta como plano. */
-    const val TOLERANCIA_GRADOS = 12.0
+/** Que el celular esté de pie, recargado en la pared. En iOS: `iniciarDeteccionPosicion`. */
+object PosicionLagartijas {
+    /** De pie y recargado: la gravedad cae casi toda sobre el eje largo (hasta ~35° de inclinación). */
+    const val GRAVEDAD_MINIMA_DE_PIE = 0.8f
 
     /**
-     * [gravedadZ] en m/s² del sensor de gravedad de Android: +9.8 boca arriba, -9.8 boca
-     * abajo (en iOS el signo es al revés). Boca abajo no sirve: la cámara mira al piso.
+     * [gravedadY] en m/s² del sensor de gravedad de Android: +9.8 con el celular derecho (en
+     * iOS el signo es al revés). De cabeza no sirve: la cámara queda abajo.
      */
-    fun esPlana(gravedadZ: Float): Boolean {
-        val z = (gravedadZ / 9.81f).coerceIn(-1f, 1f)
-        val grados = Math.toDegrees(acos(abs(z).toDouble()))
-        return z > 0 && grados <= TOLERANCIA_GRADOS
+    fun dePie(gravedadY: Float): Boolean = gravedadY / 9.81f >= GRAVEDAD_MINIMA_DE_PIE
+}
+
+/** Un punto normalizado (0…1) de la imagen, con el origen arriba a la izquierda. */
+data class PuntoPose(val x: Float, val y: Float)
+
+/**
+ * Esqueleto sencillo del usuario en un cuadro de la cámara. Los puntos van normalizados (0…1)
+ * con el origen arriba a la izquierda, ya en espejo como se ve la cámara frontal. En iOS:
+ * `PoseCuerpo`.
+ */
+data class PoseCuerpo(val puntos: Map<Articulacion, PuntoPose>) {
+    enum class Articulacion {
+        CABEZA, CUELLO,
+        HOMBRO_IZQ, CODO_IZQ, MUNECA_IZQ, CADERA_IZQ, RODILLA_IZQ, TOBILLO_IZQ,
+        HOMBRO_DER, CODO_DER, MUNECA_DER, CADERA_DER, RODILLA_DER, TOBILLO_DER,
+    }
+
+    /**
+     * Altura de los hombros sobre las manos (fracción del alto de la imagen), promediando los
+     * lados que tengan hombro y mano. Basta un brazo: la cabeza y las piernas no hacen falta
+     * (al agachar la cabeza o con el celular en la pared casi nunca se ven). Si la mano no se
+     * ve pero el codo sí, el codo va a media altura del brazo: se toma el doble.
+     */
+    val alturaHombrosSobreManos: Float?
+        get() {
+            val alturas = BRAZOS.mapNotNull { (hombro, codo, mano) ->
+                val h = puntos[hombro] ?: return@mapNotNull null
+                puntos[mano]?.let { return@mapNotNull it.y - h.y }
+                puntos[codo]?.let { (it.y - h.y) * 2 }
+            }
+            return if (alturas.isEmpty()) null else alturas.average().toFloat()
+        }
+
+    /** Se ve al menos un brazo completo (hombro y mano, o hombro y codo): con eso se cuenta. */
+    val cuerpoVisible: Boolean get() = alturaHombrosSobreManos != null
+
+    companion object {
+        private val BRAZOS = listOf(
+            Triple(Articulacion.HOMBRO_IZQ, Articulacion.CODO_IZQ, Articulacion.MUNECA_IZQ),
+            Triple(Articulacion.HOMBRO_DER, Articulacion.CODO_DER, Articulacion.MUNECA_DER),
+        )
+
+        /** Las líneas del esqueleto que se dibujan. */
+        val HUESOS: List<Pair<Articulacion, Articulacion>> = listOf(
+            Articulacion.CABEZA to Articulacion.CUELLO,
+            Articulacion.CUELLO to Articulacion.HOMBRO_IZQ, Articulacion.HOMBRO_IZQ to Articulacion.CODO_IZQ,
+            Articulacion.CODO_IZQ to Articulacion.MUNECA_IZQ,
+            Articulacion.CUELLO to Articulacion.HOMBRO_DER, Articulacion.HOMBRO_DER to Articulacion.CODO_DER,
+            Articulacion.CODO_DER to Articulacion.MUNECA_DER,
+            Articulacion.HOMBRO_IZQ to Articulacion.CADERA_IZQ, Articulacion.CADERA_IZQ to Articulacion.RODILLA_IZQ,
+            Articulacion.RODILLA_IZQ to Articulacion.TOBILLO_IZQ,
+            Articulacion.HOMBRO_DER to Articulacion.CADERA_DER, Articulacion.CADERA_DER to Articulacion.RODILLA_DER,
+            Articulacion.RODILLA_DER to Articulacion.TOBILLO_DER,
+            Articulacion.CADERA_IZQ to Articulacion.CADERA_DER,
+        )
     }
 }
 
 /**
- * Cuenta repeticiones con el ancho de la cara en la cámara (de 0 a 1 del ancho de la
- * imagen). Para "cerca" hay que pasar de [umbralCerca]; para volver a "lejos", bajar de
- * [umbralLejos] (así un valor en la orilla no cuenta de más). Cuenta al subir, y no dos en
- * menos de [antirreboteSeg].
+ * Cuenta lagartijas por la altura de los hombros, como las apps de ejercicio: con el celular
+ * recargado en la pared frente a ti, los hombros bajan hacia las manos (que están en el piso) y
+ * vuelven a subir. Todo es relativo a la altura de arriba (brazos estirados), que se va
+ * reajustando sola por si te acercas o te alejas del celular. En iOS: `ContadorLagartijas`
+ * (aquí con otro nombre para no chocar con la vista del contador).
  */
-class ContadorRepeticiones(
-    private val umbralCerca: Float = 0.45f,
-    private val umbralLejos: Float = 0.30f,
-    private val antirreboteSeg: Double = 0.35,
-) {
-    init {
-        require(umbralLejos < umbralCerca) { "El umbral de lejos debe ser menor al de cerca" }
-    }
-
-    var cerca = false
+class ContadorLagartijasCuerpo {
+    var alturaArriba = 0f
         private set
-    private var ultima = Double.NEGATIVE_INFINITY
+    var suavizada: Float? = null
+        private set
+    var abajo = false
+        private set
+    private var ultimaRepeticion = Double.NEGATIVE_INFINITY
+    private var ultimoCuadro: Double? = null
 
-    fun reiniciar() {
-        cerca = false
+    /** Procesa un cuadro; regresa `true` cuando se completa una repetición (bajar y volver a subir). */
+    fun registrar(pose: PoseCuerpo?, tiempo: Double): Boolean {
+        val medida = pose?.alturaHombrosSobreManos
+        if (medida == null) {
+            // Al bajar, el detector suele perder hombros o manos justo en lo más bajo: si ya venía
+            // bajando, eso es haber llegado abajo (al subir y volverse a ver, cuenta).
+            val s = suavizada
+            if (s != null && alturaArriba >= ALTURA_MINIMA_ARRIBA && s <= alturaArriba * UMBRAL_BAJANDO) abajo = true
+            return false
+        }
+        val altura = suavizada?.let { it * 0.5f + medida * 0.5f } ?: medida
+        suavizada = altura
+        ultimoCuadro?.let { alturaArriba *= max(1 - OLVIDO_POR_SEGUNDO * (tiempo - it).toFloat(), 0f) }
+        ultimoCuadro = tiempo
+        alturaArriba = max(alturaArriba, altura)
+        if (alturaArriba < ALTURA_MINIMA_ARRIBA) return false
+
+        if (!abajo && altura <= alturaArriba * UMBRAL_ABAJO) {
+            abajo = true
+        } else if (abajo && altura >= alturaArriba * UMBRAL_ARRIBA && tiempo - ultimaRepeticion >= TIEMPO_ANTIRREBOTE) {
+            abajo = false
+            ultimaRepeticion = tiempo
+            return true
+        }
+        return false
     }
 
-    /** `true` si con esta imagen se completó una repetición. Sin cara, [ancho] es 0. */
-    fun evaluar(ancho: Float, ahoraSeg: Double): Boolean {
-        val antes = cerca
-        cerca = if (antes) ancho >= umbralLejos else ancho >= umbralCerca
-        if (!antes || cerca || ahoraSeg - ultima < antirreboteSeg) return false
-        ultima = ahoraSeg
-        return true
+    companion object {
+        /** Por debajo de esta fracción de la altura de arriba, ya bajó lo suficiente. */
+        const val UMBRAL_ABAJO = 0.55f
+        /** Por encima de esta fracción, ya volvió a subir: cuenta la repetición. */
+        const val UMBRAL_ARRIBA = 0.85f
+        /** Altura mínima de arriba (fracción del alto de la imagen) para fiarse de la medida. */
+        const val ALTURA_MINIMA_ARRIBA = 0.06f
+        /** Ya va bajando: si en este punto se pierde la detección (la cara pegada al piso), cuenta como abajo. */
+        const val UMBRAL_BAJANDO = 0.75f
+        /** Lo que se olvida por segundo de la altura de arriba (para reajustarse si cambias de distancia). */
+        const val OLVIDO_POR_SEGUNDO = 0.15f
+        const val TIEMPO_ANTIRREBOTE = 0.4
     }
 }
 
@@ -63,7 +141,7 @@ class ContadorRepeticiones(
  */
 data class SesionLagartijas(
     val modo: Modo,
-    val estado: Estado = Estado.VERIFICANDO_SUPERFICIE,
+    val estado: Estado = Estado.VERIFICANDO_POSICION,
     val repeticiones: Int = 0,
     /** Solo con tiempo: lo que falta, en segundos. */
     val restante: Int? = (modo as? Modo.Duracion)?.segundos,
@@ -76,7 +154,7 @@ data class SesionLagartijas(
         data class Duracion(val segundos: Int) : Modo
     }
 
-    enum class Estado { VERIFICANDO_SUPERFICIE, SUPERFICIE_INVALIDA, LISTO, EN_PROGRESO, COMPLETADO }
+    enum class Estado { VERIFICANDO_POSICION, POSICION_INVALIDA, LISTO, EN_PROGRESO, COMPLETADO }
 
     val enCurso: Boolean get() = estado == Estado.EN_PROGRESO
     val completado: Boolean get() = estado == Estado.COMPLETADO
@@ -98,9 +176,9 @@ data class SesionLagartijas(
      */
     val unidadesRecompensa: Int get() = if (conTiempo) repeticiones / repeticionesPorUnidad.coerceAtLeast(1) else 1
 
-    /** Antes de empezar, si el teléfono está acostado. Ya empezada, no importa. */
-    fun superficie(esPlana: Boolean): SesionLagartijas =
-        if (enCurso || completado) this else copy(estado = if (esPlana) Estado.LISTO else Estado.SUPERFICIE_INVALIDA)
+    /** Antes de empezar, si el celular está de pie. Ya empezada, no importa. */
+    fun posicion(dePie: Boolean): SesionLagartijas =
+        if (enCurso || completado) this else copy(estado = if (dePie) Estado.LISTO else Estado.POSICION_INVALIDA)
 
     fun iniciar(): SesionLagartijas =
         if (estado != Estado.LISTO) this
@@ -123,8 +201,8 @@ data class SesionLagartijas(
 
     val mensaje: String?
         get() = when (estado) {
-            Estado.VERIFICANDO_SUPERFICIE -> "Buscando una superficie plana..."
-            Estado.SUPERFICIE_INVALIDA -> "Pon tu celular boca arriba sobre el piso o una superficie plana"
+            Estado.VERIFICANDO_POSICION -> "Deja tu celular de pie en el piso, recargado en una pared"
+            Estado.POSICION_INVALIDA -> "Recárgalo en la pared para que quede derecho"
             Estado.LISTO -> "Todo listo, ¡dale cuando quieras!"
             Estado.EN_PROGRESO -> if (conTiempo) "¡Haz todas las que puedas antes de que se acabe el tiempo!" else "¡Vamos, tú puedes!"
             Estado.COMPLETADO -> null

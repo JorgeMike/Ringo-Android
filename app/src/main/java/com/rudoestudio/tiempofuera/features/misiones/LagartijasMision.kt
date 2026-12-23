@@ -1,5 +1,31 @@
 package com.rudoestudio.tiempofuera.features.misiones
 
+import kotlin.math.max
+import com.rudoestudio.tiempofuera.domain.misiones.PuntoPose
+import com.rudoestudio.tiempofuera.domain.misiones.PosicionLagartijas
+import com.rudoestudio.tiempofuera.domain.misiones.PoseCuerpo
+import com.rudoestudio.tiempofuera.domain.misiones.ContadorLagartijasCuerpo
+import com.rudoestudio.tiempofuera.BuildConfig
+import com.google.mlkit.vision.pose.defaults.PoseDetectorOptions
+import com.google.mlkit.vision.pose.PoseLandmark
+import com.google.mlkit.vision.pose.PoseDetector
+import com.google.mlkit.vision.pose.PoseDetection
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.semantics.invisibleToUser
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.tween
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -58,9 +84,6 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.face.FaceDetection
-import com.google.mlkit.vision.face.FaceDetector
-import com.google.mlkit.vision.face.FaceDetectorOptions
 import com.rudoestudio.tiempofuera.domain.misiones.recompensaVisible
 import com.rudoestudio.tiempofuera.R
 import com.rudoestudio.tiempofuera.core.designsystem.ColoresTF
@@ -73,21 +96,20 @@ import com.rudoestudio.tiempofuera.core.designsystem.componentes.TextoContorno
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.Titulo
 import com.rudoestudio.tiempofuera.core.hapticos.LocalHaptics
 import com.rudoestudio.tiempofuera.core.logging.AppLogger
-import com.rudoestudio.tiempofuera.domain.misiones.ContadorRepeticiones
 import com.rudoestudio.tiempofuera.domain.misiones.Mision
 import com.rudoestudio.tiempofuera.domain.misiones.RelojMision
 import com.rudoestudio.tiempofuera.domain.misiones.SesionLagartijas
 import com.rudoestudio.tiempofuera.domain.misiones.SesionLagartijas.Estado
-import com.rudoestudio.tiempofuera.domain.misiones.SuperficieLagartijas
 import com.rudoestudio.tiempofuera.domain.servicios.HapticService.EstiloImpacto
 import kotlinx.coroutines.delay
 import java.time.Instant
 import java.util.concurrent.Executors
 
 /**
- * Lagartijas (M6.9): el teléfono boca arriba en el piso, la cámara de enfrente ve tu cara y
- * cuenta cada vez que bajas y subes. Con meta (15 lagartijas) o con tiempo (las que salgan
- * en un minuto, cada una paga). En iOS: `LagartijasView` + `CamaraPreviewManager`.
+ * Lagartijas (M6.9, rehecha en M16.9): el celular de pie en el piso, recargado en la pared; la
+ * cámara de enfrente ve tu cuerpo, dibuja el esqueleto y cuenta cada vez que tus hombros bajan
+ * hasta tus manos y vuelven a subir. Con meta (15 lagartijas) o con tiempo (las que salgan en
+ * un minuto, cada una paga). En iOS: `LagartijasView` + `CamaraPreviewManager`.
  */
 @Composable
 internal fun LagartijasMision(mision: Mision, luchador: Int?, alGuardarMarca: (Instant, Int) -> Unit, alReclamar: (Int) -> Unit) {
@@ -113,23 +135,40 @@ private fun Lagartijas(mision: Mision, luchador: Int?, alGuardarMarca: (Instant,
     val contexto = LocalContext.current
     val camara = remember { CamaraLagartijas(contexto) }
     var sesion by remember { mutableStateOf(SesionLagartijas.para(mision)) }
-    val contador = remember { ContadorRepeticiones() }
-    var cerca by remember { mutableStateOf(false) }
+    var contador by remember { mutableStateOf(ContadorLagartijasCuerpo()) }
+    // Lo que se dibuja: con una gracia de un segundo para que "NO TE VEO" no parpadee.
+    var pose by remember { mutableStateOf<PoseCuerpo?>(null) }
+    var ultimaVisible by remember { mutableStateOf<Pair<PoseCuerpo, Double>?>(null) }
+    var diagnostico by remember { mutableStateOf("") }
     var inicio by remember { mutableStateOf<Instant?>(null) }
     val enCurso by rememberUpdatedState(sesion.enCurso)
+    val cuerpoVisible = pose?.cuerpoVisible == true
 
-    PublicarProgresoPelea(sesion.progreso)
+    PublicarProgresoPelea(if (sesion.completado) 1f else sesion.progreso)
 
-    SensorSuperficie { plana -> sesion = sesion.superficie(plana) }
-    // Cada cuadro de la cámara: ¿qué tan grande se ve la cara? Solo cuenta ya empezada; la
-    // cámara sigue prendida antes y después para que te acomodes y veas cómo quedó.
-    DetectorRostro(camara) { ancho ->
+    SensorPosicion { dePie -> sesion = sesion.posicion(dePie) }
+    // El esqueleto se calcula siempre (ayuda a acomodarse antes de comenzar); solo cuenta ya empezada.
+    DetectorPose(camara) { detectada ->
+        val tiempo = SystemClock.elapsedRealtime() / 1000.0
+        val ultima = ultimaVisible
+        pose = when {
+            detectada?.cuerpoVisible == true -> detectada.also { ultimaVisible = it to tiempo }
+            ultima != null && tiempo - ultima.second < GRACIA_VISIBILIDAD_SEG -> ultima.first
+            else -> detectada
+        }
+        // El conteo usa solo lo que se ve de verdad en este cuadro (uno sin brazos no cuenta ni reinicia).
         if (enCurso) {
-            if (contador.evaluar(ancho, SystemClock.elapsedRealtime() / 1000.0)) {
+            val cuenta = contador.registrar(detectada, tiempo)
+            if (BuildConfig.DEBUG) {
+                diagnostico = "altura %.2f · arriba %.2f · %s · %s".format(
+                    contador.suavizada ?: -1f, contador.alturaArriba, if (contador.abajo) "ABAJO" else "arriba",
+                    if (detectada?.cuerpoVisible == true) "brazo visto" else "sin brazo",
+                )
+            }
+            if (cuenta) {
                 haptics.impacto(EstiloImpacto.MEDIO)
                 sesion = sesion.repeticion()
             }
-            cerca = contador.cerca
         }
     }
 
@@ -148,60 +187,99 @@ private fun Lagartijas(mision: Mision, luchador: Int?, alGuardarMarca: (Instant,
 
     val borde by animateColorAsState(
         when (sesion.estado) {
-            Estado.EN_PROGRESO -> if (cerca) ColoresTF.Verde else ColoresTF.Amarillo
-            Estado.SUPERFICIE_INVALIDA -> ColoresTF.Rojo
+            Estado.EN_PROGRESO -> if (cuerpoVisible) ColoresTF.Verde else ColoresTF.Amarillo
+            Estado.POSICION_INVALIDA -> ColoresTF.Rojo
             Estado.LISTO, Estado.COMPLETADO -> ColoresTF.Verde
-            Estado.VERIFICANDO_SUPERFICIE -> ColoresTF.Blanco
+            Estado.VERIFICANDO_POSICION -> ColoresTF.Blanco
         },
+        tween(150),
         label = "borde",
     )
 
-    MisionLayout(espaciado = 24.dp, contenido = {
+    Column(Modifier.fillMaxSize().padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         if (LocalPelea.current == null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                ImagenPixel(luchador ?: R.drawable.ringo, 140.dp, Modifier.rotate(-12f))
+                ImagenPixel(luchador ?: R.drawable.ringo, 120.dp, Modifier.rotate(-12f))
                 Titulo("Ejercita", "ese cuerpo", Modifier.offset(x = (-40).dp))
             }
         }
-        Spacer(Modifier.weight(1f))
-        Box(Modifier.padding(bottom = 28.dp)) {
+        // La cámara ocupa todo lo que queda: el aviso va dentro y el contador cuelga abajo.
+        Box(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .heightIn(min = 320.dp)
+                .padding(start = 28.dp, end = 28.dp, top = 8.dp, bottom = 34.dp),
+        ) {
             // La sombra negra chueca detrás de la cámara, como en iOS.
-            Box(Modifier.size(275.dp).offset(10.dp, 15.dp).rotate(-2f).background(Color.Black, DiagonalShape(18.dp)))
-            VistaCamara(
-                camara,
+            Box(Modifier.matchParentSize().offset(10.dp, 15.dp).rotate(-2f).background(Color.Black, DiagonalShape(18.dp)))
+            Box(
                 Modifier
-                    .size(275.dp)
-                    .shadow(if (cerca) 12.dp else 0.dp, ambientColor = borde, spotColor = borde)
+                    .matchParentSize()
+                    .shadow(if (cuerpoVisible) 12.dp else 0.dp, ambientColor = borde, spotColor = borde)
                     .clipToBounds()
-                    .border(if (cerca) 5.dp else 3.dp, borde),
+                    .border(if (cuerpoVisible) 5.dp else 3.dp, borde),
+            ) {
+                VistaCamara(camara, Modifier.fillMaxSize())
+                pose?.let { Esqueleto(it, Modifier.fillMaxSize(), if (it.cuerpoVisible) ColoresTF.Verde else ColoresTF.Amarillo) }
+                if (diagnostico.isNotEmpty()) {
+                    // Solo en debug: los números del conteo, para calibrar en el teléfono.
+                    Text(
+                        diagnostico,
+                        style = TextStyle(fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 11.sp),
+                        color = Color.White,
+                        modifier = Modifier.align(Alignment.BottomStart).padding(8.dp).padding(end = 90.dp).background(Color.Black.copy(alpha = 0.6f)).padding(6.dp),
+                    )
+                }
+                // Va sobre el video: el aviso y el reloj, un poco más chicos.
+                Column(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 12.dp)
+                        .graphicsLayer { scaleX = 0.85f; scaleY = 0.85f; transformOrigin = TransformOrigin(0.5f, 0f) },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    AvisoMisionVista(
+                        AvisoMision.lagartijas(sesion.estado, sesion.conTiempo, sesion.repeticiones, cuerpoVisible),
+                        Modifier.padding(horizontal = 12.dp),
+                    )
+                    sesion.restante?.let { TextoConSombra(RelojMision.formato(it), arvo(24), colorSombra = ColoresTF.Amarillo) }
+                }
+            }
+            ContadorLagartijas(
+                sesion.repeticiones, sesion.objetivo,
+                Modifier.align(Alignment.BottomEnd).offset(14.dp, 34.dp).graphicsLayer {
+                    scaleX = 0.8f; scaleY = 0.8f; transformOrigin = TransformOrigin(1f, 1f)
+                },
             )
-            ContadorLagartijas(sesion.repeticiones, sesion.objetivo, Modifier.align(Alignment.BottomEnd).offset(32.dp, 48.dp))
         }
-        sesion.restante?.let { TextoConSombra(RelojMision.formato(it), arvo(24), colorSombra = ColoresTF.Amarillo) }
         if (sesion.conTiempo) {
             val r = mision.recompensaVisible.multiplicada(sesion.unidadesRecompensa)
             SeccionRecompensas(r.puntosPoder, r.monedas, r.exp)
         }
-        // El estado en una placa de color (iOS 1.2: `AvisoMision.lagartijas`).
-        AvisoMisionVista(AvisoMision.lagartijas(sesion.estado, sesion.conTiempo, sesion.repeticiones), Modifier.padding(horizontal = 24.dp))
-        Spacer(Modifier.weight(1f))
-    }, acciones = {
-        when (sesion.estado) {
-            Estado.LISTO -> BotonL(ColoresTF.Verde, "COMENZAR", alTocar = {
-                contador.reiniciar()
-                cerca = false
-                inicio = Instant.now()
-                sesion = sesion.iniciar()
-            })
-            Estado.COMPLETADO -> BotonL(ColoresTF.Amarillo, "RECLAMAR RECOMPENSA", alTocar = { alReclamar(sesion.unidadesRecompensa) })
-            else -> Unit
+        // Reserva el lugar del botón aunque no haya: la cámara no brinca ni queda baja.
+        Box(Modifier.height(66.dp).padding(bottom = 4.dp), contentAlignment = Alignment.Center) {
+            when (sesion.estado) {
+                Estado.LISTO -> BotonL(ColoresTF.Verde, "COMENZAR", alTocar = {
+                    contador = ContadorLagartijasCuerpo()
+                    inicio = Instant.now()
+                    sesion = sesion.iniciar()
+                })
+                Estado.COMPLETADO -> BotonL(ColoresTF.Amarillo, "RECLAMAR RECOMPENSA", alTocar = { alReclamar(sesion.unidadesRecompensa) })
+                else -> Unit
+            }
         }
-    })
+        Spacer(Modifier.height(8.dp))
+    }
 }
 
-/** Avisa si el teléfono está acostado boca arriba, con el sensor de gravedad. */
+/** Si se pierden los brazos menos que esto, se queda el último esqueleto. En iOS: `graciaVisibilidad`. */
+private const val GRACIA_VISIBILIDAD_SEG = 1.0
+
+/** Avisa si el celular está de pie, con el sensor de gravedad. En iOS: `iniciarDeteccionPosicion`. */
 @Composable
-private fun SensorSuperficie(alCambiar: (Boolean) -> Unit) {
+private fun SensorPosicion(alCambiar: (Boolean) -> Unit) {
     val contexto = LocalContext.current
     val alCambiarActual by rememberUpdatedState(alCambiar)
     DisposableEffect(Unit) {
@@ -210,10 +288,10 @@ private fun SensorSuperficie(alCambiar: (Boolean) -> Unit) {
         var ultima: Boolean? = null
         val oyente = object : SensorEventListener {
             override fun onSensorChanged(evento: SensorEvent) {
-                val plana = SuperficieLagartijas.esPlana(evento.values[2])
-                if (plana != ultima) {
-                    ultima = plana
-                    alCambiarActual(plana)
+                val dePie = PosicionLagartijas.dePie(evento.values[1])
+                if (dePie != ultima) {
+                    ultima = dePie
+                    alCambiarActual(dePie)
                 }
             }
 
@@ -224,7 +302,7 @@ private fun SensorSuperficie(alCambiar: (Boolean) -> Unit) {
     }
 }
 
-/** La cámara frontal: el controlador (análisis de cuadros) y su vista previa. */
+/** La cámara frontal: el controlador (análisis de cuadros) y su vista previa (en espejo, 4:3). */
 private class CamaraLagartijas(contexto: Context) {
     val controlador = LifecycleCameraController(contexto).apply {
         cameraSelector = CameraSelector.DEFAULT_FRONT_CAMERA
@@ -240,23 +318,21 @@ private fun VistaCamara(camara: CamaraLagartijas, modifier: Modifier) {
 }
 
 /**
- * Prende la cámara frontal y, en cada cuadro, manda qué tanto del ancho ocupa la cara (0 si
- * no hay). ML Kit en modo rápido; si sigue procesando el cuadro anterior, este se tira
- * (llegan ~30 por segundo). En iOS: `SensorRepeticionesFacialService.procesarFrame`.
+ * Prende la cámara frontal y, en cada cuadro, manda el esqueleto que ve (o `null`). ML Kit Pose
+ * en modo de video; si sigue con el cuadro anterior, este se tira (llegan ~30 por segundo).
+ * En iOS: `SensorLagartijasCuerpoService.procesarFrame`.
  */
 @Composable
-private fun DetectorRostro(camara: CamaraLagartijas, alAncho: (Float) -> Unit) {
+private fun DetectorPose(camara: CamaraLagartijas, alDetectar: (PoseCuerpo?) -> Unit) {
     val contexto = LocalContext.current
     val ciclo = LocalLifecycleOwner.current
-    val alAnchoActual by rememberUpdatedState(alAncho)
+    val alDetectarActual by rememberUpdatedState(alDetectar)
     DisposableEffect(ciclo) {
-        val detector = FaceDetection.getClient(
-            FaceDetectorOptions.Builder().setPerformanceMode(FaceDetectorOptions.PERFORMANCE_MODE_FAST).build(),
-        )
+        val detector = PoseDetection.getClient(PoseDetectorOptions.Builder().setDetectorMode(PoseDetectorOptions.STREAM_MODE).build())
         val hilo = Executors.newSingleThreadExecutor()
         val principal = ContextCompat.getMainExecutor(contexto)
         camara.controlador.imageAnalysisBackpressureStrategy = ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST
-        camara.controlador.setImageAnalysisAnalyzer(hilo) { imagen -> analizar(imagen, detector) { ancho -> principal.execute { alAnchoActual(ancho) } } }
+        camara.controlador.setImageAnalysisAnalyzer(hilo) { imagen -> analizar(imagen, detector) { pose -> principal.execute { alDetectarActual(pose) } } }
         camara.controlador.bindToLifecycle(ciclo)
         onDispose {
             camara.controlador.clearImageAnalysisAnalyzer()
@@ -267,16 +343,82 @@ private fun DetectorRostro(camara: CamaraLagartijas, alAncho: (Float) -> Unit) {
     }
 }
 
+/** De los puntos de ML Kit a las articulaciones del esqueleto (el cuello sale entre los hombros). */
+private val ARTICULACIONES_MLKIT = mapOf(
+    PoseLandmark.NOSE to PoseCuerpo.Articulacion.CABEZA,
+    PoseLandmark.LEFT_SHOULDER to PoseCuerpo.Articulacion.HOMBRO_IZQ,
+    PoseLandmark.LEFT_ELBOW to PoseCuerpo.Articulacion.CODO_IZQ,
+    PoseLandmark.LEFT_WRIST to PoseCuerpo.Articulacion.MUNECA_IZQ,
+    PoseLandmark.LEFT_HIP to PoseCuerpo.Articulacion.CADERA_IZQ,
+    PoseLandmark.LEFT_KNEE to PoseCuerpo.Articulacion.RODILLA_IZQ,
+    PoseLandmark.LEFT_ANKLE to PoseCuerpo.Articulacion.TOBILLO_IZQ,
+    PoseLandmark.RIGHT_SHOULDER to PoseCuerpo.Articulacion.HOMBRO_DER,
+    PoseLandmark.RIGHT_ELBOW to PoseCuerpo.Articulacion.CODO_DER,
+    PoseLandmark.RIGHT_WRIST to PoseCuerpo.Articulacion.MUNECA_DER,
+    PoseLandmark.RIGHT_HIP to PoseCuerpo.Articulacion.CADERA_DER,
+    PoseLandmark.RIGHT_KNEE to PoseCuerpo.Articulacion.RODILLA_DER,
+    PoseLandmark.RIGHT_ANKLE to PoseCuerpo.Articulacion.TOBILLO_DER,
+)
+
+/**
+ * Probabilidad mínima de que el punto esté en la imagen para usarlo. ML Kit siempre da los 33
+ * puntos (inventa los que no ve): por eso es más alta que la confianza de Vision en iOS (0.15).
+ * Se calibra en el teléfono con el diagnóstico de debug.
+ */
+private const val PROBABILIDAD_MINIMA = 0.3f
+
 @OptIn(ExperimentalGetImage::class)
-private fun analizar(imagen: ImageProxy, detector: FaceDetector, alAncho: (Float) -> Unit) {
+private fun analizar(imagen: ImageProxy, detector: PoseDetector, alDetectar: (PoseCuerpo?) -> Unit) {
     val media = imagen.image ?: run { imagen.close(); return }
     val rotacion = imagen.imageInfo.rotationDegrees
-    // El ancho "derecho" de la imagen: rotada 90° o 270° es su alto.
+    // La imagen "derecha": rotada 90° o 270°, ancho y alto se cambian.
     val ancho = (if (rotacion % 180 == 0) imagen.width else imagen.height).toFloat()
+    val alto = (if (rotacion % 180 == 0) imagen.height else imagen.width).toFloat()
     detector.process(InputImage.fromMediaImage(media, rotacion))
-        .addOnSuccessListener { caras -> alAncho((caras.maxOfOrNull { it.boundingBox.width() } ?: 0) / ancho) }
+        .addOnSuccessListener { pose ->
+            val puntos = mutableMapOf<PoseCuerpo.Articulacion, PuntoPose>()
+            for ((marca, articulacion) in ARTICULACIONES_MLKIT) {
+                val punto = pose.getPoseLandmark(marca) ?: continue
+                if (punto.inFrameLikelihood < PROBABILIDAD_MINIMA) continue
+                val x = punto.position.x / ancho
+                val y = punto.position.y / alto
+                if (x !in 0f..1f || y !in 0f..1f) continue
+                // En espejo, como la vista previa de la cámara frontal: el esqueleto cae encima del cuerpo.
+                puntos[articulacion] = PuntoPose(1 - x, y)
+            }
+            val izq = puntos[PoseCuerpo.Articulacion.HOMBRO_IZQ]
+            val der = puntos[PoseCuerpo.Articulacion.HOMBRO_DER]
+            if (izq != null && der != null) puntos[PoseCuerpo.Articulacion.CUELLO] = PuntoPose((izq.x + der.x) / 2, (izq.y + der.y) / 2)
+            alDetectar(if (puntos.isEmpty()) null else PoseCuerpo(puntos))
+        }
         .addOnFailureListener { AppLogger.error(it, "LagartijasMision") }
         .addOnCompleteListener { imagen.close() }
+}
+
+/**
+ * El esqueleto sencillo encima de la cámara: huesos y articulaciones. Los hombros van
+ * resaltados porque son los que cuentan la lagartija. El video es 3:4 y la vista previa lo
+ * llena recortando las orillas: los puntos se acomodan igual para caer sobre el cuerpo. En
+ * iOS: `EsqueletoView`.
+ */
+@Composable
+internal fun Esqueleto(pose: PoseCuerpo, modifier: Modifier = Modifier, color: Color = ColoresTF.Verde) {
+    Canvas(modifier.semantics { invisibleToUser() }) {
+        val escala = max(size.width / 3f, size.height / 4f)
+        val video = Size(3f * escala, 4f * escala)
+        val origen = Offset((size.width - video.width) / 2, (size.height - video.height) / 2)
+        fun punto(a: PoseCuerpo.Articulacion) = pose.puntos[a]?.let { Offset(origen.x + it.x * video.width, origen.y + it.y * video.height) }
+        val huesos = PoseCuerpo.HUESOS.mapNotNull { (a, b) -> punto(a)?.let { pa -> punto(b)?.let { pb -> pa to pb } } }
+        for ((pa, pb) in huesos) drawLine(Color.Black.copy(alpha = 0.5f), pa, pb, 7.dp.toPx(), StrokeCap.Round)
+        for ((pa, pb) in huesos) drawLine(color, pa, pb, 4.dp.toPx(), StrokeCap.Round)
+        for (articulacion in PoseCuerpo.Articulacion.entries) {
+            val p = punto(articulacion) ?: continue
+            val hombro = articulacion == PoseCuerpo.Articulacion.HOMBRO_IZQ || articulacion == PoseCuerpo.Articulacion.HOMBRO_DER
+            val radio = (if (hombro) 8 else 4.5f).let { it.toFloat().dp.toPx() }
+            drawCircle(if (hombro) ColoresTF.Amarillo else Color.White, radio, p)
+            drawCircle(Color.Black, radio, p, style = Stroke(1.5.dp.toPx()))
+        }
+    }
 }
 
 private fun tienePermisoCamara(contexto: Context) =
@@ -293,7 +435,7 @@ private fun SinCamara(negado: Boolean, alPedir: () -> Unit) {
     ) {
         Text("📷", style = pirata(56))
         TextoContorno(
-            "Para contar tus lagartijas necesitamos ver tu cara con la cámara de enfrente. Nada se graba ni se guarda.",
+            "Para contar tus lagartijas necesitamos ver tus hombros y tus manos con la cámara de enfrente. Nada se graba ni se guarda.",
             arvo(18), ColoresTF.Blanco, Color.Black, 2.dp, alineacion = TextAlign.Center,
         )
         if (negado) {

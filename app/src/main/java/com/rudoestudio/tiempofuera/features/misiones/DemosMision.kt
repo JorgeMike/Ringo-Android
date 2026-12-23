@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.misiones
 
+import androidx.compose.foundation.layout.fillMaxHeight
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.fadeIn
@@ -96,7 +98,7 @@ internal fun DemoMision(mision: Mision, luchador: Int) = ConLetraFija {
         TipoMision.ACCIONES -> DemoAccionesVista(c, luchador)
         TipoMision.SECUENCIA -> DemoSecuenciaVista(c)
         TipoMision.ESCENA -> DemoEscenaVista()
-        TipoMision.LAGARTIJAS -> DemoLagartijasVista(c, luchador)
+        TipoMision.LAGARTIJAS -> DemoLagartijasVista(c)
         TipoMision.TOMAR_FOTO -> DemoTomarFotoVista(c)
         TipoMision.TRACKING -> DemoSeguimientoVista(mision, luchador)
         else -> Unit
@@ -381,24 +383,25 @@ private fun StickersDemo(f: DemoEscena.Fotograma, ancho: Dp, alto: Dp) {
 
 /** En iOS: `DemoLagartijasView`. */
 @Composable
-private fun DemoLagartijasVista(c: ConfiguracionMision, luchador: Int) = ReplicaDemo { t ->
+private fun DemoLagartijasVista(c: ConfiguracionMision) = ReplicaDemo { t ->
     val objetivo = c.repeticionesObjetivo?.takeIf { it > 0 } ?: if ((c.duracionSegundos ?: 0) > 0) null else 5
     val duracion = if (objetivo == null) c.duracionSegundos else null
     val f = DemoLagartijas.fotograma(t, objetivo, duracion)
     val borde = when (f.fase) {
-        SesionLagartijas.Estado.VERIFICANDO_SUPERFICIE -> Color.White
-        SesionLagartijas.Estado.SUPERFICIE_INVALIDA -> ColoresTF.Rojo
-        SesionLagartijas.Estado.LISTO, SesionLagartijas.Estado.COMPLETADO -> ColoresTF.Verde
-        SesionLagartijas.Estado.EN_PROGRESO -> if (f.cerca) ColoresTF.Verde else ColoresTF.Amarillo
+        SesionLagartijas.Estado.VERIFICANDO_POSICION -> Color.White
+        SesionLagartijas.Estado.POSICION_INVALIDA -> ColoresTF.Rojo
+        SesionLagartijas.Estado.LISTO, SesionLagartijas.Estado.COMPLETADO, SesionLagartijas.Estado.EN_PROGRESO -> ColoresTF.Verde
     }
+    val enCurso = f.fase == SesionLagartijas.Estado.EN_PROGRESO
     Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Box(Modifier.padding(top = 8.dp, bottom = 30.dp)) {
-            Box(Modifier.size(172.dp).offset(10.dp, 15.dp).rotate(-2f).background(Color.Black, DiagonalShape(18.dp)))
-            Box(
-                Modifier.size(172.dp).background(Color(0xFF2E2E2E)).clipToBounds().border(if (f.cerca) 5.dp else 3.dp, borde),
-                contentAlignment = Alignment.Center,
-            ) {
-                ImagenPixel(luchador, 110.dp, Modifier.graphicsLayer { val e = 0.7f + f.cercania.toFloat() * 0.75f; scaleX = e; scaleY = e })
+            Box(Modifier.size(132.dp, 176.dp).offset(10.dp, 15.dp).rotate(-2f).background(Color.Black, DiagonalShape(18.dp)))
+            // La cámara de pie (3:4): el piso abajo y, ya acomodado, el esqueleto haciendo lagartijas.
+            Box(Modifier.size(132.dp, 176.dp).background(Color(0xFF2E2E2E)).clipToBounds().border(if (enCurso) 5.dp else 3.dp, borde)) {
+                Box(Modifier.fillMaxWidth().fillMaxHeight(0.2f).align(Alignment.BottomCenter).background(Color(0xFF474747)))
+                if (f.fase != SesionLagartijas.Estado.VERIFICANDO_POSICION) {
+                    Esqueleto(DemoLagartijas.pose(f.bajada), Modifier.fillMaxSize())
+                }
             }
             ContadorLagartijas(
                 f.repeticiones, objetivo,

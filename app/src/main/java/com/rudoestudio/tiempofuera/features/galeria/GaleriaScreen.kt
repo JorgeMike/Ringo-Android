@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.galeria
 
+import com.rudoestudio.tiempofuera.features.misiones.DemoLagartijas
+import com.rudoestudio.tiempofuera.features.misiones.Esqueleto
 import com.rudoestudio.tiempofuera.features.home.EventoRachaPantalla
 import com.rudoestudio.tiempofuera.domain.perfil.OfertaReparacionRacha
 import com.rudoestudio.tiempofuera.domain.perfil.EventoRacha
@@ -458,6 +460,16 @@ fun GaleriaScreen(alVolver: () -> Unit) {
             resumen?.let { r ->
                 DialogoPantallaCompleta(alAtras = { resumen = null }) {
                     ResumenSemanalPantalla(r, imagenLuchador = "Ringo", nombreLuchador = "Ringo", alCerrar = { resumen = null })
+                }
+            }
+        }
+        Seccion("Esqueleto de lagartijas · M16.9") {
+            // Arriba (brazos estirados) y abajo (hombros a la altura de las manos), como lo dibuja la misión.
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                listOf(0.0 to ColoresTF.Verde, 1.0 to ColoresTF.Amarillo).forEach { (bajada, color) ->
+                    Box(Modifier.size(120.dp, 160.dp).background(Color(0xFF2E2E2E))) {
+                        Esqueleto(DemoLagartijas.pose(bajada), Modifier.fillMaxSize(), color)
+                    }
                 }
             }
         }

@@ -51,10 +51,10 @@ class PeleaMisionTest {
 
     @Test
     fun `iOS - las lagartijas avanzan por repeticiones o por tiempo`() {
-        val meta = SesionLagartijas(SesionLagartijas.Modo.Objetivo(4)).superficie(true).iniciar().repeticion()
+        val meta = SesionLagartijas(SesionLagartijas.Modo.Objetivo(4)).posicion(true).iniciar().repeticion()
         assertEquals(0.25f, meta.progreso, 0f)
         assertEquals(1f, meta.repeticion().repeticion().repeticion().progreso, 0f)
-        val tiempo = SesionLagartijas(SesionLagartijas.Modo.Duracion(60)).superficie(true).iniciar()
+        val tiempo = SesionLagartijas(SesionLagartijas.Modo.Duracion(60)).posicion(true).iniciar()
         assertEquals(0f, tiempo.progreso, 0f)
         assertEquals(0.05f, tiempo.segundo().segundo().segundo().progreso, 0.0001f)
     }

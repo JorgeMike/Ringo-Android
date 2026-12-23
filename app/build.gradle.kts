@@ -115,7 +115,7 @@ dependencies {
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.view)
-    implementation(libs.mlkit.rostros)
+    implementation(libs.mlkit.pose) // lagartijas viendo el cuerpo (M16.9)
     implementation(libs.androidx.exifinterface) // girar la foto de la misión de color (M6.8)
     implementation(libs.hilt.work)
     ksp(libs.hilt.work.compiler)
