@@ -131,10 +131,13 @@ data class Mision(
 
 data class ResultadoCompletarMision(
     val misionCompletada: Mision,
-    val misionReemplazo: Mision?,
     val racha: ResultadoActivarRacha,
     val recompensaOtorgada: RecompensaMision,
     val progresoLigaActualizado: ProgresoUsuarioLiga? = null,
+    /** Con esta misión se ganó la estelar (o quedó de antes): toca pegarle a la piñata de la semana. */
+    val golpePinataDisponible: Boolean = false,
+    /** La liga que subió de nivel con esta misión (solo la primera vez del día). En iOS: el aviso `ligaSubioDeNivel`. */
+    val ligaSubida: Int? = null,
 )
 
 data class RecompensaMisionPendiente(val racha: ResultadoActivarRacha, val recompensaMision: RecompensaMision)

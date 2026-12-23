@@ -100,7 +100,8 @@ fun MainScaffold(
             BannerSesionMision(alAbrir = { navController.navigate(MisionFlujo(it.id)) }, visible = enTab)
         },
         bottomBar = {
-            if (enTab) {
+            // Dentro de una liga no se ve: la pantalla es suya (como en iOS).
+            if (enTab && destino?.hasRoute(LigaNiveles::class) != true) {
                 val seleccionada = TabPrincipal.entries.indexOfFirst { tab -> destino?.hierarchy?.any { it.hasRoute(tab.claseRuta) } == true }
                 BarraNavegacionRingo(
                     pestanas = TabPrincipal.entries.map { PestanaBarra(it.etiqueta, it.icono) },
@@ -137,10 +138,7 @@ fun MainScaffold(
                     )
                 }
                 composable<LigaNiveles> {
-                    LigaNivelesScreen(
-                        alVolver = { navController.popBackStack() },
-                        alAbrirMision = { navController.navigate(MisionFlujo(it.id)) },
-                    )
+                    LigaNivelesScreen(alVolver = { navController.popBackStack() })
                 }
             }
             composable<Luchadores> { LuchadoresScreen() }
@@ -204,6 +202,11 @@ fun MainScaffold(
         }
     }
         // Celebraciones (racha, misión completada, sobres) encima de todo. En iOS: `.recompensaFlow`.
-        RecompensasEncima()
+        RecompensasEncima(
+            alAbrirLiga = { ligaId ->
+                navController.popBackStack<Inicio>(inclusive = false)
+                navController.navigate(LigaNiveles(ligaId, animarSubida = true)) { launchSingleTop = true }
+            },
+        )
     }
 }

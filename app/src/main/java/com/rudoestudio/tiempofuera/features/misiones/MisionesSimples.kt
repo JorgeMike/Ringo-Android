@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.misiones
 
+import com.rudoestudio.tiempofuera.domain.misiones.PeleaMision
+import com.rudoestudio.tiempofuera.domain.misiones.recompensaVisible
 import com.rudoestudio.tiempofuera.core.teclas.AlSubirVolumen
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.ANCHO_BOTON_L
 import androidx.compose.animation.core.LinearEasing
@@ -103,14 +105,12 @@ internal fun TiempoMision(mision: Mision, estado: EstadoFlujo, viewModel: Mision
     val segundos = RelojMision.segundosEnPantalla(mision, sesion, ahora)
     val vueltas = if (abierto && sesion != null) RelojMision.vueltas(mision, RelojMision.transcurrido(sesion, ahora)) else 0
     val progreso by animateFloatAsState(RelojMision.progreso(mision, sesion, ahora), tween(1_000, easing = LinearEasing), label = "reloj")
+    val enPelea = LocalPelea.current != null
+    PublicarProgresoPelea(PeleaMision.progresoConReloj(RelojMision.progreso(mision, sesion, ahora), terminada, vueltas))
 
     MisionLayout(contenido = {
-        Titulo("AL RING", "contra el reloj")
-        TextoContorno(
-            mision.descripcion, arvo(18), ColoresTF.Blanco, ColoresTF.Negro, 2.dp,
-            alineacion = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 32.dp, vertical = 12.dp),
-        )
+        // En pelea, el marcador de arriba ya dice contra quién y qué hacer.
+        if (!enPelea) Titulo("AL RING", "contra el reloj")
         Spacer(Modifier.weight(1f))
         Box(Modifier.size(260.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
@@ -213,7 +213,7 @@ internal fun RecompensaVueltas(mision: Mision, vueltas: Int, modifier: Modifier)
         },
         horizontalAlignment = Alignment.End,
     ) {
-        val r = mision.recompensa.multiplicada(vueltas)
+        val r = mision.recompensaVisible.multiplicada(vueltas)
         TextoContorno("x$vueltas", pirata(32), ColoresTF.Amarillo, ColoresTF.Negro, 2.dp, Modifier.rotate(-4f))
         SeccionRecompensas(r.puntosPoder, r.monedas, r.exp)
     }
@@ -303,6 +303,8 @@ internal fun AccionesMision(mision: Mision, luchador: Int?, alReclamar: () -> Un
     val objetivo = mision.configuracion.cantidadObjetivo ?: 5
     var cantidad by rememberSaveable { mutableIntStateOf(0) }
     val completado = cantidad >= objetivo
+    val enPelea = LocalPelea.current != null
+    PublicarProgresoPelea(cantidad / objetivo.coerceAtLeast(1).toFloat())
     // Solo Android: el botón de subir volumen también suma (sin ver la pantalla, p. ej. haciendo sentadillas).
     AlSubirVolumen(habilitado = !completado) {
         haptics.impacto(EstiloImpacto.LIGERO)
@@ -311,13 +313,13 @@ internal fun AccionesMision(mision: Mision, luchador: Int?, alReclamar: () -> Un
 
     ColumnaMision(Modifier.padding(bottom = 24.dp), Arrangement.spacedBy(28.dp)) {
         Spacer(Modifier.weight(1f))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            ImagenPixel(luchador ?: R.drawable.ringo, 120.dp, Modifier.rotate(-12f))
-            Titulo("Haz las", "repeticiones", Modifier.offset(x = (-40).dp))
+        if (!enPelea) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ImagenPixel(luchador ?: R.drawable.ringo, 120.dp, Modifier.rotate(-12f))
+                Titulo("Haz las", "repeticiones", Modifier.offset(x = (-40).dp))
+            }
+            Spacer(Modifier.weight(1f))
         }
-        Spacer(Modifier.weight(1f))
-        TextoConSombra(mision.titulo, pirata(38), colorSombra = ColoresTF.Celeste, alineacion = TextAlign.Center, modifier = Modifier.padding(horizontal = 16.dp))
-        Text(mision.descripcion, style = arvo(20), color = ColoresTF.Blanco, textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 24.dp))
         Row(
             Modifier
                 .graphicsLayer { scaleX = 1.25f; scaleY = 1.25f }

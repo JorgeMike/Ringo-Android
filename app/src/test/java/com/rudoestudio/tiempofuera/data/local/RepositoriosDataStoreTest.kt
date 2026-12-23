@@ -10,7 +10,7 @@ import com.rudoestudio.tiempofuera.data.configuracion.ConfiguracionGrupoAppsData
 import com.rudoestudio.tiempofuera.data.configuracion.ConfiguracionHabitoSuenoDataStore
 import com.rudoestudio.tiempofuera.domain.privacidad.TratamientoSensible
 import com.rudoestudio.tiempofuera.data.ligas.ProgresoMisionLigaDataStore
-import com.rudoestudio.tiempofuera.data.misiones.MisionesDiariasDataStore
+import com.rudoestudio.tiempofuera.data.misiones.JugadasMinijuegoDataStore
 import com.rudoestudio.tiempofuera.data.perfil.EstadisticasEjercicioDataStore
 import com.rudoestudio.tiempofuera.domain.configuracion.ConfiguracionGrupoApps
 import com.rudoestudio.tiempofuera.domain.configuracion.ConfiguracionHabitoSueno
@@ -44,24 +44,6 @@ class RepositoriosDataStoreTest {
 
     @After
     fun cerrar() = alcance.cancel()
-
-    @Test
-    fun `misiones diarias solo valen el dia en que se asignaron`() = runTest {
-        val repo = MisionesDiariasDataStore(almacen)
-        repo.guardarMisionesAsignadas(listOf(1001, 1002, 1003), hoy)
-        assertEquals(listOf(1001, 1002, 1003), repo.obtenerMisionesAsignadas(hoy))
-        assertNull(repo.obtenerMisionesAsignadas(hoy.plusDays(1)))
-    }
-
-    @Test
-    fun `sustituir mision la deja en el mismo lugar`() = runTest {
-        val repo = MisionesDiariasDataStore(almacen)
-        repo.guardarMisionesAsignadas(listOf(1001, 1002, 1003), hoy)
-        assertEquals(listOf(1001, 1040, 1003), repo.sustituirMision(1002, 1040, hoy))
-        assertEquals(listOf(1001, 1040, 1003), repo.obtenerMisionesAsignadas(hoy))
-        assertNull(repo.sustituirMision(9999, 1041, hoy))
-        assertNull(repo.sustituirMision(1001, 1041, hoy.plusDays(1)))
-    }
 
     @Test
     fun `progreso de misiones de liga se guarda, borra y limpia`() = runTest {
@@ -135,8 +117,8 @@ class RepositoriosDataStoreTest {
 
     @Test
     fun `un valor corrupto se trata como vacio, sin tronar`() = runTest {
-        datos.edit { it[stringPreferencesKey("misionesDiarias.seed")] = "{esto no es json" }
-        assertNull(MisionesDiariasDataStore(almacen).obtenerMisionesAsignadas(hoy))
+        datos.edit { it[stringPreferencesKey("minijuegos.jugadas")] = "{esto no es json" }
+        assertEquals(0, JugadasMinijuegoDataStore(almacen).jugadas(1036, hoy))
     }
 
     @Test

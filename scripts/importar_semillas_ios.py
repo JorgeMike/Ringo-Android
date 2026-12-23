@@ -3,7 +3,8 @@
 
 Uso: python3 scripts/importar_semillas_ios.py ../TiempoFuera-iOS/Ringo-iOS/Data/SeedData
 
-Genera `data/catalogo/Catalogo{Luchadores,Misiones,Ligas}.kt`. Si Jacobo agrega o
+Genera `data/catalogo/Catalogo{Luchadores,Misiones,Ligas,Carteleras}.kt` (los carteles no están en
+SeedData, sino en Domain/Entities/Carteleras). Si Jacobo agrega o
 corrige luchadores, misiones o ligas en iOS, se vuelve a correr y se revisa el diff.
 """
 import math
@@ -215,12 +216,41 @@ val CATALOGO_LIGAS: List<LigaDefinicion> = listOf(
 """
 
 
+def carteleras(carpeta: Path) -> str:
+    """`c(.apertura, 1001, rival: 5, "Título", "Lema")` de `CatalogoCarteleras`."""
+    texto = (carpeta.parent.parent / "Domain/Entities/Carteleras/CatalogoCarteleras.swift").read_text()
+    patron = r'\bc\(\.(\w+), (\d+), rival: (\d+), ("(?:[^"\\]|\\.)*"), ("(?:[^"\\]|\\.)*")\)'
+    carteles = re.findall(patron, texto)
+    # Si Jacobo cambia el formato, mejor tronar que perder carteles en silencio.
+    esperados = len(re.findall(r"\bc\(\.\w+,", texto))
+    if not carteles or len(carteles) != esperados:
+        sys.exit(f"CatalogoCarteleras: se leyeron {len(carteles)} de {esperados} carteles")
+    filas = "\n".join(
+        f"    CartelPelea(RolPelea.{snake(rol)}, {mision}, {rival}, {titulo}, {lema}),".replace("$", "\\$")
+        for rol, mision, rival, titulo, lema in carteles
+    )
+    return f"""package {PAQUETE}
+
+import com.rudoestudio.tiempofuera.domain.carteleras.CartelPelea
+import com.rudoestudio.tiempofuera.domain.carteleras.RolPelea
+
+// GENERADO por scripts/importar_semillas_ios.py desde iOS (CatalogoCarteleras).
+// No editar a mano: corregir en iOS y volver a correr el script.
+
+/** Un cartel por misión del catálogo diario: rol, misión, rival, título y lema. */
+val CATALOGO_CARTELERAS: List<CartelPelea> = listOf(
+{filas}
+)
+"""
+
+
 def main() -> None:
     carpeta = Path(sys.argv[1])
     DESTINO.mkdir(parents=True, exist_ok=True)
     (DESTINO / "CatalogoLuchadores.kt").write_text(luchadores(carpeta))
     (DESTINO / "CatalogoMisiones.kt").write_text(misiones(carpeta))
     (DESTINO / "CatalogoLigas.kt").write_text(ligas(carpeta))
+    (DESTINO / "CatalogoCarteleras.kt").write_text(carteleras(carpeta))
     print(f"Catálogos escritos en {DESTINO}")
 
 

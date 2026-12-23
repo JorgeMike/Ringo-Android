@@ -27,8 +27,10 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Sube el progreso local a la nube con reintentos (M1.5). En iOS solo se sincroniza con el
- * botón del perfil; aquí además corre sola cada 12 horas con internet.
+ * Sube el progreso local a la nube con reintentos (M1.5): al mandar la app a segundo plano
+ * (M16.13, como iOS) y cada 12 horas con internet. Solo sube si algo cambió desde la última
+ * subida confirmada, y no aplica la respuesta; la sincronización completa (que sí la aplica)
+ * es la del botón del perfil.
  *
  * La sincronización **sobrescribe** la nube con lo local, así que solo corre con sesión y
  * con el onboarding terminado: un teléfono recién instalado todavía no bajó el progreso
@@ -52,7 +54,7 @@ class SincronizacionWorker @AssistedInject constructor(
         // No lanza: si falla, se reintenta en la siguiente vuelta sin frenar el progreso.
         sincronizarHabitos.subirSiCorresponde()
         return try {
-            sincronizar()
+            sincronizar.subirSiHayCambios()
             Result.success()
         } catch (e: ErrorApi.NoAutenticado) {
             Result.failure() // sin sesión no hay a quién subirle nada; reintentar no sirve
@@ -85,17 +87,21 @@ class ProgramadorSincronizacion @Inject constructor(
         WorkManager.getInstance(contexto).enqueueUniquePeriodicWork(PERIODICA, ExistingPeriodicWorkPolicy.KEEP, trabajo)
     }
 
-    /** En cuanto haya internet (p. ej. al terminar el día o con el botón del perfil). */
-    fun sincronizarAhora() {
+    /**
+     * Al mandar la app a segundo plano (M16.13). En WorkManager y no en una corrutina: si el
+     * sistema mata el proceso o no hay internet, la subida espera y se hace después. Se encadena
+     * tras la que vaya en curso; cada una lee lo local al correr, así que la última sube lo último.
+     */
+    fun subirAlSalir() {
         val trabajo = OneTimeWorkRequestBuilder<SincronizacionWorker>()
             .setConstraints(conInternet)
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
             .build()
-        WorkManager.getInstance(contexto).enqueueUniqueWork(AHORA, ExistingWorkPolicy.REPLACE, trabajo)
+        WorkManager.getInstance(contexto).enqueueUniqueWork(AL_SALIR, ExistingWorkPolicy.APPEND_OR_REPLACE, trabajo)
     }
 
     private companion object {
         const val PERIODICA = "sincronizacion.periodica"
-        const val AHORA = "sincronizacion.ahora"
+        const val AL_SALIR = "sincronizacion.alSalir"
     }
 }

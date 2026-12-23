@@ -11,6 +11,9 @@ interface LuchadorRepository {
 
     suspend fun obtenerPorId(id: Int): Luchador?
 
+    /** La rareza del catálogo, no la que lleva hoy por su nivel; `null` si no está en el catálogo. */
+    suspend fun rarezaDeOrigen(id: Int): Rareza?
+
     /** Los que el usuario ya tiene (cantidad > 0). */
     suspend fun obtenerInventario(): List<Luchador>
 

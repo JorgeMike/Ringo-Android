@@ -22,6 +22,8 @@ class LuchadorRepositoryRoom @Inject constructor(
 
     override suspend fun obtenerPorId(id: Int): Luchador? = catalogo[id]?.con(dao.porId(id))
 
+    override suspend fun rarezaDeOrigen(id: Int): Rareza? = catalogo[id]?.rareza
+
     override suspend fun obtenerInventario(): List<Luchador> = obtenerTodos().filter { it.cantidad > 0 }
 
     override suspend fun recolectarLuchador(luchadorId: Int, nuevoNivel: Int) {

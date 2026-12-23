@@ -1,10 +1,8 @@
 package com.rudoestudio.tiempofuera.domain.ligas
 
 import com.rudoestudio.tiempofuera.domain.misiones.DivisionMision
-import com.rudoestudio.tiempofuera.domain.misiones.Mision
 
-// Ligas rediseñadas (M15.6, iOS 1.2): el camino partido en tramos con nombre, las misiones de
-// liga como botones que dicen qué hacer y las ligas que el usuario elige formar.
+// Ligas rediseñadas (M15.6, iOS 1.2): el camino partido en tramos con nombre y las ligas que el usuario elige formar.
 
 /**
  * Parte del camino de una liga: va del nivel siguiente a una barrera hasta la próxima barrera.
@@ -59,7 +57,7 @@ data class TramoLiga(val nombre: String, val niveles: IntRange) {
 object LigasDesbloqueadas {
     /** Para quien ya tenía avance (terminó el onboarding antes de poder elegir, o regresa con su cuenta). */
     fun conAvance(progresos: List<ProgresoUsuarioLiga>): Set<Int> =
-        progresos.filter { it.totalExp > 0 }.map { it.ligaId }.toSet()
+        progresos.filter { it.totalExp > 0 || it.nivelActualId > 1 }.map { it.ligaId }.toSet()
 
     /** Lo que sale marcado al elegir hábitos: las ligas de sus divisiones más las que ya tienen avance. */
     fun preseleccion(divisiones: Set<DivisionMision>, progresos: List<ProgresoUsuarioLiga>): Set<Int> =
@@ -75,6 +73,9 @@ val DivisionMision.ligaId: Int?
         DivisionMision.EJERCICIO -> 4
         DivisionMision.CONECTAR, DivisionMision.JUEGOS_MENTALES, DivisionMision.PROGRESO_PERSONAL -> null
     }
+
+/** La actividad de una liga: su ícono es el de la liga. En iOS: `DivisionMision.deLiga`. */
+fun DivisionMision.Companion.deLiga(ligaId: Int): DivisionMision? = DivisionMision.entries.firstOrNull { it.ligaId == ligaId }
 
 /** Las ligas (hábitos) que el usuario eligió formar. En iOS: `LigasDesbloqueadasRepositoryProtocol`. */
 interface LigasDesbloqueadasRepository {
@@ -96,45 +97,4 @@ suspend fun LigasDesbloqueadasRepository.cargarOMigrar(ligas: List<Liga>, progre
     val desbloqueadas = LigasDesbloqueadas.conAvance(ligas.mapNotNull { progresos.obtenerProgreso(it.id) })
     guardar(desbloqueadas)
     return desbloqueadas
-}
-
-/**
- * Cómo se presenta cada misión fija de liga en su botón: qué hacer ("LEE 5 MIN") y cuánta EXP
- * paga. Las misiones de liga nunca cambian, así que el texto corto se escribe a mano. En iOS:
- * `PresentacionMisionLiga` (BotonMisionLiga.swift).
- */
-data class PresentacionMisionLiga(
-    val accion: String,
-    val division: DivisionMision,
-    /** Cada cuánto paga, si paga por repetición ("por cada 5 min"); `null` si paga una vez. */
-    val unidad: String?,
-) {
-    fun pago(exp: Int, seCuentaSola: Boolean): String {
-        val base = listOfNotNull("+$exp EXP", unidad).joinToString(" ")
-        return if (seCuentaSola) "Se cuenta sola · $base" else base
-    }
-
-    companion object {
-        fun para(mision: Mision): PresentacionMisionLiga =
-            CATALOGO[mision.id] ?: PresentacionMisionLiga(mision.titulo.uppercase(), mision.division ?: DivisionMision.EJERCICIO, null)
-
-        private val CATALOGO = mapOf(
-            // La llave del Saber
-            101 to PresentacionMisionLiga("LEE 5 MIN", DivisionMision.LECTURA, "por cada 5 min"),
-            103 to PresentacionMisionLiga("MEMORIZA LA SECUENCIA", DivisionMision.LECTURA, null),
-            102 to PresentacionMisionLiga("USA APPS EDUCATIVAS", DivisionMision.LECTURA, "cada 5 min"),
-            // Fuera de las cuerdas
-            201 to PresentacionMisionLiga("ENTRENA 15 MIN", DivisionMision.DEJAR_CELULAR, "por cada 15 min"),
-            203 to PresentacionMisionLiga("BUSCA ALGO VERDE", DivisionMision.DEJAR_CELULAR, null),
-            204 to PresentacionMisionLiga("1 H SIN DISTRACCIONES", DivisionMision.DEJAR_CELULAR, "por hora"),
-            // Alianza del Ring
-            301 to PresentacionMisionLiga("MEDITA 5 MIN", DivisionMision.BIENESTAR_MENTAL, "por cada 5 min"),
-            302 to PresentacionMisionLiga("MEMORIZA LA ESCENA", DivisionMision.BIENESTAR_MENTAL, null),
-            303 to PresentacionMisionLiga("ESCRIBE 5 MIN", DivisionMision.BIENESTAR_MENTAL, null),
-            // Guerreros del Sol
-            404 to PresentacionMisionLiga("CORRE 1 KM", DivisionMision.EJERCICIO, null),
-            402 to PresentacionMisionLiga("HAZ LAGARTIJAS", DivisionMision.EJERCICIO, "por lagartija"),
-            403 to PresentacionMisionLiga("ENTRENA 45 MIN", DivisionMision.EJERCICIO, null),
-        )
-    }
 }

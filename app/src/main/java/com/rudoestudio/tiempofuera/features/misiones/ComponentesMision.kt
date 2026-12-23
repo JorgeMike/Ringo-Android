@@ -118,14 +118,16 @@ data class AvisoMision(val titulo: String, val detalle: String? = null, val colo
             EstadoSecuencia.COMPLETADO -> AvisoMision("¡LO LOGRASTE!", color = ColoresTF.Verde)
         }
 
-        /** En iOS: `AvisoMision.lagartijas(estado:porTiempo:repeticiones:)`. */
-        fun lagartijas(estado: SesionLagartijas.Estado, porTiempo: Boolean, repeticiones: Int) = when (estado) {
-            SesionLagartijas.Estado.VERIFICANDO_SUPERFICIE -> AvisoMision("BUSCANDO SUPERFICIE", "Deja tu celular sobre algo plano", ColoresTF.AzulNoche)
-            SesionLagartijas.Estado.SUPERFICIE_INVALIDA -> AvisoMision("¡NO ESTÁ PLANO!", "Colócalo sobre una superficie plana para continuar", ColoresTF.Rojo)
-            SesionLagartijas.Estado.LISTO -> AvisoMision("¡TODO LISTO!", "Comienza cuando quieras", ColoresTF.Verde)
-            SesionLagartijas.Estado.EN_PROGRESO ->
-                if (porTiempo) AvisoMision("¡TODAS LAS QUE PUEDAS!", "Antes de que se acabe el tiempo", ColoresTF.Amarillo)
-                else AvisoMision("¡VAMOS, TÚ PUEDES!", color = ColoresTF.Amarillo)
+        /** En iOS: `AvisoMision.lagartijas(estado:porTiempo:repeticiones:cuerpoVisible:)`. */
+        fun lagartijas(estado: SesionLagartijas.Estado, porTiempo: Boolean, repeticiones: Int, cuerpoVisible: Boolean = true) = when (estado) {
+            SesionLagartijas.Estado.VERIFICANDO_POSICION -> AvisoMision("PARA TU CELULAR", "Déjalo de pie en el piso, recargado en una pared", ColoresTF.AzulNoche)
+            SesionLagartijas.Estado.POSICION_INVALIDA -> AvisoMision("¡PONLO DE PIE!", "Recárgalo en la pared para que quede derecho", ColoresTF.Rojo)
+            SesionLagartijas.Estado.LISTO -> AvisoMision("¡TODO LISTO!", "Presiona comenzar y ponte frente a él, a un metro", ColoresTF.Verde)
+            SesionLagartijas.Estado.EN_PROGRESO -> when {
+                !cuerpoVisible -> AvisoMision("NO TE VEO", "Que se vean tus hombros y tus manos", ColoresTF.Rojo)
+                porTiempo -> AvisoMision("¡TODAS LAS QUE PUEDAS!", "Baja los hombros hasta tus manos", ColoresTF.Amarillo)
+                else -> AvisoMision("¡VAMOS, TÚ PUEDES!", "Baja los hombros hasta tus manos", ColoresTF.Amarillo)
+            }
             SesionLagartijas.Estado.COMPLETADO ->
                 if (porTiempo) AvisoMision("¡SE ACABÓ EL TIEMPO!", "Hiciste $repeticiones ${if (repeticiones == 1) "repetición" else "repeticiones"}", ColoresTF.Verde)
                 else AvisoMision("¡META ALCANZADA!", color = ColoresTF.Verde)

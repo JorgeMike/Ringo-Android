@@ -54,6 +54,8 @@ data class OjosLuchador(val ojos: List<Pair<Float, Float>>) {
 
         val TABLA: Map<String, OjosLuchador> = mapOf(
             "Ringo" to ojos(10f, 16.5f, 22f, 16.5f),
+            // La de la semana, ya golpeada; con el nombre que tiene en `AssetsIos`.
+            "piñata" to ojos(11.5f, 16f, 22.5f, 16f),
             "El Dummy" to ojos(12f, 16f, 21f, 16f),
             "Fénix" to ojos(10f, 17.5f, 22.5f, 18.5f),
             // Tercer ojo en la frente.

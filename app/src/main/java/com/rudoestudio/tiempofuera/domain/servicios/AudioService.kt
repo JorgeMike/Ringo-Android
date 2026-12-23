@@ -16,6 +16,9 @@ enum class Sonido(
     /** "Ding-ding" corto del ring: solo al empezar cada round de la pelea. */
     CAMPANA(listOf("campana_corta")),
 
+    /** Tres campanadas largas: el K.O. de la misión. */
+    CAMPANA_KO(listOf("campana_ringo")),
+
     /** Golpe que conectas en la pelea. */
     GOLPE(listOf("foley_combat_stylized_fist_punch_03"), variaVolumen = true),
 

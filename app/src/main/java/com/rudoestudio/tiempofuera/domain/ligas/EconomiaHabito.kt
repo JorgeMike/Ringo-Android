@@ -1,49 +1,13 @@
 package com.rudoestudio.tiempofuera.domain.ligas
 
 import java.time.LocalDate
-import kotlin.math.max
-import kotlin.math.min
 
 // Economía de hábitos de iOS 1.2 (fases 1 y 2 de `docs/plan-accion-habitos.md` en el repo de
 // iOS): la constancia vale más que un atracón y el progreso de una liga nunca se detiene.
 
 /**
- * Cuánto vale el EXP de una liga según lo que ya ganaste ese día. En iOS: `RendimientoDiario`.
- */
-object RendimientoDiario {
-    /**
-     * Tramos del día en EXP sin descuento: los primeros 45 valen 100 %, los siguientes 45 valen
-     * 50 % y de ahí en adelante 10 %. 45 EXP ≈ 15 min de hábito activo.
-     */
-    val tramos: List<Pair<Double, Double>> = listOf(45.0 to 1.0, 90.0 to 0.5, Double.POSITIVE_INFINITY to 0.1)
-
-    /** Lo mínimo que da el primer hábito del día en una liga (≈ 5 min): el día que cumples siempre avanzas. */
-    const val MINIMO_PRIMER_HABITO = 15.0
-
-    /**
-     * EXP que de verdad se suma a la liga.
-     * @param bruta lo que paga la misión.
-     * @param yaGanadoHoy EXP sin descuento que ya se ganó hoy en esa liga.
-     */
-    fun expOtorgada(bruta: Double, yaGanadoHoy: Double): Double {
-        var desde = max(yaGanadoHoy, 0.0)
-        var restante = max(bruta, 0.0)
-        var total = 0.0
-        for ((hasta, factor) in tramos) {
-            if (restante <= 0 || desde >= hasta) continue
-            val cabe = min(restante, hasta - desde)
-            total += cabe * factor
-            desde += cabe
-            restante -= cabe
-        }
-        val esPrimeroDelDia = yaGanadoHoy <= 0 && bruta > 0
-        return if (esPrimeroDelDia) max(total, MINIMO_PRIMER_HABITO) else total
-    }
-}
-
-/**
- * El EXP sin descuento que se ganó cada día en cada liga. De ahí salen el rendimiento del día,
- * la racha por liga y la constancia de las barreras. En iOS: `ExpDiariaLigaRepositoryProtocol`.
+ * El EXP sin descuento que se ganó cada día en cada liga. De ahí salen si la
+ * liga ya subió hoy, la racha por liga y la constancia de las barreras. En iOS: `ExpDiariaLigaRepositoryProtocol`.
  */
 interface ExpDiariaLigaRepository {
     suspend fun ganado(ligaId: Int, dia: LocalDate): Double

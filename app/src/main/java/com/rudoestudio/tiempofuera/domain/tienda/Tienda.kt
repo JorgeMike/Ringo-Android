@@ -28,6 +28,9 @@ data class TiempoExtra(val nombre: String, val descripcion: String, val segundos
 
 enum class ResultadoCompraTiempoExtra { PROTECTOR_CONSUMIDO, RACHA_PERDIDA }
 
+/** Protector de racha a la venta: salva la racha un día sin actividad (M16.14). En iOS: `ProtectorRachaTienda`. */
+data class ProtectorRachaTienda(val precioEnergia: Int)
+
 /**
  * Bloqueo que se puede levantar comprando tiempo extra: el horario de sueño o el límite
  * del día de un grupo. En iOS: `BloqueoTiempoExtra`.
@@ -84,6 +87,9 @@ object CatalogoTienda {
             imagen = "pinata",
         )
     }
+
+    /** Algo más que un día de ingreso típico: salvar la racha debe costar, pero menos que repararla (200–1,500). */
+    val protectorRacha = ProtectorRachaTienda(precioEnergia = 400)
 
     /** Probabilidad de cada rareza en los sobres de la piñata. */
     val pesosRarezaPinata: Map<Rareza, Double> = mapOf(

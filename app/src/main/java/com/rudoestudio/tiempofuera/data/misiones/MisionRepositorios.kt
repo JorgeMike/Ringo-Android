@@ -1,6 +1,8 @@
 package com.rudoestudio.tiempofuera.data.misiones
 
+import com.rudoestudio.tiempofuera.domain.misiones.JugadasMinijuegoRepository
 import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import java.time.Instant
 import com.rudoestudio.tiempofuera.domain.misiones.EsperaMisionesRepository
@@ -8,10 +10,8 @@ import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_MISIONES_ANDROID
 import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_MISIONES_DIARIAS
 import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_MISIONES_LIGA
 import com.rudoestudio.tiempofuera.data.local.AlmacenJson
-import com.rudoestudio.tiempofuera.data.local.MisionesAsignadasGuardadas
 import com.rudoestudio.tiempofuera.domain.misiones.Mision
 import com.rudoestudio.tiempofuera.domain.misiones.MisionRepository
-import com.rudoestudio.tiempofuera.domain.misiones.MisionesDiariasRepository
 import java.time.LocalDate
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -37,33 +37,6 @@ class MisionRepositoryCatalogo @Inject constructor() : MisionRepository {
     }
 }
 
-/** En iOS: `InUserDefaultsMisionesDiariasRepository`. */
-@Singleton
-class MisionesDiariasDataStore @Inject constructor(
-    private val almacen: AlmacenJson,
-) : MisionesDiariasRepository {
-
-    override suspend fun obtenerMisionesAsignadas(fecha: LocalDate): List<Int>? =
-        almacen.leer(CLAVE, MisionesAsignadasGuardadas.serializer())?.takeIf { it.dia == fecha }?.misionesIds
-
-    override suspend fun sustituirMision(idMisionCompletada: Int, idMisionNueva: Int, fecha: LocalDate): List<Int>? {
-        val actuales = obtenerMisionesAsignadas(fecha) ?: return null
-        val indice = actuales.indexOf(idMisionCompletada).takeIf { it >= 0 } ?: return null
-        // Mismo lugar exacto: la tarjeta nueva aparece donde estaba la completada.
-        val nuevas = actuales.toMutableList().apply { this[indice] = idMisionNueva }
-        guardarMisionesAsignadas(nuevas, fecha)
-        return nuevas
-    }
-
-    override suspend fun guardarMisionesAsignadas(ids: List<Int>, fecha: LocalDate) {
-        almacen.escribir(CLAVE, MisionesAsignadasGuardadas.serializer(), MisionesAsignadasGuardadas(fecha.toString(), ids))
-    }
-
-    private companion object {
-        const val CLAVE = "misionesDiarias.seed"
-    }
-}
-
 /**
  * Cuándo se completó por última vez cada misión con espera, en milisegundos por id. Misma
  * llave que iOS. En iOS: `EsperaMisionesRepository` (UserDefaults).
@@ -85,5 +58,31 @@ class EsperaMisionesDataStore @Inject constructor(
     private companion object {
         const val CLAVE = "misiones.ultimaVezCompletada"
         val SERIALIZADOR = MapSerializer(String.serializer(), Long.serializer())
+    }
+}
+
+@Serializable
+data class JugadasMinijuegoGuardadas(val dia: String, val conteo: Map<String, Int> = emptyMap())
+
+/** Solo guarda el conteo del día en curso. En iOS: `JugadasMinijuegoRepository`. */
+@Singleton
+class JugadasMinijuegoDataStore @Inject constructor(
+    private val almacen: AlmacenJson,
+) : JugadasMinijuegoRepository {
+
+    override suspend fun jugadas(misionId: Int, dia: LocalDate): Int =
+        almacen.leer(CLAVE, JugadasMinijuegoGuardadas.serializer()).delDia(dia)[misionId.toString()] ?: 0
+
+    override suspend fun registrar(misionId: Int, dia: LocalDate) =
+        almacen.actualizar(CLAVE, JugadasMinijuegoGuardadas.serializer()) { guardadas ->
+            val conteo = guardadas.delDia(dia)
+            val id = misionId.toString()
+            JugadasMinijuegoGuardadas(dia.toString(), conteo + (id to (conteo[id] ?: 0) + 1))
+        }
+
+    private fun JugadasMinijuegoGuardadas?.delDia(dia: LocalDate) = this?.takeIf { it.dia == dia.toString() }?.conteo.orEmpty()
+
+    private companion object {
+        const val CLAVE = "minijuegos.jugadas"
     }
 }

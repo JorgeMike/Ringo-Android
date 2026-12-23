@@ -84,6 +84,8 @@ internal fun TomarFotoMision(mision: Mision, luchador: Int?, alReclamar: () -> U
     val uri = remember { FileProvider.getUriForFile(contexto, "${contexto.packageName}.archivos", archivo) }
     val completado = (foto?.porcentaje ?: 0.0) >= AnalizadorColor.UMBRAL
 
+    PublicarProgresoPelea(if (completado) 1f else 0f)
+
     val tomar = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         if (!ok) return@rememberLauncherForActivityResult
         analizando = true
@@ -117,14 +119,16 @@ internal fun TomarFotoMision(mision: Mision, luchador: Int?, alReclamar: () -> U
     )
 
     MisionLayout(espaciado = 20.dp, contenido = {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TituloBuscaObjetos(Modifier.offset(x = 24.dp))
-            ImagenPixel(luchador ?: R.drawable.ringo, 120.dp, Modifier.rotate(8f))
+        if (LocalPelea.current == null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TituloBuscaObjetos(Modifier.offset(x = 24.dp))
+                ImagenPixel(luchador ?: R.drawable.ringo, 120.dp, Modifier.rotate(8f))
+            }
+            TextoConSombra(
+                "Busca algo ${(mision.configuracion.colorObjetivo ?: "Negro").lowercase()}", arvo(18), colorSombra = ColoresTF.Azul,
+                alineacion = TextAlign.Center, modifier = Modifier.padding(horizontal = 24.dp),
+            )
         }
-        TextoConSombra(
-            mision.descripcion, arvo(18), colorSombra = ColoresTF.Azul,
-            alineacion = TextAlign.Center, modifier = Modifier.padding(horizontal = 24.dp),
-        )
         Spacer(Modifier.weight(1f))
         Box(Modifier.padding(bottom = 28.dp)) {
             Box(Modifier.size(280.dp).offset(10.dp, 15.dp).rotate(-2f).background(Color.Black, DiagonalShape(18.dp)))

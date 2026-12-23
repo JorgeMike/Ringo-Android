@@ -13,10 +13,6 @@ object JuegoSecuencia {
     const val LONGITUD_BASE = 3
     const val INCREMENTO_POR_RONDA = 1
 
-    /** Cuánto dura encendido un tambor y cada cuánto se enciende el siguiente (ms). */
-    const val ENCENDIDO_MS = 450L
-    const val ENTRE_PASOS_MS = 650L
-
     private const val SEGUNDOS_POR_PASO_BASE = 2.0
     private const val REDUCCION_POR_RONDA = 0.3
     private const val SEGUNDOS_POR_PASO_MINIMO = 0.8
@@ -24,15 +20,13 @@ object JuegoSecuencia {
 
     /**
      * Las rondas de la misión, al azar: cada una es una lista de índices de tambor (desde 0).
-     * La semilla de iOS ya no trae las secuencias; solo cuántas y cuántos tambores.
+     * La semilla de iOS ya no trae las secuencias; solo cuántas y cuántos tambores. El largo y los
+     * tambores suben con la práctica ([DificultadMinijuego]).
      */
-    fun generar(mision: Mision, azar: Random = Random.Default): List<List<Int>> {
+    fun generar(mision: Mision, dificultad: DificultadMinijuego.Secuencia, azar: Random = Random.Default): List<List<Int>> {
         val rondas = mision.configuracion.numSecuencias ?: 2
-        val tambores = (mision.configuracion.numTambores ?: 4).coerceAtLeast(1)
-        return List(rondas) { ronda -> List(LONGITUD_BASE + ronda * INCREMENTO_POR_RONDA) { azar.nextInt(tambores) } }
+        return List(rondas) { ronda -> List(dificultad.longitudBase + ronda * INCREMENTO_POR_RONDA) { azar.nextInt(dificultad.numeroTambores) } }
     }
-
-    fun numeroTambores(mision: Mision): Int = (mision.configuracion.numTambores ?: 4).coerceAtLeast(1)
 
     /** Segundos para repetir una ronda: cada ronda hay menos tiempo por paso, hasta un mínimo. */
     fun tiempoLimite(pasos: Int, ronda: Int): Double {
@@ -98,8 +92,8 @@ object JuegoEscena {
     /** Segundos para memorizar: 2 + medio segundo por sticker, máximo 7. */
     fun tiempoMemorizar(cantidad: Int): Int = minOf(7, ceil(2.0 + cantidad * 0.5).toInt())
 
-    /** Segundos para acomodar: 4 + 2 por sticker, máximo 25. */
-    fun tiempoColocar(cantidad: Int): Int = minOf(25, ceil(4.0 + cantidad * 2.0).toInt())
+    /** Segundos para acomodar: 4 + 2 por sticker, sin tope: lo que se mide es la memoria, no la prisa. */
+    fun tiempoColocar(cantidad: Int): Int = ceil(4.0 + cantidad * 2.0).toInt()
 
     /** Lo que suelta el usuario se queda dentro del marco. */
     fun acotar(punto: PuntoEscena) = PuntoEscena(punto.x.coerceIn(X_MIN, X_MAX), punto.y.coerceIn(Y_MIN, Y_MAX))

@@ -35,4 +35,12 @@ class PresentadorRecompensasTest {
         advanceUntilIdle()
         assertEquals(flujo, presentador.flujo.value)
     }
+
+    @Test
+    fun `la liga por abrir es solo de la mision que se festeja`() {
+        presentador.presentar(flujo, ligaSubida = 2)
+        assertEquals(2, presentador.ligaSubida)
+        presentador.presentar(flujo)
+        assertNull(presentador.ligaSubida)
+    }
 }

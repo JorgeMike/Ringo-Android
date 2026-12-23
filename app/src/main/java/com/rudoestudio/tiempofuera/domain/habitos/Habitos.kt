@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.domain.habitos
 
+import com.rudoestudio.tiempofuera.domain.carteleras.EstadoCartelera
+import com.rudoestudio.tiempofuera.domain.carteleras.PinataSemanal
 import com.rudoestudio.tiempofuera.domain.luchadores.Rareza
 import com.rudoestudio.tiempofuera.domain.misiones.Mision
 import java.time.LocalDate
@@ -138,6 +140,9 @@ data class EstadoEngagement(
      * flujo): la tienda los vuelve a ofrecer (M15.15).
      */
     val sobresPendientes: List<Rareza> = emptyList(),
+    /** La función del día: qué se ofreció y qué se ganó (M16.2). */
+    val cartelera: EstadoCartelera? = null,
+    val pinataSemanal: PinataSemanal? = null,
 ) {
     data class SugerenciaDelDia(val fecha: LocalDate, val sugerencia: Sugerencia, val respondida: Boolean = false)
 

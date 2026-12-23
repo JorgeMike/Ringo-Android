@@ -1,5 +1,12 @@
 package com.rudoestudio.tiempofuera.features.galeria
 
+import com.rudoestudio.tiempofuera.features.misiones.DemoLagartijas
+import com.rudoestudio.tiempofuera.features.misiones.Esqueleto
+import com.rudoestudio.tiempofuera.features.home.EventoRachaPantalla
+import com.rudoestudio.tiempofuera.domain.perfil.OfertaReparacionRacha
+import com.rudoestudio.tiempofuera.domain.perfil.EventoRacha
+import com.rudoestudio.tiempofuera.features.privacidad.PeticionConsentimiento
+import com.rudoestudio.tiempofuera.domain.privacidad.TratamientoSensible
 import com.rudoestudio.tiempofuera.domain.ligas.RecompensaNivel
 import com.rudoestudio.tiempofuera.features.ligas.VueloDePremios
 import com.rudoestudio.tiempofuera.features.ligas.AnimacionCobro
@@ -328,6 +335,18 @@ fun GaleriaScreen(alVolver: () -> Unit) {
             )
         }
 
+        Seccion("Consentimiento · M16.16") {
+            // Solo para ver: no guarda la autorización.
+            var tratamiento by remember { mutableStateOf<TratamientoSensible?>(null) }
+            var visto by remember { mutableStateOf(TratamientoSensible.LAGARTIJAS) }
+            TratamientoSensible.entries.forEach { t ->
+                BotonLCompacto(ColoresTF.Celeste, t.name, escala = 0.8f, alTocar = { visto = t; tratamiento = t })
+            }
+            PopupRingo(tratamiento != null, "Tu privacidad", alCerrar = { tratamiento = null }) {
+                PeticionConsentimiento(visto, autorizando = false, fallo = false, alAutorizar = { tratamiento = null }, alRechazar = { tratamiento = null })
+            }
+        }
+
         Seccion("Paneles · M15.2") {
             TituloGrande("Título grande", 36)
             EtiquetaIrregular("Resumen")
@@ -417,26 +436,56 @@ fun GaleriaScreen(alVolver: () -> Unit) {
         }
         Seccion("Hábitos · M15.11") {
             var sugerencia by remember { mutableStateOf<Sugerencia?>(null) }
-            var resumen by remember { mutableStateOf(false) }
+            var resumen by remember { mutableStateOf<ResumenSemanal?>(null) }
             listOf(
                 Sugerencia(TipoSugerencia.BAJAR_LIMITE, nuevoLimiteMinutos = 105, otorgaSobre = true),
                 Sugerencia(TipoSugerencia.SUBIR_LIMITE, nuevoLimiteMinutos = 135),
                 Sugerencia(TipoSugerencia.ADELANTAR_SUENO),
                 Sugerencia(TipoSugerencia.HORA_DIFICIL, hora = 22),
             ).forEach { s -> BotonLCompacto(ColoresTF.Celeste, s.titulo.uppercase(), escala = 0.8f, alTocar = { sugerencia = s }) }
-            BotonLCompacto(ColoresTF.Amarillo, "RESUMEN SEMANAL", escala = 0.8f, alTocar = { resumen = true })
+            // Los cuatro carteles del resumen (M16.11): ganaste, revancha, empate y primera semana.
+            listOf(
+                "RESUMEN · GANASTE" to 790, "RESUMEN · REVANCHA" to 500, "RESUMEN · EMPATE" to 640, "RESUMEN · PRIMERA" to null,
+            ).forEach { (nombre, anterior) ->
+                BotonLCompacto(ColoresTF.Amarillo, nombre, escala = 0.8f, alTocar = {
+                    resumen = ResumenSemanal(LocalDate.now(), 640, anterior, diasSinLimite = 5, diasConDatos = 7, mejorDia = LocalDate.now().minusDays(3), diasRacha = 6)
+                })
+            }
             val actual = recordarUltimo(sugerencia)
             PopupRingo(sugerencia != null, actual?.titulo.orEmpty(), alCerrar = { sugerencia = null }) {
                 actual?.let {
                     SugerenciaTarjeta(it, TipoPersonalidad.EXPLORADOR, null, null, false, alAceptar = { sugerencia = null }, alRechazar = { sugerencia = null })
                 }
             }
-            if (resumen) {
-                DialogoPantallaCompleta(alAtras = { resumen = false }) {
-                    ResumenSemanalPantalla(
-                        ResumenSemanal(LocalDate.now(), 640, 790, diasSinLimite = 5, diasConDatos = 7, mejorDia = LocalDate.now().minusDays(3), diasRacha = 6),
-                        luchador = null, nombreLuchador = "Ringo", alCerrar = { resumen = false },
-                    )
+            resumen?.let { r ->
+                DialogoPantallaCompleta(alAtras = { resumen = null }) {
+                    ResumenSemanalPantalla(r, imagenLuchador = "Ringo", nombreLuchador = "Ringo", alCerrar = { resumen = null })
+                }
+            }
+        }
+        Seccion("Esqueleto de lagartijas · M16.9") {
+            // Arriba (brazos estirados) y abajo (hombros a la altura de las manos), como lo dibuja la misión.
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                listOf(0.0 to ColoresTF.Verde, 1.0 to ColoresTF.Amarillo).forEach { (bajada, color) ->
+                    Box(Modifier.size(120.dp, 160.dp).background(Color(0xFF2E2E2E))) {
+                        Esqueleto(DemoLagartijas.pose(bajada), Modifier.fillMaxSize(), color)
+                    }
+                }
+            }
+        }
+        Seccion("Evento de racha · M16.11") {
+            // Solo para ver: reparar no cobra nada.
+            var evento by remember { mutableStateOf<Pair<EventoRacha, OfertaReparacionRacha?>?>(null) }
+            listOf(
+                "PERDIDA" to (EventoRacha.Perdida(12) to null),
+                "PERDIDA · NO ALCANZA" to (EventoRacha.Perdida(12) to OfertaReparacionRacha(12, 600, 450)),
+                "PERDIDA · ALCANZA" to (EventoRacha.Perdida(12) to OfertaReparacionRacha(12, 600, 900)),
+                "SALVADA · SIN PROTECTORES" to (EventoRacha.Salvada(12, 1, 0) to null),
+                "SALVADA · QUEDAN 2" to (EventoRacha.Salvada(12, 1, 2) to null),
+            ).forEach { (nombre, e) -> BotonLCompacto(ColoresTF.Celeste, nombre, escala = 0.8f, alTocar = { evento = e }) }
+            evento?.let { (e, oferta) ->
+                DialogoPantallaCompleta(alAtras = { evento = null }) {
+                    EventoRachaPantalla(e, oferta, reparando = false, alReparar = { evento = null }, alCerrar = { evento = null })
                 }
             }
         }

@@ -1,5 +1,14 @@
 package com.rudoestudio.tiempofuera.features.misiones
 
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.CompositionLocalProvider
+import com.rudoestudio.tiempofuera.domain.carteleras.instruccionCorta
+import com.rudoestudio.tiempofuera.domain.luchadores.TonoPiel
+import com.rudoestudio.tiempofuera.domain.misiones.descripcionVisible
+import com.rudoestudio.tiempofuera.domain.misiones.recompensaVisible
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.PanelIrregular
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.ui.layout.layout
@@ -88,7 +97,10 @@ fun MisionFlujoScreen(
 ) {
     val estado by viewModel.estado.collectAsStateWithLifecycle()
     val consentimiento: ConsentimientoViewModel = hiltViewModel()
-    LaunchedEffect(estado.reclamada, estado.abandonada) { if (estado.reclamada || estado.abandonada) alCerrar() }
+    val pelea = remember { EstadoPelea() }
+    // En pelea, rendirse no cierra de golpe: primero noquean a tu luchador.
+    val rendido = estado.abandonada && estado.rival != null
+    LaunchedEffect(estado.reclamada, estado.abandonada) { if (estado.reclamada || (estado.abandonada && !rendido)) alCerrar() }
     BackHandler(onBack = alCerrar)
 
     FondoMision {
@@ -105,11 +117,26 @@ fun MisionFlujoScreen(
                         if (tratamiento == null) viewModel.comenzar() else consentimiento.pedir(tratamiento) { viewModel.comenzar() }
                     }
                 } else {
-                    ContenidoMision(mision, estado, viewModel, alElegirApps)
+                    val rival = estado.rival
+                    if (rival == null) {
+                        ContenidoMision(mision, estado, viewModel, alElegirApps)
+                    } else {
+                        CompositionLocalProvider(LocalPelea provides pelea) {
+                            ContenidoMision(mision, estado, viewModel, alElegirApps) {
+                                MarcadorPelea(
+                                    rival, mision.instruccionCorta, TonoPiel.para(estado.usuario?.nombre.orEmpty()), pelea,
+                                    Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp),
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
         BotonRegresar(alCerrar, Modifier.safeDrawingPadding().padding(start = 6.dp, top = 6.dp))
+        // La previa ya muestra el título en grande; dentro de la misión basta con recordarlo aquí (M16.10).
+        if (estado.tutorialVisto) estado.mision?.let { TituloMisionBarra(it.titulo, Modifier.align(Alignment.TopEnd)) }
+        estado.rival?.let { EscenasPelea(pelea, it, estado.usuario?.imagen ?: "Ringo", rendido, viewModel::sonarCampana, alCerrar) }
 
         if (estado.guardando) {
             Box(
@@ -129,28 +156,51 @@ fun MisionFlujoScreen(
     )
 }
 
+/** Título de la misión a la altura del botón de atrás. En iOS: `TituloMisionBarra`. */
 @Composable
-private fun ContenidoMision(mision: Mision, estado: EstadoFlujo, viewModel: MisionFlujoViewModel, alElegirApps: (TipoGrupoApps) -> Unit) {
-    Box(Modifier.fillMaxSize().safeDrawingPadding().padding(top = BAJO_REGRESAR)) {
-        when (mision.tipoMision) {
-            TipoMision.TIEMPO -> TiempoMision(mision, estado, viewModel, alElegirApps)
-            TipoMision.ACCIONES -> AccionesMision(mision, estado.luchador, alReclamar = { viewModel.reclamar() })
-            TipoMision.MEDITACION -> MeditacionMision(mision, estado, viewModel)
-            TipoMision.SECUENCIA -> SecuenciaMision(mision, estado.luchador, alReclamar = { viewModel.reclamar() })
-            TipoMision.ESCENA -> EscenaMision(mision, alReclamar = { viewModel.reclamar() })
-            TipoMision.TOMAR_FOTO -> TomarFotoMision(mision, estado.luchador, alReclamar = { viewModel.reclamar() })
-            TipoMision.TRACKING -> SeguimientoMision(mision, estado, viewModel)
-            TipoMision.LAGARTIJAS -> LagartijasMision(
-                mision, estado.luchador,
-                alGuardarMarca = viewModel::registrarLagartijas,
-                alReclamar = { viewModel.reclamar(it) },
-            )
-            TipoMision.CARRERA -> CarreraMision(mision, estado.luchador, alReclamar = { viewModel.reclamar() })
-            TipoMision.OPERACIONES -> OperacionesMision(mision, estado.luchador, alReclamar = { viewModel.reclamar() })
-            else -> MensajeMision(
-                "Esta misión llega muy pronto",
-                "Todavía la estamos armando para Android (${tareaPendiente(mision.tipoMision)}). Mientras, échale ganas a las demás.",
-            )
+private fun TituloMisionBarra(titulo: String, modifier: Modifier = Modifier) {
+    TextoConSombra(
+        titulo, pirata(if (titulo.length > 44) 21 else 26), colorSombra = ColoresTF.Azul, alineacion = TextAlign.End,
+        modifier = modifier
+            .safeDrawingPadding()
+            .padding(start = 80.dp, end = 16.dp, top = 6.dp) // libra el botón de atrás
+            .heightIn(min = 52.dp)
+            .wrapContentHeight(Alignment.CenterVertically)
+            .semantics { heading() },
+    )
+}
+
+@Composable
+private fun ContenidoMision(
+    mision: Mision,
+    estado: EstadoFlujo,
+    viewModel: MisionFlujoViewModel,
+    alElegirApps: (TipoGrupoApps) -> Unit,
+    marcador: @Composable () -> Unit = {},
+) {
+    Column(Modifier.fillMaxSize().safeDrawingPadding().padding(top = BAJO_REGRESAR)) {
+        marcador()
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when (mision.tipoMision) {
+                TipoMision.TIEMPO -> TiempoMision(mision, estado, viewModel, alElegirApps)
+                TipoMision.ACCIONES -> AccionesMision(mision, estado.luchador, alReclamar = { viewModel.reclamar() })
+                TipoMision.MEDITACION -> MeditacionMision(mision, estado, viewModel)
+                TipoMision.SECUENCIA -> SecuenciaMision(mision, estado.nivelMinijuego, estado.luchador, alReclamar = { viewModel.reclamar() })
+                TipoMision.ESCENA -> EscenaMision(mision, estado.nivelMinijuego, alReclamar = { viewModel.reclamar() })
+                TipoMision.TOMAR_FOTO -> TomarFotoMision(mision, estado.luchador, alReclamar = { viewModel.reclamar() })
+                TipoMision.TRACKING -> SeguimientoMision(mision, estado, viewModel)
+                TipoMision.LAGARTIJAS -> LagartijasMision(
+                    mision, estado.luchador,
+                    alGuardarMarca = viewModel::registrarLagartijas,
+                    alReclamar = { viewModel.reclamar(it) },
+                )
+                TipoMision.CARRERA -> CarreraMision(mision, estado.luchador, alReclamar = { viewModel.reclamar() })
+                TipoMision.OPERACIONES -> OperacionesMision(mision, estado.nivelMinijuego, estado.luchador, alReclamar = { viewModel.reclamar() })
+                else -> MensajeMision(
+                    "Esta misión llega muy pronto",
+                    "Todavía la estamos armando para Android (${tareaPendiente(mision.tipoMision)}). Mientras, échale ganas a las demás.",
+                )
+            }
         }
     }
 }
@@ -202,7 +252,7 @@ private fun instrucciones(tipo: TipoMision?) = when (tipo) {
     TipoMision.TRACKING -> "Usa tus apps dentro del tiempo permitido para juntar recompensas."
     TipoMision.CARRERA -> "Registra tu carrera con GPS. Corre al menos 1 km para reclamar tu recompensa."
     TipoMision.LECTURAS -> "Lee con calma y contesta las preguntas."
-    TipoMision.OPERACIONES -> "Resuelve las operaciones sin calculadora: sumas, restas y multiplicaciones. Si fallas una, te damos otra y no cuenta."
+    TipoMision.OPERACIONES -> "Resuelve las operaciones sin calculadora antes de que se acabe el reloj de cada una. Si fallas o se te va el tiempo, te damos otra y no cuenta."
     null -> "Sigue las instrucciones en pantalla para completar tu misión y reclamar tus recompensas."
 }
 
@@ -231,8 +281,8 @@ private fun ColumnScope.ConDemo(mision: Mision, luchador: Int) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         TextoConSombra(mision.titulo, pirata(40), colorSombra = ColoresTF.Azul, alineacion = TextAlign.Center)
-        Text(mision.descripcion, style = arvo(16), color = ColoresTF.Blanco.copy(alpha = 0.95f), textAlign = TextAlign.Center)
-        SeccionRecompensas(mision.recompensa.puntosPoder, mision.recompensa.monedas, mision.recompensa.exp, Modifier.padding(top = 8.dp))
+        Text(mision.descripcionVisible, style = arvo(16), color = ColoresTF.Blanco.copy(alpha = 0.95f), textAlign = TextAlign.Center)
+        SeccionRecompensas(mision.recompensaVisible.puntosPoder, mision.recompensaVisible.monedas, mision.recompensaVisible.exp, Modifier.padding(top = 8.dp))
     }
     Spacer(Modifier.weight(1f))
     // El panel con la demo; "TUTORIAL de misión" va montado a la mitad sobre su borde de arriba.
@@ -283,7 +333,7 @@ private fun ColumnScope.ConInstrucciones(mision: Mision, luchador: Int?) {
             Text(instrucciones(mision.tipoMision), style = arvo(15), color = ColoresTF.Blanco.copy(alpha = 0.95f), textAlign = TextAlign.Center)
         }
         SeccionRecompensas(
-            mision.recompensa.puntosPoder, mision.recompensa.monedas, mision.recompensa.exp,
+            mision.recompensaVisible.puntosPoder, mision.recompensaVisible.monedas, mision.recompensaVisible.exp,
             Modifier.align(Alignment.BottomEnd).offset(32.dp, 40.dp).graphicsLayer { scaleX = 0.75f; scaleY = 0.75f },
         )
     }

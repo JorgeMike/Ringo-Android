@@ -1,5 +1,38 @@
 package com.rudoestudio.tiempofuera.features.home
 
+import kotlinx.coroutines.delay
+import java.time.format.DateTimeFormatter
+import com.rudoestudio.tiempofuera.features.recompensas.EstrellaDecorativa
+import com.rudoestudio.tiempofuera.features.misiones.MisionLayout
+import com.rudoestudio.tiempofuera.features.ligas.SpriteLuchador
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.entrada
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.animacionesReducidas
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.TextoContorno
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.ParalelogramoShape
+import com.rudoestudio.tiempofuera.core.designsystem.componentes.EntradaLucha
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Spring
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.AccionPopup
 import com.rudoestudio.tiempofuera.core.designsystem.componentes.AlertaRingo
 import com.rudoestudio.tiempofuera.domain.perfil.ManejoMonedasUseCase
@@ -134,6 +167,8 @@ data class EstadoHabitosInicio(
     val personalidad: TipoPersonalidad? = null,
     val luchador: Int? = null,
     val nombreLuchador: String = "",
+    /** Nombre de la imagen de iOS del luchador, para su sprite en el cartel del resumen. */
+    val imagenLuchador: String = "Ringo",
     /** "¡Cambiaste el chip!": ayer hubo menos distracción y más provecho que tu promedio (M15.10). */
     val bonoReemplazo: Boolean = false,
 )
@@ -171,6 +206,7 @@ class HabitosInicioViewModel @Inject constructor(
                         personalidad = perfil.personalidadId,
                         luchador = AssetsIos.imagen(luchador.imagen) ?: AssetsIos.imagen(luchador.nombre),
                         nombreLuchador = luchador.nombre,
+                        imagenLuchador = luchador.imagen,
                     )
                 }
             } catch (e: Exception) {
@@ -232,7 +268,7 @@ fun AvisosHabitosInicio(estado: EstadoHabitosInicio, hayOtroAviso: Boolean, view
     val resumen = estado.resumen
     if (resumen != null) {
         DialogoPantallaCompleta(alAtras = viewModel::cerrarResumen) {
-            ResumenSemanalPantalla(resumen, estado.luchador, estado.nombreLuchador, alCerrar = viewModel::cerrarResumen)
+            ResumenSemanalPantalla(resumen, estado.imagenLuchador, estado.nombreLuchador, alCerrar = viewModel::cerrarResumen)
         }
         return
     }
@@ -297,77 +333,229 @@ fun SugerenciaTarjeta(
     }
 }
 
+/** Quién ganó la semana: decide el título, los colores del cartel y quién queda noqueado. */
+internal enum class ResultadoSemana(val titulo: String, val claro: Color, val oscuro: Color) {
+    GANASTE("¡GANASTE LA SEMANA!", Color(0xFF1D4B73), Color(0xFF102C4A)),
+    EMPATE("¡EMPATE!", Color(0xFFB0246F), Color(0xFF7E1650)),
+    REVANCHA("¡HABRÁ REVANCHA!", ColoresTF.Naranja, ColoresTF.NaranjaObscuro),
+    PRIMERA("¡SUENA LA CAMPANA!", Color(0xFFB0246F), Color(0xFF7E1650)),
+    ;
+
+    /** Amarillo para lo bueno o neutro; rojo para la revancha (el blanco pasa AA sobre él). */
+    val acento: Color get() = if (this == REVANCHA) Color(0xFFC62828) else ColoresTF.Amarillo
+    val textoAcento: Color get() = if (this == REVANCHA) Color.White else ColoresTF.AzulNoche
+
+    companion object {
+        fun de(resumen: ResumenSemanal): ResultadoSemana {
+            val r = resumen.minutosRecuperados ?: return PRIMERA
+            return when {
+                r > 0 -> GANASTE
+                r < 0 -> REVANCHA
+                else -> EMPATE
+            }
+        }
+    }
+}
+
 /**
- * Cómo te fue la semana, con la voz de tu luchador. Compasivo: una semana peor resalta lo bueno, no
- * regaña. En iOS: `ResumenSemanalView`.
+ * Hoja del domingo (M16.11): la semana contada como un cartel de lucha libre, tu luchador contra
+ * "El Celular". El título dice quién ganó, el perdedor queda noqueado y la banda dice por cuánto.
+ * Compasivo: una semana peor resalta lo bueno, no regaña. En iOS: `ResumenSemanalView`.
  */
 @Composable
-fun ResumenSemanalPantalla(resumen: ResumenSemanal, luchador: Int?, nombreLuchador: String, alCerrar: () -> Unit) {
-    Box(Modifier.fillMaxSize().background(ColoresTF.Celeste)) {
-        Column(
-            Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-        ) {
-            TextoConSombra(
-                "Tu semana", TextStyle(fontFamily = PirataOne, fontSize = 34.sp),
-                colorSombra = Color.Black, desplazamientoSombra = DpOffset(2.dp, 3.dp),
+fun ResumenSemanalPantalla(resumen: ResumenSemanal, imagenLuchador: String, nombreLuchador: String, alCerrar: () -> Unit) {
+    val resultado = ResultadoSemana.de(resumen)
+    val nombre = nombreLuchador.ifEmpty { "Ringo" }
+    val reducidas = animacionesReducidas()
+    // 1 banda, 2 título, 3 peleadores, 4 VS, 5 resultado, 6 datos, 7 botón.
+    var visibles by remember { mutableIntStateOf(if (reducidas) 7 else 0) }
+    LaunchedEffect(Unit) {
+        if (reducidas) return@LaunchedEffect
+        for (retardo in listOf(80L, 150L, 220L, 200L, 260L, 160L, 160L)) {
+            delay(retardo)
+            visibles++
+        }
+    }
+    val entradaPeleadores by animateFloatAsState(if (visibles >= 3) 0f else 1f, spring(0.6f, Spring.StiffnessMediumLow), label = "peleadores")
+
+    Box(Modifier.fillMaxSize().background(resultado.claro).clipToBounds()) {
+        EstrellaDecorativa(R.drawable.estrella_ifondo, 300.dp, resultado.oscuro, yFactor = 0.42f)
+        EstrellaDecorativa(R.drawable.estrella_i2_fondo, 780.dp, resultado.oscuro, yFactor = 0.36f)
+        Column(Modifier.fillMaxSize()) {
+            Text(
+                "★ ARENA RINGO · ${rangoSemana(resumen.domingo).uppercase(ES)} ★",
+                style = TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, fontSize = 14.sp),
+                color = resultado.textoAcento,
+                maxLines = 1,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(resultado.acento)
+                    .statusBarsPadding()
+                    .padding(vertical = 10.dp)
+                    .entrada(EntradaLucha.APARECE, visibles >= 1),
             )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                ImagenPixel(luchador ?: R.drawable.ringo, 96.dp)
-                Text(
-                    "${nombreLuchador.ifEmpty { "Ringo" }}: ${mensajeResumen(resumen)}",
-                    style = TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold, fontSize = 14.sp),
-                    color = ColoresTF.Blanco,
-                )
-            }
-            FilaResumen(
-                R.drawable.tiempo_icon, "Tiempo en distracción", formatoMinutos(resumen.minutosUso),
-                resumen.minutosUsoSemanaAnterior?.let { "Semana pasada: ${formatoMinutos(it)}" } ?: "Sin semana anterior para comparar",
+            // Si cabe, el cartel se reparte en todo el alto; si no, se desplaza y el botón queda fijo.
+            MisionLayout(
+                Modifier.navigationBarsPadding(),
+                espaciado = 18.dp,
+                contenido = {
+                    Spacer(Modifier.weight(1f).padding(top = 16.dp))
+                    TituloSemana(resultado, Modifier.entrada(EntradaLucha.SELLO, visibles >= 2))
+                    Spacer(Modifier.weight(1f))
+                    CaraACara(resumen, resultado, imagenLuchador, nombre, entradaPeleadores, visibles >= 4)
+                    Spacer(Modifier.weight(1f))
+                    BandaResultado(resumen, resultado, Modifier.entrada(EntradaLucha.POP, visibles >= 5))
+                    DatosSemana(resumen, Modifier.entrada(EntradaLucha.APARECE, visibles >= 6))
+                    Spacer(Modifier.weight(1f).padding(bottom = 16.dp))
+                },
+                acciones = {
+                    Box(Modifier.entrada(EntradaLucha.POP, visibles >= 7)) {
+                        BotonL(ColoresTF.Amarillo, "¡A POR OTRA SEMANA!", alTocar = alCerrar)
+                    }
+                },
             )
-            FilaResumen(
-                R.drawable.racha_icon, "Días sin llegar al límite", "${resumen.diasSinLimite} de ${resumen.diasConDatos}",
-                "Días invicto: ${resumen.diasRacha}",
-            )
-            resumen.mejorDia?.let { dia ->
-                FilaResumen(R.drawable.invicto_icon, "Tu mejor día", nombreDia(dia), "El día que menos usaste el celular")
-            }
-            Box(Modifier.fillMaxWidth().padding(top = 8.dp), contentAlignment = Alignment.Center) {
-                BotonL(ColoresTF.Amarillo, "¡A POR OTRA SEMANA!", alTocar = alCerrar)
-            }
-            Spacer(Modifier.size(8.dp))
         }
     }
 }
-
-private fun mensajeResumen(resumen: ResumenSemanal): String {
-    val recuperados = resumen.minutosRecuperados
-        ?: return "¡Primera semana registrada! Ya sé cómo usas el celular; la próxima te cuento cuánto mejoraste."
-    return if (recuperados > 0) {
-        "¡Le ganaste ${formatoMinutos(recuperados)} al celular frente a la semana pasada!"
-    } else {
-        "Esta semana costó un poco más, pero tuviste ${resumen.diasSinLimite} días sin llegar al límite. Vamos por más."
-    }
-}
-
-private fun nombreDia(dia: LocalDate): String =
-    dia.dayOfWeek.getDisplayName(EstiloFecha.FULL, Locale.forLanguageTag("es")).replaceFirstChar { it.titlecase(Locale.forLanguageTag("es")) }
 
 @Composable
-private fun FilaResumen(icono: Int, titulo: String, valor: String, detalle: String) {
+private fun TituloSemana(resultado: ResultadoSemana, modifier: Modifier = Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(
+            "LA PELEA DE LA SEMANA",
+            style = TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, fontSize = 13.sp),
+            color = Color.White.copy(alpha = 0.85f),
+        )
+        TextoContorno(
+            resultado.titulo, TextStyle(fontFamily = PirataOne, fontSize = 46.sp, lineHeight = 46.sp), Color.White, ColoresTF.AzulNoche, 3.5.dp,
+            Modifier.padding(horizontal = 20.dp).rotate(-3f).semantics { heading() },
+            alineacion = TextAlign.Center, maxLineas = 2,
+        )
+    }
+}
+
+/** Tu luchador contra El Celular. El que perdió la semana queda noqueado. */
+@Composable
+private fun CaraACara(resumen: ResumenSemanal, resultado: ResultadoSemana, imagenLuchador: String, nombre: String, entrada: Float, vsVisible: Boolean) {
+    val ganaste = resultado == ResultadoSemana.GANASTE
+    val revancha = resultado == ResultadoSemana.REVANCHA
     Row(
-        Modifier
-            .fillMaxWidth()
-            .background(ColoresTF.Azul.copy(alpha = 0.6f), RoundedCornerShape(18.dp))
-            .padding(14.dp)
-            .clearAndSetSemantics { contentDescription = "$titulo: $valor. $detalle" },
+        Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = "$nombre contra El Celular. ${resultado.titulo}" },
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Image(painterResource(icono), null, Modifier.size(42.dp))
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(titulo, style = TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold, fontSize = 15.sp), color = ColoresTF.Blanco)
-            TextoConSombra(valor, TextStyle(fontFamily = PirataOne, fontSize = 26.sp), colorSombra = Color.Black, desplazamientoSombra = DpOffset(2.dp, 2.dp))
-            Text(detalle, style = TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold, fontSize = 12.sp), color = ColoresTF.Blanco.copy(alpha = 0.9f))
+        Peleador(nombre, "Invicto ${resumen.diasRacha} ${if (resumen.diasRacha == 1) "día" else "días"}", Modifier.weight(1f).graphicsLayer { translationX = -260 * density * entrada }) {
+            SpriteLuchador(imagenLuchador, 130.dp, Modifier.rotate(if (revancha) -24f else -4f), herido = revancha, caraRoja = false)
+        }
+        Image(
+            painterResource(R.drawable.vscartel), null,
+            Modifier.padding(bottom = 30.dp).size(56.dp, 64.dp).zIndex(1f).entrada(EntradaLucha.SELLO, vsVisible),
+        )
+        Peleador("El Celular", "Tu rival", Modifier.weight(1f).graphicsLayer { translationX = 260 * density * entrada }) {
+            Box(Modifier.size(130.dp), contentAlignment = Alignment.Center) {
+                Image(
+                    painterResource(R.drawable.dejar_cel_icon), null,
+                    Modifier.size(96.dp, 110.dp).offset(y = if (ganaste) 18.dp else 0.dp).rotate(if (ganaste) 70f else 6f),
+                    colorFilter = ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(if (ganaste) 0.3f else 1f) }),
+                )
+            }
         }
     }
+}
+
+@Composable
+private fun Peleador(nombre: String, detalle: String, modifier: Modifier, imagen: @Composable () -> Unit) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        imagen()
+        Text(
+            nombre, style = TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, fontSize = 20.sp),
+            color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        Text(detalle, style = TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold, fontSize = 12.sp), color = Color.White.copy(alpha = 0.85f))
+    }
+}
+
+/** El marcador de la semana en una frase, sobre la banda inclinada del cartel. */
+@Composable
+private fun BandaResultado(resumen: ResumenSemanal, resultado: ResultadoSemana, modifier: Modifier = Modifier) {
+    val forma = remember { ParalelogramoShape(12.dp) }
+    Column(modifier.padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        TextoContorno(
+            if (resultado == ResultadoSemana.PRIMERA) "PRIMER ROUND:" else "RESULTADO:",
+            TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, fontSize = 14.sp),
+            Color.White, ColoresTF.AzulNoche, 2.dp,
+        )
+        val marcador = marcadorSemana(resumen)
+        Text(
+            marcador,
+            // Como el `minimumScaleFactor` de iOS: la frase larga (primera semana) baja de tamaño.
+            style = TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold, fontStyle = FontStyle.Italic, fontSize = if (marcador.length > 56) 14.sp else 17.sp),
+            color = resultado.textoAcento,
+            textAlign = TextAlign.Center,
+            maxLines = 3,
+            modifier = Modifier
+                .fillMaxWidth()
+                .drawBehind {
+                    val contorno = forma.createOutline(size, layoutDirection, this)
+                    translate((-5).dp.toPx(), 5.dp.toPx()) { drawOutline(contorno, Color.Black) }
+                    drawOutline(contorno, resultado.acento)
+                }
+                .padding(horizontal = 26.dp, vertical = 8.dp),
+        )
+    }
+}
+
+/** Tres datos y nada más: sin tarjetas, separados por líneas. */
+@Composable
+private fun DatosSemana(resumen: ResumenSemanal, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().padding(horizontal = 16.dp), verticalAlignment = Alignment.Top) {
+        DatoSemana(formatoMinutos(resumen.minutosUso), "en distracciones")
+        SeparadorDato()
+        DatoSemana("${resumen.diasSinLimite} de ${resumen.diasConDatos}", "días sin llegar\nal límite")
+        SeparadorDato()
+        DatoSemana(resumen.mejorDia?.let(::nombreDia) ?: "—", "tu mejor día")
+    }
+}
+
+@Composable
+private fun RowScope.DatoSemana(valor: String, titulo: String) {
+    Column(
+        Modifier.weight(1f).semantics(mergeDescendants = true) {},
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        TextoContorno(valor, TextStyle(fontFamily = PirataOne, fontSize = 26.sp), Color.White, ColoresTF.AzulNoche, 2.dp, maxLineas = 1)
+        Text(
+            titulo, style = TextStyle(fontFamily = Arvo, fontWeight = FontWeight.Bold, fontSize = 11.sp),
+            color = Color.White.copy(alpha = 0.9f), textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun SeparadorDato() {
+    Box(Modifier.padding(top = 4.dp).size(2.dp, 44.dp).rotate(12f).background(Color.White.copy(alpha = 0.35f)))
+}
+
+/** Tono compasivo: una semana peor resalta lo bueno, no regaña. */
+internal fun marcadorSemana(resumen: ResumenSemanal): String {
+    val recuperados = resumen.minutosRecuperados
+        ?: return "Ya sé cómo usas el celular: la próxima semana te digo cuánto le ganaste."
+    return when {
+        recuperados > 0 -> "Le ganaste ${formatoMinutos(recuperados)} al celular"
+        recuperados < 0 -> "Se te fueron ${formatoMinutos(-recuperados)} de más, pero aguantaste ${resumen.diasSinLimite} días"
+        else -> "Mismo tiempo que la semana pasada"
+    }
+}
+
+private val ES: Locale = Locale.forLanguageTag("es")
+
+private fun nombreDia(dia: LocalDate): String =
+    dia.dayOfWeek.getDisplayName(EstiloFecha.FULL, ES).replaceFirstChar { it.titlecase(ES) }
+
+/** "7 – 13 dic": del lunes al domingo con el que cierra la semana. */
+internal fun rangoSemana(domingo: LocalDate): String {
+    val lunes = domingo.minusDays(6)
+    val fin = DateTimeFormatter.ofPattern("d MMM", ES).format(domingo)
+    return "${lunes.dayOfMonth} – $fin".replace(".", "")
 }

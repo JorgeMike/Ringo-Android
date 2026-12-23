@@ -65,10 +65,6 @@ internal fun SeguimientoMision(mision: Mision, estado: EstadoFlujo, viewModel: M
 
     MisionLayout(espaciado = 12.dp, contenido = {
         Titulo("EN LA MIRA", "tus apps")
-        TextoContorno(
-            mision.descripcion, arvo(18), ColoresTF.Blanco, ColoresTF.Negro, 2.dp,
-            alineacion = TextAlign.Center, modifier = Modifier.padding(horizontal = 32.dp),
-        )
         Spacer(Modifier.weight(1f))
         Box(Modifier.size(230.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
@@ -115,7 +111,7 @@ internal fun SeguimientoMision(mision: Mision, estado: EstadoFlujo, viewModel: M
         ) {
             BotonL(
                 ColoresTF.Amarillo,
-                if (estado.guardando) "GUARDANDO..." else "RECLAMAR ${(mision.recompensa.exp ?: 0) * s.recompensasPendientes} EXP",
+                if (estado.guardando) "GUARDANDO..." else "¡RECLAMAR!",
                 alTocar = viewModel::reclamarSeguimiento,
                 habilitado = !estado.guardando,
             )

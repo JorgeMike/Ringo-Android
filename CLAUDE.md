@@ -51,7 +51,7 @@ app/src/main/java/com/rudoestudio/tiempofuera/
   en inglés.
 - **Al portar algo de iOS**, mencionar en el KDoc el nombre del archivo o tipo de iOS
   (p. ej. "en iOS: `MainTabView`"). Así es fácil comparar las dos versiones.
-- **Catálogo del juego** (luchadores, misiones, ligas): vive en código, en
+- **Catálogo del juego** (luchadores, misiones, ligas, carteleras): vive en código, en
   `data/catalogo`, y **no se edita a mano**. Se genera desde las `SeedData` de iOS con
   `python3 scripts/importar_semillas_ios.py ../TiempoFuera-iOS/Ringo-iOS/Data/SeedData`;
   `CatalogoTest` revisa que la conversión salió bien. La base (Room) solo guarda el
@@ -90,8 +90,10 @@ app/src/main/java/com/rudoestudio/tiempofuera/
   ninguna pantalla ni repositorio maneja tokens. El logging HTTP es `BASIC` y solo en
   debug: nunca subirlo a `HEADERS`/`BODY` (escribiría tokens en logcat).
 - **Sincronización:** `SincronizacionWorker` (WorkManager, `data/sincronizacion`) sube el
-  progreso cada 12 h y con `ProgramadorSincronizacion.sincronizarAhora()`. Sobrescribe la
-  nube con lo local: por eso solo corre con sesión y onboarding terminado. Los workers
+  progreso al mandar la app a segundo plano (`ProgramadorSincronizacion.subirAlSalir()`, desde
+  `TiempoFueraApp`) y cada 12 h, solo si cambió desde la última subida confirmada (M16.13); el
+  botón del perfil sube todo. Sobrescribe la nube con lo local: por eso solo corre con sesión
+  y onboarding terminado. Los workers
   usan `@HiltWorker`; WorkManager se inicia en `TiempoFueraApp` (el manifest apaga su
   arranque automático).
 - **Previews:** usar `core/preview/DatosPreview` (sale del catálogo real), no inventar

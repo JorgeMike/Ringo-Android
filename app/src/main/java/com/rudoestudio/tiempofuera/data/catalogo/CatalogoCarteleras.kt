@@ -1,0 +1,60 @@
+package com.rudoestudio.tiempofuera.data.catalogo
+
+import com.rudoestudio.tiempofuera.domain.carteleras.CartelPelea
+import com.rudoestudio.tiempofuera.domain.carteleras.RolPelea
+
+// GENERADO por scripts/importar_semillas_ios.py desde iOS (CatalogoCarteleras).
+// No editar a mano: corregir en iOS y volver a correr el script.
+
+/** Un cartel por misión del catálogo diario: rol, misión, rival, título y lema. */
+val CATALOGO_CARTELERAS: List<CartelPelea> = listOf(
+    CartelPelea(RolPelea.APERTURA, 1001, 5, "¡El Despertar del Músculo!", "Primera caída para los que apenas se van levantando."),
+    CartelPelea(RolPelea.APERTURA, 1003, 1, "Duelo de Chanclas Voladoras", "¡Sacúdete la flojera antes de que te aplique la quebradora!"),
+    CartelPelea(RolPelea.APERTURA, 1005, 6, "La Pausa del Rudo", "Hasta los rudos estiran entre round y round."),
+    CartelPelea(RolPelea.APERTURA, 1009, 10, "Silencio en la Arena", "Cinco minutos con la mente en modo avión."),
+    CartelPelea(RolPelea.APERTURA, 1014, 20, "Mano a Mano con tu Conciencia", "Échate porras: aquí no hay abucheos."),
+    CartelPelea(RolPelea.APERTURA, 1011, 11, "Respira, Campeón", "¡Que no truene nada! Aire adentro, aire afuera."),
+    CartelPelea(RolPelea.APERTURA, 1020, 17, "La Llave del Chisme", "Plática de a de veras, sin pantallas de por medio."),
+    CartelPelea(RolPelea.APERTURA, 1016, 19, "Flashazo en la Tercera Cuerda", "Captura lo bonito antes de que suene la campana."),
+    CartelPelea(RolPelea.APERTURA, 1026, 7, "Póngase a Leer, Mi Rey", "Ocho minutitos de lectura y la arena se viene abajo."),
+    CartelPelea(RolPelea.APERTURA, 1032, 13, "La Noche de los Grillos", "Deja el cel en la esquina y escucha cómo canta la noche."),
+    CartelPelea(RolPelea.APERTURA, 1036, 21, "El Truco del Mañoso", "Aquí gana el que se acuerda, no el que pega más fuerte."),
+    CartelPelea(RolPelea.APERTURA, 1039, 15, "Ojo de Halcón Enmascarado", "Fíjate bien: el ring cambia cuando parpadeas."),
+    CartelPelea(RolPelea.APERTURA, 1045, 21, "Combo de Guamazos", "¡Uno, dos, y el tercero va pa' la flojera!"),
+    CartelPelea(RolPelea.APERTURA, 1048, 2, "El Movimiento Prohibido", "Saca una llave nueva de tu repertorio."),
+    CartelPelea(RolPelea.SEMIFINAL, 1002, 20, "Lagartijas sin Cebolla", "Quince al hilo y sin llorar, como los meros meros."),
+    CartelPelea(RolPelea.SEMIFINAL, 1006, 6, "El Novato contra el Veterano", "Hoy el aprendiz se le pone al tú por tú al maestro."),
+    CartelPelea(RolPelea.SEMIFINAL, 1004, 11, "Rumbo al Everest", "Cada lagartija te sube un escalón de la montaña."),
+    CartelPelea(RolPelea.SEMIFINAL, 1012, 11, "Enfriamiento de Puños", "Baja las revoluciones antes de la estelar."),
+    CartelPelea(RolPelea.SEMIFINAL, 1010, 19, "Estírate como Gato en Domingo", "Flexible como gato, peligroso como tigre."),
+    CartelPelea(RolPelea.SEMIFINAL, 1018, 14, "Vitamina D contra el Señor Cel", "Sal al sol y deja el celular en los vestidores."),
+    CartelPelea(RolPelea.SEMIFINAL, 1017, 17, "Cafecito y Llave China", "Invítale un café a alguien y retrátalo pa'l recuerdo."),
+    CartelPelea(RolPelea.SEMIFINAL, 1021, 13, "Veo Veo en la Arena", "¿Qué ves? Un rival… y un color que hay que cazar."),
+    CartelPelea(RolPelea.SEMIFINAL, 1023, 9, "Examen a Dos de Tres Caídas", "Estudia como si el profe fuera el réferi."),
+    CartelPelea(RolPelea.SEMIFINAL, 1027, 21, "El Políglota Enmascarado", "Diez minutos de otro idioma: ¡órale, hello y konnichiwa!"),
+    CartelPelea(RolPelea.SEMIFINAL, 1031, 14, "Salte a Orear al Ring", "Diez minutos de aire fresco y cero notificaciones."),
+    CartelPelea(RolPelea.SEMIFINAL, 1033, 5, "Suelta el Cel, Compadre", "Estírate lejos de la pantalla, que el cuello también pelea."),
+    CartelPelea(RolPelea.SEMIFINAL, 1035, 18, "El Reto del Silencio Incómodo", "Aguanta sin pantalla… si te da el valor."),
+    CartelPelea(RolPelea.SEMIFINAL, 1037, 18, "Memoriza el Cuadrilátero", "Cada detalle cuenta cuando te apagan las luces."),
+    CartelPelea(RolPelea.SEMIFINAL, 1038, 11, "Al Ritmo de la Máquina", "Sigue el compás o te cuentan tres."),
+    CartelPelea(RolPelea.SEMIFINAL, 1041, 21, "Cumbia en la Tercera Cuerda", "Que suene el güiro: la secuencia no perdona."),
+    CartelPelea(RolPelea.SEMIFINAL, 1044, 2, "El Campeón del Ring Interior", "Diez minutos para entrenar lo que nadie ve."),
+    CartelPelea(RolPelea.SEMIFINAL, 1043, 1, "El Tiradero contra el Orden", "Ese desastre no se va a rendir solito."),
+    CartelPelea(RolPelea.ESTELAR, 1007, 20, "La Gran Caminata del Barrio", "Quince minutos por calles que nunca has pisado."),
+    CartelPelea(RolPelea.ESTELAR, 1008, 10, "Tú contra Tus Pensamientos", "La lucha más brava es la de adentro."),
+    CartelPelea(RolPelea.ESTELAR, 1013, 20, "Medalla para el Campeón", "Cierra la función con la mente en calma."),
+    CartelPelea(RolPelea.ESTELAR, 1015, 13, "Relevos de Corazón", "Plática larga y sin que nadie saque el cel."),
+    CartelPelea(RolPelea.ESTELAR, 1019, 18, "El Paparazzi de las Plantas", "Retrata la planta más brava de tu colonia."),
+    CartelPelea(RolPelea.ESTELAR, 1022, 9, "Una Cita con tu Libro", "Veinte minutos de lectura: la estelar de los sabios."),
+    CartelPelea(RolPelea.ESTELAR, 1024, 7, "Concentración de Campeonato", "Libro o chamba, pero sin distracciones."),
+    CartelPelea(RolPelea.ESTELAR, 1025, 0, "Página tras Página, sin el Fon", "La estelar más larga de la noche… y la más gloriosa."),
+    CartelPelea(RolPelea.ESTELAR, 1028, 15, "Sal de tu Esquina", "Aprende algo nuevo y regresa con otra llave."),
+    CartelPelea(RolPelea.ESTELAR, 1029, 18, "La Papa Caliente", "El cel bien lejos un buen rato: ¿aguantas el calor?"),
+    CartelPelea(RolPelea.ESTELAR, 1030, 13, "Una Cita Contigo Mismo", "Owww: tiempo para ti, sin pantallas."),
+    CartelPelea(RolPelea.ESTELAR, 1034, 17, "Los Sagrados Alimentos", "Come sin cel en la mesa, como en casa de la abuela."),
+    CartelPelea(RolPelea.ESTELAR, 1040, 6, "El Último Jaripeo", "La secuencia más brava: agárrate de la cuerda."),
+    CartelPelea(RolPelea.ESTELAR, 1042, 11, "Escena Nueva, Cerebro Nuevo", "Todo cambió de lugar: ¿te das cuenta?"),
+    CartelPelea(RolPelea.ESTELAR, 1047, 2, "¡Aprende una Llave Nueva!", "Tiempo para dominar algo que no sabías."),
+    CartelPelea(RolPelea.ESTELAR, 1049, 5, "La Llave del Maestro", "Entrénala hasta que te salga dormido."),
+    CartelPelea(RolPelea.ESTELAR, 1046, 21, "¡A tu Esquina!", "Deja tu esquina impecable antes de la campana final."),
+)

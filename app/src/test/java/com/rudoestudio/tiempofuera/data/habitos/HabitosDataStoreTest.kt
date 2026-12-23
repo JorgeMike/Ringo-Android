@@ -2,6 +2,9 @@ package com.rudoestudio.tiempofuera.data.habitos
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.rudoestudio.tiempofuera.data.local.AlmacenJson
+import com.rudoestudio.tiempofuera.data.misiones.JugadasMinijuegoDataStore
+import com.rudoestudio.tiempofuera.domain.carteleras.EstadoCartelera
+import com.rudoestudio.tiempofuera.domain.carteleras.PinataSemanal
 import com.rudoestudio.tiempofuera.domain.habitos.EstadoEngagement
 import com.rudoestudio.tiempofuera.domain.habitos.Sugerencia
 import com.rudoestudio.tiempofuera.domain.habitos.TipoSugerencia
@@ -79,10 +82,24 @@ class HabitosDataStoreTest {
             ultimaResistenciaPremiada = hoy,
             resistenciaPorMostrar = true,
             ultimoResumenSemanal = hoy.minusDays(2),
+            cartelera = EstadoCartelera(hoy, listOf(listOf("cartel-1001"), listOf("cartel-1002")), listOf("cartel-1001"), anteriores = listOf("cartel-1003")),
+            pinataSemanal = PinataSemanal(hoy.minusDays(2), golpes = 3),
         )
         repo.guardar(estado)
         assertEquals(estado, repo.obtener())
         repo.actualizar { it.copy(horaDificil = null) }
         assertEquals(estado.copy(horaDificil = null), repo.obtener())
+    }
+
+    @Test
+    fun `iOS - las partidas de minijuego se cuentan por dia`() = runTest {
+        val repo = JugadasMinijuegoDataStore(almacen)
+        repeat(2) { repo.registrar(1036, hoy) }
+        repo.registrar(1037, hoy)
+        assertEquals(2, repo.jugadas(1036, hoy))
+        assertEquals(1, repo.jugadas(1037, hoy))
+        assertEquals(0, repo.jugadas(1036, hoy.plusDays(1)))
+        repo.registrar(1036, hoy.plusDays(1))
+        assertEquals(1, repo.jugadas(1036, hoy.plusDays(1)))
     }
 }

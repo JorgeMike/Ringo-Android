@@ -89,7 +89,7 @@ import com.rudoestudio.tiempofuera.domain.servicios.Sonido
 import com.rudoestudio.tiempofuera.features.estadisticas.duracion
 import com.rudoestudio.tiempofuera.features.ligas.LigasLista
 import com.rudoestudio.tiempofuera.features.ligas.icono
-import com.rudoestudio.tiempofuera.features.misiones.MisionesLista
+import com.rudoestudio.tiempofuera.features.misiones.MetasInicio
 import java.time.Duration
 
 /** Las dos secciones de abajo de Inicio. En iOS: `HomeView.SeccionHome`. */
@@ -130,7 +130,7 @@ fun HomeScreen(
         avisoProteccion = avisoProteccion?.let { aviso ->
             { AvisoProteccionInicio(aviso, Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp)) }
         },
-        metas = { MisionesLista(alAbrirMision) },
+        metas = { MetasInicio(alAbrirMision) },
         ligas = { LigasLista({ alAbrirLiga(it.id) }) },
         herramientas = if (BuildConfig.DEBUG) {
             { HerramientasDesarrollo(alAbrirGaleria, alAbrirLaboratorio, alAbrirMision) }

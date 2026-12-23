@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.features.misiones
 
+import com.rudoestudio.tiempofuera.domain.misiones.DificultadMinijuego
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -94,8 +95,14 @@ private fun nuevosElementos(ids: List<Int>): List<ElementoEscena> {
  * se cambian de lugar y vuelve a empezar. En iOS: `EscenaView` + `EscenaViewModel`.
  */
 @Composable
-internal fun EscenaMision(mision: Mision, alReclamar: () -> Unit) {
-    val ids = remember(mision.id) { mision.configuracion.elementosEscena.orEmpty().map { it.idElemento } }
+internal fun EscenaMision(mision: Mision, nivel: Double, alReclamar: () -> Unit) {
+    // Con práctica se suman figuras a las de la misión.
+    val ids = remember(mision.id) {
+        val deLaMision = mision.configuracion.elementosEscena.orEmpty().map { it.idElemento }
+        val extra = DificultadMinijuego.figurasEscena(nivel, deLaMision.size) - deLaMision.size
+        val siguiente = (deLaMision.maxOrNull() ?: 0) + 1
+        deLaMision + List(extra) { siguiente + it }
+    }
     val elementos = remember(mision.id) { mutableStateListOf<ElementoEscena>().apply { addAll(nuevosElementos(ids)) } }
     var fase by remember { mutableStateOf(FaseEscena.MEMORIZANDO) }
     var restante by remember { mutableIntStateOf(0) }

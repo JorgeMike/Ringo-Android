@@ -205,22 +205,26 @@ class DemosMisionTest {
     // region Lagartijas
 
     @Test
-    fun `iOS - primero busca superficie y luego comienza`() {
-        assertEquals(Estado.VERIFICANDO_SUPERFICIE, DemoLagartijas.fotograma(0.0, 15, null).fase)
+    fun `iOS - primero acomoda el celular y luego comienza`() {
+        assertEquals(Estado.VERIFICANDO_POSICION, DemoLagartijas.fotograma(0.0, 15, null).fase)
         val listo = DemoLagartijas.fotograma(1.3, 15, null)
         assertEquals(Estado.LISTO, listo.fase)
         assertTrue(listo.presionando)
     }
 
     @Test
-    fun `iOS - cada repeticion acerca la cara y suma una`() {
+    fun `iOS - cada repeticion baja los hombros y cuenta al subir`() {
         val instantes = DemoLagartijas.repeticiones(15)
         assertEquals(15, instantes.size)
         val primera = DemoLagartijas.fotograma(instantes[0], 15, null)
         assertEquals(Estado.EN_PROGRESO, primera.fase)
         assertEquals(1, primera.repeticiones)
-        assertTrue(primera.cerca)
-        assertFalse(DemoLagartijas.fotograma((instantes[0] + instantes[1]) / 2, 15, null).cerca)
+        // Justo antes de contar, el esqueleto llega abajo.
+        val previos = generateSequence(instantes[0] - 0.5) { it + 0.01 }.takeWhile { it < instantes[0] }
+            .map { DemoLagartijas.fotograma(it, 15, null) }.toList()
+        assertTrue(previos.any { it.abajo })
+        assertTrue(previos.all { it.repeticiones == 0 })
+        assertFalse(primera.abajo)
     }
 
     @Test
@@ -230,7 +234,7 @@ class DemosMisionTest {
         assertEquals(Estado.COMPLETADO, fin.fase)
         assertEquals(15, fin.repeticiones)
         assertTrue(fin.presionando)
-        assertEquals(Estado.VERIFICANDO_SUPERFICIE, DemoLagartijas.fotograma(DemoLagartijas.duracionCiclo(15), 15, null).fase)
+        assertEquals(Estado.VERIFICANDO_POSICION, DemoLagartijas.fotograma(DemoLagartijas.duracionCiclo(15), 15, null).fase)
     }
 
     @Test

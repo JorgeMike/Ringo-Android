@@ -1,5 +1,6 @@
 package com.rudoestudio.tiempofuera.data.sincronizacion
 
+import com.rudoestudio.tiempofuera.domain.RegistroSubidasFake
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.work.ListenableWorker
@@ -41,9 +42,10 @@ class SincronizacionWorkerTest {
     private val onboarding = OnboardingFake(finalizadoInicial = true)
     private val historial = HistorialHabitosFake()
     private val habitosApi = HabitosApiFake()
+    private val registro = RegistroSubidasFake()
 
     private fun correr(): ListenableWorker.Result = runBlocking {
-        val sincronizar = SincronizarProgresoUseCase(ProgresoLocal(perfiles, LuchadoresFake(), ProgresoLigasFake(), reloj()), api)
+        val sincronizar = SincronizarProgresoUseCase(ProgresoLocal(perfiles, LuchadoresFake(), ProgresoLigasFake(), reloj()), api, registro)
         val fabrica = object : WorkerFactory() {
             override fun createWorker(contexto: Context, clase: String, parametros: WorkerParameters) =
                 SincronizacionWorker(
@@ -58,10 +60,16 @@ class SincronizacionWorkerTest {
     }
 
     @Test
-    fun `sincroniza y aplica lo que regresa la nube`() {
+    fun `sube solo si algo cambio desde la ultima subida (M16 13)`() {
         perfiles.actual = perfiles.actual.copy(monedas = 42)
         assertEquals(ListenableWorker.Result.success(), correr())
-        assertEquals(42, perfiles.actual.monedas)
+        assertEquals(1, api.sincronizaciones)
+        assertEquals(ListenableWorker.Result.success(), correr())
+        assertEquals(1, api.sincronizaciones)
+        perfiles.actual = perfiles.actual.copy(monedas = 43)
+        correr()
+        assertEquals(2, api.sincronizaciones)
+        assertEquals(43, perfiles.actual.monedas)
     }
 
     @Test
@@ -83,7 +91,7 @@ class SincronizacionWorkerTest {
         habitosApi.falla = true
         perfiles.actual = perfiles.actual.copy(monedas = 7)
         assertEquals(ListenableWorker.Result.success(), correr())
-        assertEquals(7, perfiles.actual.monedas)
+        assertEquals(2, api.sincronizaciones)
     }
 
     @Test

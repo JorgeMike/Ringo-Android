@@ -1,5 +1,7 @@
 package com.rudoestudio.tiempofuera.features.tienda
 
+import com.rudoestudio.tiempofuera.domain.perfil.UserProfile
+import com.rudoestudio.tiempofuera.domain.tienda.ProtectorRachaTienda
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rudoestudio.tiempofuera.core.logging.AppLogger
@@ -42,6 +44,9 @@ data class ConfirmacionTiempoExtra(val opcion: TiempoExtra, val gastaProtector: 
 data class EstadoTienda(
     val monedas: Int = 0,
     val puntosPoder: Int = 0,
+    val protectoresRacha: Int = 0,
+    /** "¡Racha protegida!" tras comprar un protector. */
+    val protectorComprado: Boolean = false,
     /** Lo que el tiempo extra puede levantar ahora (sueño o límite): solo entonces se vende. */
     val bloqueo: BloqueoTiempoExtra? = null,
     val tiempoExtraActivo: Boolean = false,
@@ -56,6 +61,10 @@ data class EstadoTienda(
 ) {
     val sobres: List<SobreTienda> get() = CatalogoTienda.sobres
     val pinata: PinataTienda get() = CatalogoTienda.pinata
+    val protectorRacha: ProtectorRachaTienda get() = CatalogoTienda.protectorRacha
+    val maximoProtectores: Int get() = UserProfile.MAX_PROTECTORES_RACHA
+    val tieneMaximoProtectores: Boolean get() = protectoresRacha >= maximoProtectores
+    val puedeComprarProtector: Boolean get() = !tieneMaximoProtectores && puedeComprar(protectorRacha.precioEnergia)
     val tiemposExtra: List<TiempoExtra> get() = CatalogoTienda.tiemposExtra
     val muestraTiempoExtra: Boolean get() = bloqueo != null
 
@@ -104,7 +113,7 @@ class TiendaViewModel @Inject constructor(
                     AppLogger.error(e, "TiendaViewModel")
                     _estado.update { it.copy(error = "No se pudieron cargar tus monedas. Intenta de nuevo.") }
                 }
-                .collect { p -> _estado.update { it.copy(monedas = p.monedas, puntosPoder = p.puntosPoder) } }
+                .collect { p -> _estado.update { it.copy(monedas = p.monedas, puntosPoder = p.puntosPoder, protectoresRacha = p.protectoresRacha) } }
         }
         actualizarGrupoBloqueado()
     }
@@ -176,6 +185,16 @@ class TiendaViewModel @Inject constructor(
         }
     }
 
+    fun comprarProtectorRacha() {
+        if (!_estado.value.puedeComprarProtector) return
+        compra(CatalogoTienda.protectorRacha.precioEnergia) {
+            comprar.comprarProtectorRacha(CatalogoTienda.protectorRacha.precioEnergia)
+            _estado.update { it.copy(protectorComprado = true) }
+        }
+    }
+
+    fun cerrarAvisoProtector() = _estado.update { it.copy(protectorComprado = false) }
+
     /** Primero se pregunta: la compra le pega a la racha. */
     fun pedirTiempoExtra(opcion: TiempoExtra) {
         viewModelScope.launch {
@@ -218,6 +237,8 @@ class TiendaViewModel @Inject constructor(
             } catch (_: ErrorTienda.TiempoExtraYaActivo) {
                 leerBloqueo()
                 "Ya tienes tiempo extra activo."
+            } catch (_: ErrorTienda.MaximoProtectores) {
+                "Ya tienes el máximo de ${UserProfile.MAX_PROTECTORES_RACHA} protectores."
             } catch (_: ErrorTienda.SinBloqueoActivo) {
                 leerBloqueo()
                 "Tus apps ya no están bloqueadas."

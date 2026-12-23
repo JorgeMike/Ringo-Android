@@ -3,8 +3,8 @@ package com.rudoestudio.tiempofuera.domain.misiones
 import kotlin.random.Random
 
 // Misión de operaciones (solo Android, 18/12/2026): sacar N operaciones bien. Solo suma,
-// resta y multiplicación, nunca con resultado negativo. Si fallas una, se te enseña la
-// respuesta, sale otra y no cuenta: nunca te quedas atorado.
+// resta y multiplicación, nunca con resultado negativo. Si fallas una o se te acaba su
+// tiempo (22/12), se te enseña la respuesta, sale otra y no cuenta: nunca te quedas atorado.
 
 /** Qué tan pesadas son las cuentas. */
 enum class NivelOperaciones {
@@ -101,14 +101,16 @@ data class PartidaOperaciones(
         return bien to if (bien) copy(aciertos = aciertos + 1) else copy(fallos = fallos + 1)
     }
 
+    /** Se acabó el tiempo de la cuenta: cuenta como fallo. */
+    fun agotarTiempo(): PartidaOperaciones = copy(fallos = fallos + 1)
+
     /** La siguiente operación (si no se completó). */
     fun siguiente(azar: Random = Random.Default): PartidaOperaciones =
         if (completada) this else copy(actual = JuegoOperaciones.generar(nivel, azar, anterior = actual))
 
     companion object {
-        fun nueva(mision: Mision, azar: Random = Random.Default): PartidaOperaciones {
-            val nivel = JuegoOperaciones.nivel(mision)
-            return PartidaOperaciones(nivel, JuegoOperaciones.objetivo(mision), JuegoOperaciones.generar(nivel, azar))
-        }
+        /** Con [nivel] (el de la práctica) en vez del de la misión, si se da. */
+        fun nueva(mision: Mision, azar: Random = Random.Default, nivel: NivelOperaciones = JuegoOperaciones.nivel(mision)): PartidaOperaciones =
+            PartidaOperaciones(nivel, JuegoOperaciones.objetivo(mision), JuegoOperaciones.generar(nivel, azar))
     }
 }

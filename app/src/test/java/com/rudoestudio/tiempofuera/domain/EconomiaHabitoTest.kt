@@ -4,7 +4,6 @@ import com.rudoestudio.tiempofuera.data.catalogo.CATALOGO_MISIONES_LIGA
 import com.rudoestudio.tiempofuera.domain.ligas.ConstanciaBarrera
 import com.rudoestudio.tiempofuera.domain.ligas.NivelLigaFactory
 import com.rudoestudio.tiempofuera.domain.ligas.RecompensaNivel
-import com.rudoestudio.tiempofuera.domain.ligas.RendimientoDiario
 import com.rudoestudio.tiempofuera.domain.ligas.consuelo
 import com.rudoestudio.tiempofuera.domain.ligas.diasCumplidos
 import com.rudoestudio.tiempofuera.domain.ligas.racha
@@ -48,37 +47,6 @@ class EconomiaHabitoTest {
 
     // endregion
 
-    // region T2 · Rendimiento decreciente del día
-
-    @Test
-    fun `los tramos del dia`() {
-        assertEquals(45.0, RendimientoDiario.expOtorgada(45.0, 0.0), 0.0)
-        assertEquals(15.0, RendimientoDiario.expOtorgada(30.0, 45.0), 0.0)
-        assertEquals(1.0, RendimientoDiario.expOtorgada(10.0, 90.0), 1e-9)
-        assertEquals(30.0, RendimientoDiario.expOtorgada(40.0, 25.0), 0.0) // cruza tramos: 20 + 10
-    }
-
-    @Test
-    fun `tres horas en un dia valen menos que una hora tres dias`() {
-        val unaHora = expDeMinutos(60.0).toDouble()
-        val atracon = RendimientoDiario.expOtorgada(unaHora * 3, 0.0)
-        val constancia = RendimientoDiario.expOtorgada(unaHora, 0.0) * 3
-        assertTrue(atracon < constancia)
-    }
-
-    // endregion
-
-    // region T4 · Progreso mínimo garantizado
-
-    @Test
-    fun `el primer habito del dia siempre da al menos el minimo`() {
-        assertEquals(RendimientoDiario.MINIMO_PRIMER_HABITO, RendimientoDiario.expOtorgada(6.0, 0.0), 0.0)
-        assertEquals(6.0, RendimientoDiario.expOtorgada(6.0, 6.0), 0.0)
-        assertEquals(0.0, RendimientoDiario.expOtorgada(0.0, 0.0), 0.0)
-    }
-
-    // endregion
-
     // region T5 / T6 · Constancia y racha por liga
 
     private val hoy = LocalDate.of(2026, 11, 13)
@@ -110,33 +78,6 @@ class EconomiaHabitoTest {
         assertEquals(25, consuelo.monedas)
         assertTrue(consuelo.sobres.isEmpty())
         assertFalse(consuelo.protectorRacha)
-    }
-
-    // endregion
-
-    // region T3 · Una liga dura lo que tarda en formarse un hábito
-
-    private fun diasHastaNivel100(minutosPorDia: Double): Int {
-        val meta = NivelLigaFactory.expRequerida(NivelLigaFactory.TOTAL_NIVELES)
-        val porDia = RendimientoDiario.expOtorgada(expDeMinutos(minutosPorDia).toDouble(), 0.0)
-        return ceil(meta / porDia).toInt()
-    }
-
-    @Test
-    fun `una practica diaria tipica termina la liga en tres o cuatro meses`() {
-        assertEquals(5969.0, NivelLigaFactory.expRequerida(100), 0.0) // la cifra del plan de iOS
-        val quince = diasHastaNivel100(15.0)
-        val treinta = diasHastaNivel100(30.0)
-        val sesenta = diasHastaNivel100(60.0)
-        assertTrue("15 min/día: $quince días", quince in 85..140)
-        assertTrue("30 min/día: $treinta días", treinta in 85..140)
-        assertTrue("60 min/día: $sesenta días", sesenta >= 60)
-    }
-
-    @Test
-    fun `los primeros niveles siguen saliendo rapido`() {
-        val porDia = RendimientoDiario.expOtorgada(expDeMinutos(15.0).toDouble(), 0.0)
-        assertTrue(NivelLigaFactory.expRequerida(10) / porDia <= 3)
     }
 
     // endregion

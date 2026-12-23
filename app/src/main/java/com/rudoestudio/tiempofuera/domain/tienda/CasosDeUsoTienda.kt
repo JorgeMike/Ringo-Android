@@ -1,6 +1,10 @@
 package com.rudoestudio.tiempofuera.domain.tienda
 
+import com.rudoestudio.tiempofuera.core.logging.AppLogger
 import com.rudoestudio.tiempofuera.domain.bloqueo.VentanaSueno
+import com.rudoestudio.tiempofuera.domain.luchadores.RecolectarLuchadorUseCase
+import com.rudoestudio.tiempofuera.domain.luchadores.ResultadoRecoleccion
+import kotlinx.coroutines.CancellationException
 import com.rudoestudio.tiempofuera.domain.configuracion.ConfiguracionHabitoSuenoRepository
 import com.rudoestudio.tiempofuera.domain.habitos.EstadoEngagementRepository
 import com.rudoestudio.tiempofuera.domain.habitos.HistorialHabitosRepository
@@ -20,6 +24,8 @@ sealed class ErrorTienda(mensaje: String) : Exception(mensaje) {
     class TiempoExtraYaActivo : ErrorTienda("Ya tienes tiempo extra activo. Espera a que termine.")
 
     class SinBloqueoActivo : ErrorTienda("No tienes apps bloqueadas en este momento.")
+
+    class MaximoProtectores : ErrorTienda("Ya tienes el máximo de protectores de racha.")
 }
 
 /**
@@ -61,6 +67,15 @@ class ComprarItemTiendaUseCase @Inject constructor(
 ) {
     /** El luchador del sobre lo sortea `SorteoLuchadorUseCase` al abrirlo, como en iOS. */
     suspend fun comprarSobre(rareza: Rareza, precio: Int) = cobrarSobres(listOf(rareza), precio)
+
+    /** Un protector de racha más, hasta el máximo (M16.14). En iOS: `comprarProtectorRacha(precio:)`. */
+    suspend fun comprarProtectorRacha(precio: Int) {
+        val perfil = perfiles.obtenerPerfil()
+        if (!perfil.puedeAgregarProtector) throw ErrorTienda.MaximoProtectores()
+        if (!perfil.tieneMonedasSuficientes(precio)) throw ErrorTienda.MonedasInsuficientes()
+        val ahora = reloj.instant()
+        perfiles.guardarPerfil(perfil.gastarMonedas(precio, ahora).sumarProtectorRacha(ahora = ahora))
+    }
 
     /** Devuelve las rarezas de los sobres de la piñata, de menor a mayor. */
     suspend fun comprarPinata(precio: Int, azar: Random = Random.Default): List<Rareza> {
@@ -154,5 +169,33 @@ class ComprarItemTiendaUseCase @Inject constructor(
             engagement.actualizar { it.copy(sobresPendientes = anteriores) }
             throw e
         }
+    }
+}
+
+/**
+ * Entrega el luchador que salió de un sobre: lo guarda y tacha el sobre pendiente (bug B1,
+ * "El sobre eterno", 22/12/2026). La pantalla lo llama en cuanto sortea, no al tocar
+ * "RECOLECTAR": si la app se cierra con el luchador en pantalla, ya es tuyo y el sobre no se
+ * vuelve a ofrecer. Antes se podía cerrar la app y volver a sortear hasta que saliera el que
+ * querías (en iOS pasa igual: `SobrePersonajeViewModel` guarda hasta `recolectar()`).
+ *
+ * Se tacha la rareza **del sobre**, no la del luchador: desde M16.15 el sorteo usa la rareza de
+ * origen y la guardada puede ser otra, y entonces el sobre se quedaba pendiente para siempre.
+ */
+class EntregarSobreUseCase @Inject constructor(
+    private val recolectar: RecolectarLuchadorUseCase,
+    private val tienda: ComprarItemTiendaUseCase,
+) {
+    suspend operator fun invoke(luchadorId: Int, rarezaSobre: Rareza): ResultadoRecoleccion {
+        val resultado = recolectar(luchadorId)
+        try {
+            tienda.marcarSobreEntregado(rarezaSobre)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // El luchador ya quedó guardado; a lo más el sobre se vuelve a ofrecer.
+            AppLogger.error(e, "EntregarSobreUseCase")
+        }
+        return resultado
     }
 }

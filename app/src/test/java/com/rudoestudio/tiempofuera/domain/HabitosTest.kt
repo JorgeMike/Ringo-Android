@@ -375,10 +375,12 @@ class HistorialHabitosTest {
         val mision = misiones.obtenerMisionesDiarias().first { it.tipoMision == TipoMision.TIEMPO && (it.recompensa.monedas ?: 0) > 0 }
         BonoHoraDificilUseCase(estado, reloj).activar(mision.id)
         val completar = com.rudoestudio.tiempofuera.domain.misiones.CompletarMisionUseCase(
-            perfiles, ProgresoDiarioFake(), ProgresoLigasFake(), misiones, MisionesDiariasFake(),
+            perfiles, ProgresoDiarioFake(), ProgresoLigasFake(),
             com.rudoestudio.tiempofuera.domain.perfil.ActivarRachaUseCase(HistoricoFake(), perfiles, NotificacionesFake(), reloj),
-            com.rudoestudio.tiempofuera.domain.misiones.MisionesEventos(), EsperasFake(), ExpDiariaFake(),
-            historial, BonoHoraDificilUseCase(estado, reloj), reloj, kotlin.random.Random(7),
+            com.rudoestudio.tiempofuera.domain.misiones.MisionesEventos(), EsperasFake(),
+            com.rudoestudio.tiempofuera.domain.ligas.AvanzarNivelLigaUseCase(ProgresoLigasFake(), ExpDiariaFake(), reloj),
+            carteleraDePrueba(perfiles, reloj), JugadasFake(),
+            historial, BonoHoraDificilUseCase(estado, reloj), reloj,
         )
 
         val resultado = completar(mision, 1)

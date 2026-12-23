@@ -1,5 +1,11 @@
 package com.rudoestudio.tiempofuera.di
 
+import com.rudoestudio.tiempofuera.domain.sincronizacion.RegistroSubidas
+import com.rudoestudio.tiempofuera.data.sincronizacion.RegistroSubidasDataStore
+import com.rudoestudio.tiempofuera.data.catalogo.CartelesCatalogo
+import com.rudoestudio.tiempofuera.data.misiones.JugadasMinijuegoDataStore
+import com.rudoestudio.tiempofuera.domain.carteleras.CartelesRepository
+import com.rudoestudio.tiempofuera.domain.misiones.JugadasMinijuegoRepository
 import com.rudoestudio.tiempofuera.domain.perfil.EventoRachaRepository
 import com.rudoestudio.tiempofuera.data.racha.EventoRachaDataStore
 import com.rudoestudio.tiempofuera.domain.perfil.BorradorDatosLocales
@@ -33,7 +39,6 @@ import com.rudoestudio.tiempofuera.data.ligas.ProgresoLigaRepositoryRoom
 import com.rudoestudio.tiempofuera.data.ligas.ProgresoMisionLigaDataStore
 import com.rudoestudio.tiempofuera.data.luchadores.LuchadorRepositoryRoom
 import com.rudoestudio.tiempofuera.data.misiones.MisionRepositoryCatalogo
-import com.rudoestudio.tiempofuera.data.misiones.MisionesDiariasDataStore
 import com.rudoestudio.tiempofuera.data.misiones.SesionMisionDataStore
 import com.rudoestudio.tiempofuera.data.onboarding.EstadoOnboardingDataStore
 import com.rudoestudio.tiempofuera.data.onboarding.PerfilLocalSeederRoom
@@ -62,7 +67,6 @@ import com.rudoestudio.tiempofuera.domain.ligas.ProgresoLigaRepository
 import com.rudoestudio.tiempofuera.domain.ligas.ProgresoMisionLigaRepository
 import com.rudoestudio.tiempofuera.domain.luchadores.LuchadorRepository
 import com.rudoestudio.tiempofuera.domain.misiones.MisionRepository
-import com.rudoestudio.tiempofuera.domain.misiones.MisionesDiariasRepository
 import com.rudoestudio.tiempofuera.domain.misiones.SesionMisionRepository
 import com.rudoestudio.tiempofuera.domain.onboarding.EstadoOnboardingRepository
 import com.rudoestudio.tiempofuera.domain.onboarding.PerfilLocalSeeder
@@ -111,10 +115,13 @@ abstract class RepositoriosModule {
     abstract fun sesionMision(impl: SesionMisionDataStore): SesionMisionRepository
 
     @Binds
-    abstract fun misionesDiarias(impl: MisionesDiariasDataStore): MisionesDiariasRepository
+    abstract fun esperaMisiones(impl: EsperaMisionesDataStore): EsperaMisionesRepository
 
     @Binds
-    abstract fun esperaMisiones(impl: EsperaMisionesDataStore): EsperaMisionesRepository
+    abstract fun jugadasMinijuego(impl: JugadasMinijuegoDataStore): JugadasMinijuegoRepository
+
+    @Binds
+    abstract fun carteles(impl: CartelesCatalogo): CartelesRepository
 
     @Binds
     abstract fun ligas(impl: LigaRepositoryCatalogo): LigaRepository
@@ -208,6 +215,9 @@ abstract class RepositoriosModule {
 
     @Binds
     abstract fun estadoEngagement(impl: EstadoEngagementDataStore): EstadoEngagementRepository
+
+    @Binds
+    abstract fun registroSubidas(impl: RegistroSubidasDataStore): RegistroSubidas
 
     @Binds
     abstract fun habitosApi(impl: HabitosApiRepositoryImpl): HabitosApiRepository

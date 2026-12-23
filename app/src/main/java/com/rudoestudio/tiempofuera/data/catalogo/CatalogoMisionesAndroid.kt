@@ -8,7 +8,8 @@ import com.rudoestudio.tiempofuera.domain.misiones.RecompensaMision
 import com.rudoestudio.tiempofuera.domain.misiones.TipoMision
 
 /**
- * Misiones diarias que **solo existen en Android**. A diferencia de los otros catálogos, este
+ * Misiones diarias que **solo existen en Android**. La 9001 es el minijuego de operaciones de
+ * Inicio (sube de nivel con la práctica); la 9002 y la 9003 solo salen en las herramientas de prueba. A diferencia de los otros catálogos, este
  * se escribe a mano: `importar_semillas_ios.py` no lo toca. Sus ids van desde
  * [PRIMER_ID_ANDROID] para no chocar nunca con los de iOS (las diarias de iOS van del 1000
  * en adelante; hoy llegan al 1049).
@@ -19,7 +20,7 @@ val CATALOGO_MISIONES_ANDROID: List<Mision> = listOf(
     Mision(
         id = 9001,
         titulo = "Cuentas de calentamiento",
-        descripcion = "Saca 3 operaciones bien: sumas, restas y tablas fáciles. Para calentar el coco.",
+        descripcion = "Saca 3 cuentas bien antes de que se acabe el reloj de cada una. Entre más practiques, más pesadas.",
         recompensa = RecompensaMision(puntosPoder = 15, monedas = 20),
         categoria = "Diplomáticos",
         configuracion = ConfiguracionMision(operacionesObjetivo = 3, nivelOperaciones = NivelOperaciones.FACIL),

@@ -113,18 +113,12 @@ class UserApiTest {
     }
 
     @Test
-    fun `luchador y progreso van a sus rutas con la fecha en ISO`() = runBlocking {
+    fun `el luchador va a su ruta con la rareza`() = runBlocking {
         responder("""{"luchadorId":5,"nivel":12,"puntosPoder":300,"skinEquipada":"default","cantidad":3,"rareza":"raro","desbloqueadoEn":"2026-10-01T10:00:00Z"}""")
         repo.actualizarLuchador(Luchador(5, "EnchiLalo", 3, 12, 300, "", "", Rareza.RARO, TipoLuchador.PAPEL))
         val pedido = servidor.takeRequest()
         assertEquals("PUT /me/luchadores/5", "${pedido.method} ${pedido.path}")
         assertEquals("raro", json.parseToJsonElement(pedido.body.readUtf8()).jsonObject["rareza"]!!.jsonPrimitive.content)
-
-        responder("""{"luchadorId":5,"puntosPoder":1,"monedas":2,"diasRacha":3,"protectoresRacha":0,"lastActivityDate":"2026-11-13T18:00:00Z"}""")
-        repo.guardarProgresoUsuario(ProgresoUsuarioRemoto(5, 1, 2, 3, 0, Instant.parse("2026-11-13T18:00:00Z")))
-        val progreso = servidor.takeRequest()
-        assertEquals("PATCH /me/progreso", "${progreso.method} ${progreso.path}")
-        assertEquals("2026-11-13T18:00:00Z", json.parseToJsonElement(progreso.body.readUtf8()).jsonObject["lastActivityDate"]!!.jsonPrimitive.content)
     }
 
     @Test
@@ -148,7 +142,7 @@ class UserApiTest {
     @Test
     fun `sin red es SinConexion`() = runBlocking {
         servidor.shutdown()
-        esperar<ErrorApi.SinConexion> { runBlocking { repo.guardarProgresoUsuario(ProgresoUsuarioRemoto(0, 0, 0, 0, 0, null)) } }
+        esperar<ErrorApi.SinConexion> { runBlocking { repo.obtenerPerfil() } }
         Unit
     }
 }

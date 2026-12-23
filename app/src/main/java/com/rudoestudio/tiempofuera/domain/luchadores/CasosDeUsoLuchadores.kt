@@ -16,7 +16,9 @@ class SinLuchadoresDisponibles : Exception("No hay luchadores disponibles para e
 
 /**
  * Qué luchador sale de un sobre. El primer sobre (el del onboarding) siempre da a Ringo.
- * Los legendarios solo salen de sobres legendarios. En iOS: `SorteoLuchadorUseCase`.
+ * Los legendarios solo salen de sobres legendarios. Cuenta la rareza de origen del luchador: la
+ * guardada depende de su nivel, y un épico con nivel bajo salía en sobres comunes (M16.15). En
+ * iOS: `SorteoLuchadorUseCase`.
  */
 class SorteoLuchadorUseCase @Inject constructor(
     private val luchadores: LuchadorRepository,
@@ -26,9 +28,10 @@ class SorteoLuchadorUseCase @Inject constructor(
         val todos = luchadores.obtenerTodos()
         todos.firstOrNull { it.id == ID_RINGO && it.cantidad == 0 }?.let { return it }
 
-        val pool = if (rareza == Rareza.LEGENDARIO) todos else todos.filter { it.rareza != Rareza.LEGENDARIO }
+        val origen = todos.associate { it.id to (luchadores.rarezaDeOrigen(it.id) ?: it.rareza) }
+        val pool = if (rareza == Rareza.LEGENDARIO) todos else todos.filter { origen[it.id] != Rareza.LEGENDARIO }
         // Sin luchadores de esa rareza, cualquiera del pool.
-        return pool.filter { it.rareza == rareza }.randomOrNull(azar)
+        return pool.filter { origen[it.id] == rareza }.randomOrNull(azar)
             ?: pool.randomOrNull(azar)
             ?: throw SinLuchadoresDisponibles()
     }

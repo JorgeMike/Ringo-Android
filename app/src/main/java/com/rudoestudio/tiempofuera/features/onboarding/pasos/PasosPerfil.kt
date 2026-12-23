@@ -389,7 +389,7 @@ fun BandoPaso(inicial: TipoPersonalidad, alContinuar: (TipoPersonalidad) -> Unit
             Column(Modifier.entrada(EntradaLucha.SELLO, visibles >= 1), horizontalAlignment = Alignment.CenterHorizontally) {
                 Titulo("Selecciona", "tu bando", Modifier.padding(top = 40.dp).semantics { heading() })
                 TextoPaso(
-                    "Esto es para crear misiones diarias personalizadas, acorde a tu tipo de perfil.",
+                    "Esto es para armar tu cartelera del día a tu medida, acorde a tu tipo de perfil.",
                     Modifier.padding(top = 18.dp).padding(horizontal = 22.dp),
                     tamano = 14,
                     alpha = 0.8f,

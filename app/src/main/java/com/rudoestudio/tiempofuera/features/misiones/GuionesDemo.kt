@@ -1,6 +1,8 @@
 package com.rudoestudio.tiempofuera.features.misiones
 
 import com.rudoestudio.tiempofuera.domain.misiones.PuntoEscena
+import com.rudoestudio.tiempofuera.domain.misiones.PoseCuerpo
+import com.rudoestudio.tiempofuera.domain.misiones.PuntoPose
 import com.rudoestudio.tiempofuera.domain.misiones.SesionLagartijas
 import kotlin.math.abs
 import kotlin.math.ceil
@@ -376,15 +378,16 @@ object DemoEscena {
 /** Lagartijas. En iOS: `DemoLagartijas`. */
 object DemoLagartijas {
     data class Fotograma(
-        val fase: SesionLagartijas.Estado = SesionLagartijas.Estado.VERIFICANDO_SUPERFICIE,
+        /** Mismos estados que la misión (la demo no pasa por `POSICION_INVALIDA`). */
+        val fase: SesionLagartijas.Estado = SesionLagartijas.Estado.VERIFICANDO_POSICION,
         val repeticiones: Int = 0,
-        /** 0…1: qué tan cerca está la cara de la cámara. */
-        val cercania: Double = 0.0,
+        /** 0 = brazos estirados, 1 = hombros a la altura de las manos. */
+        val bajada: Double = 0.0,
         val segundosRestantes: Int? = null,
         val acercamientoPuno: Double = 0.0,
         val presionando: Boolean = false,
     ) {
-        val cerca: Boolean get() = cercania > 0.7
+        val abajo: Boolean get() = bajada > 0.7
     }
 
     const val REPETICIONES_MODO_TIEMPO = 8
@@ -405,12 +408,13 @@ object DemoLagartijas {
         val finRepeticiones = ultima + 0.3
         val toqueReclamar = finRepeticiones + 0.9
         val ancho = min(0.25, (instantes.zipWithNext { a, b -> b - a }.minOrNull() ?: 0.5) / 2)
-        val cercania = instantes.minByOrNull { abs(it - t) }?.let { max(1 - abs(t - it) / ancho, 0.0) } ?: 0.0
+        // Como en la misión, cuenta al volver a subir: lo más bajo llega un poco antes de cada repetición.
+        val bajada = instantes.minByOrNull { abs(it - ancho - t) }?.let { max(1 - abs(t - (it - ancho)) / ancho, 0.0) } ?: 0.0
         val restantes = duracion?.let {
             val avance = ((t - INICIO_REPETICIONES) / (finRepeticiones - INICIO_REPETICIONES)).coerceIn(0.0, 1.0)
             ceil(it * (1 - avance)).toInt()
         }
-        val base = Fotograma(repeticiones = instantes.count { it <= t }, cercania = cercania, segundosRestantes = restantes)
+        val base = Fotograma(repeticiones = instantes.count { it <= t }, bajada = bajada, segundosRestantes = restantes)
         return when {
             t < FIN_VERIFICANDO -> base
             t < INICIO_REPETICIONES -> base.copy(
@@ -425,6 +429,28 @@ object DemoLagartijas {
                 presionando = t >= toqueReclamar && t < toqueReclamar + DURACION_TOQUE,
             )
         }
+    }
+
+    /**
+     * Esqueleto de frente haciendo la lagartija (el celular en la pared, frente a él), en el
+     * encuadre 3:4 de la cámara. Las piernas no se ven: quedan detrás del torso.
+     */
+    fun pose(bajada: Double): PoseCuerpo {
+        val b = bajada.coerceIn(0.0, 1.0).toFloat()
+        fun p(x0: Float, y0: Float, x1: Float, y1: Float) = PuntoPose(x0 + (x1 - x0) * b, y0 + (y1 - y0) * b)
+        return PoseCuerpo(
+            mapOf(
+                PoseCuerpo.Articulacion.CABEZA to p(0.50f, 0.30f, 0.50f, 0.58f),
+                PoseCuerpo.Articulacion.CUELLO to p(0.50f, 0.38f, 0.50f, 0.63f),
+                PoseCuerpo.Articulacion.HOMBRO_IZQ to p(0.36f, 0.42f, 0.35f, 0.66f),
+                PoseCuerpo.Articulacion.HOMBRO_DER to p(0.64f, 0.42f, 0.65f, 0.66f),
+                // Al bajar, los codos se abren hacia los lados.
+                PoseCuerpo.Articulacion.CODO_IZQ to p(0.33f, 0.57f, 0.21f, 0.66f),
+                PoseCuerpo.Articulacion.CODO_DER to p(0.67f, 0.57f, 0.79f, 0.66f),
+                PoseCuerpo.Articulacion.MUNECA_IZQ to p(0.31f, 0.74f, 0.31f, 0.74f),
+                PoseCuerpo.Articulacion.MUNECA_DER to p(0.69f, 0.74f, 0.69f, 0.74f),
+            ),
+        )
     }
 }
 

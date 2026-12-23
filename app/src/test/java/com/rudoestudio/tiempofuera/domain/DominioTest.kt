@@ -131,37 +131,6 @@ class DominioTest {
     // --- Misiones ---
 
     @Test
-    fun `(iOS) nunca mas de dos misiones por division`() {
-        val pool = DivisionMision.entries.flatMapIndexed { i, division ->
-            (0 until 5).map { mision(i * 10 + it + 10_000, division, TipoMision.ACCIONES) }
-        }
-        val pesos = DivisionMision.entries.associateWith { 1.0 }
-        val azar = Random(7)
-        repeat(50) {
-            val elegidas = MotorDeMisiones.seleccionarMisionesDiarias(pool, pesos, cantidad = 5, azar = azar)
-            assertEquals(5, elegidas.size)
-            assertEquals(5, elegidas.map { it.id }.toSet().size)
-            assertTrue(MotorDeMisiones.cumpleLimiteDeDivision(elegidas))
-        }
-    }
-
-    @Test
-    fun `(iOS) la mision de tracking cuenta para el limite de division`() {
-        val lectura1 = mision(1, DivisionMision.LECTURA, TipoMision.LECTURAS)
-        val lectura2 = mision(2, DivisionMision.LECTURA, TipoMision.TIEMPO)
-        val tracking = mision(3, DivisionMision.LECTURA, TipoMision.TRACKING)
-        assertTrue(MotorDeMisiones.puedeAgregar(tracking, listOf(lectura1)))
-        assertFalse(MotorDeMisiones.puedeAgregar(tracking, listOf(lectura1, lectura2)))
-    }
-
-    @Test
-    fun `sin misiones con division rellena con las que no tienen`() {
-        val pool = listOf(mision(1, DivisionMision.CONECTAR, TipoMision.TIEMPO), mision(2, null, null), mision(3, null, null))
-        val elegidas = MotorDeMisiones.seleccionarMisionesDiarias(pool, emptyMap(), cantidad = 3, azar = Random(3))
-        assertEquals(setOf(1, 2, 3), elegidas.map { it.id }.toSet())
-    }
-
-    @Test
     fun `pesos - la division elegida pesa 4 veces mas que una no elegida igual`() {
         val pesos = MotorDeMisiones.calcularPesos(perfil())
         // Lectura (elegida): 15 · 1.2 · 2.0 = 36. Conectar (no elegida): 15 · 0.6 · 0.5 = 4.5.

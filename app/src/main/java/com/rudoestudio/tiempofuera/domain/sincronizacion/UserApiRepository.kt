@@ -24,8 +24,8 @@ interface UserApiRepository {
     /** `PUT /me/luchadores/{id}` con nivel, puntos, skin, cantidad y rareza. */
     suspend fun actualizarLuchador(luchador: Luchador)
 
-    /** `PATCH /me/progreso`. */
-    suspend fun guardarProgresoUsuario(progreso: ProgresoUsuarioRemoto)
+    // `PATCH /me/progreso` ya no se usa (M16.13, como iOS): el progreso va en `sincronizar`.
+    // El endpoint sigue en el API para las versiones viejas de iOS.
 
     /** `PUT /me/sincronizacion`: manda lo local y regresa lo que quedó en la nube. */
     suspend fun sincronizar(sincronizacion: SincronizacionProgreso): SincronizacionProgreso

@@ -20,9 +20,18 @@ sealed interface FlujoRecompensa {
     data class Pinata(val rarezas: List<Rareza>) : FlujoRecompensa
 
     /** Primera misión del día: racha y luego la misión completada. */
-    data class RachaActivada(val diasDeRacha: Int, val recompensaMision: RecompensaMision, val protectorGanado: Boolean = false) : FlujoRecompensa
+    data class RachaActivada(
+        val diasDeRacha: Int,
+        val recompensaMision: RecompensaMision,
+        val protectorGanado: Boolean = false,
+        /** Al final sigue la piñata de la semana: con esta misión se ganó la función del día. */
+        val golpePinata: Boolean = false,
+    ) : FlujoRecompensa
 
-    data class MisionCompletada(val recompensaMision: RecompensaMision) : FlujoRecompensa
+    data class MisionCompletada(val recompensaMision: RecompensaMision, val golpePinata: Boolean = false) : FlujoRecompensa
+
+    /** La piñata de la semana de la cartelera: un golpe por función ganada (M16.5). */
+    data object PinataSemanal : FlujoRecompensa
 
     /** Subida de nivel comprada con puntos de poder (colección de luchadores). */
     data class SubidaNivel(val resultado: ResultadoSubidaNivel, val luchador: Luchador) : FlujoRecompensa
@@ -42,8 +51,8 @@ sealed interface FlujoRecompensa {
 
     companion object {
         /** Al reclamar una misión. En iOS: `MainTabView.onChange(of: misionActiva)`. */
-        fun alCompletarMision(rachaActivada: Boolean, diasDeRacha: Int, recompensa: RecompensaMision, protectorGanado: Boolean = false): FlujoRecompensa =
-            if (rachaActivada) RachaActivada(diasDeRacha, recompensa, protectorGanado) else MisionCompletada(recompensa)
+        fun alCompletarMision(rachaActivada: Boolean, diasDeRacha: Int, recompensa: RecompensaMision, protectorGanado: Boolean = false, golpePinata: Boolean = false): FlujoRecompensa =
+            if (rachaActivada) RachaActivada(diasDeRacha, recompensa, protectorGanado, golpePinata) else MisionCompletada(recompensa, golpePinata)
 
         /**
          * Al cobrar un nivel; `null` si no hay nada que festejar. Con un solo sobre su rareza
@@ -77,6 +86,9 @@ sealed interface PantallaRecompensa {
     /** Varios sobres: se rompe la piñata y luego se abren uno por uno. En iOS: `PinataView` (M7.3). */
     data class Pinata(val rarezas: List<Rareza>) : PantallaRecompensa
 
+    /** La de la semana: se le pega si hay función ganada; si se rompe, siguen sus sobres. */
+    data object PinataSemanal : PantallaRecompensa
+
     /** Se ganó la pelea de una barrera. En iOS: `LuchaGanadaView` (M7.6). */
     data class LuchaGanada(val recompensa: RecompensaNivel, val luchador: Luchador, val rival: Luchador?) : PantallaRecompensa
 }
@@ -92,6 +104,8 @@ data class EstadoRecompensas(
     val sobresPendientes: List<Rareza> = emptyList(),
     /** Lo que va antes de abrir los sobres (subida de nivel, piñata). */
     val antesDeSobres: List<PantallaRecompensa> = emptyList(),
+    /** Después de todo lo demás, el golpe a la piñata de la semana. En iOS: `revisarPinataAlTerminar`. */
+    val golpePinataAlFinal: Boolean = false,
     val paso: Int = 0,
 ) {
     val terminado: Boolean get() = pantalla == null
@@ -108,13 +122,17 @@ data class EstadoRecompensas(
         is PantallaRecompensa.RachaActivada -> ir(PantallaRecompensa.MisionCompletada(p.recompensaMision))
         // Después de la misión sigue el sobre por constancia, si la racha lo ganó (M15.10).
         is PantallaRecompensa.SubidaNivel, is PantallaRecompensa.LuchaGanada, is PantallaRecompensa.Pinata, is PantallaRecompensa.MisionCompletada -> siguienteSobre()
-        is PantallaRecompensa.Sobre, null -> ir(null)
+        is PantallaRecompensa.Sobre, is PantallaRecompensa.PinataSemanal, null -> ir(null)
     }
+
+    /** Se cerró la piñata de la semana; [sobres] son los que soltó si se rompió. */
+    fun pinataSemanalTerminada(sobres: List<Rareza>): EstadoRecompensas = copy(sobresPendientes = sobres.sorted()).siguienteSobre()
 
     private fun siguienteSobre(): EstadoRecompensas = when {
         antesDeSobres.isNotEmpty() -> copy(antesDeSobres = antesDeSobres.drop(1)).ir(antesDeSobres.first())
-        sobresPendientes.isEmpty() -> ir(null)
-        else -> copy(sobresPendientes = sobresPendientes.drop(1)).ir(PantallaRecompensa.Sobre(sobresPendientes.first()))
+        sobresPendientes.isNotEmpty() -> copy(sobresPendientes = sobresPendientes.drop(1)).ir(PantallaRecompensa.Sobre(sobresPendientes.first()))
+        golpePinataAlFinal -> copy(golpePinataAlFinal = false).ir(PantallaRecompensa.PinataSemanal)
+        else -> ir(null)
     }
 
     private fun ir(siguiente: PantallaRecompensa?) = copy(pantalla = siguiente, paso = paso + 1)
@@ -126,8 +144,10 @@ data class EstadoRecompensas(
             is FlujoRecompensa.RachaActivada -> EstadoRecompensas(
                 PantallaRecompensa.RachaActivada(flujo.diasDeRacha, flujo.recompensaMision, flujo.protectorGanado),
                 sobresPendientes = listOfNotNull(ActivarRachaUseCase.sobreDeRacha(flujo.diasDeRacha)),
+                golpePinataAlFinal = flujo.golpePinata,
             )
-            is FlujoRecompensa.MisionCompletada -> EstadoRecompensas(PantallaRecompensa.MisionCompletada(flujo.recompensaMision))
+            is FlujoRecompensa.MisionCompletada -> EstadoRecompensas(PantallaRecompensa.MisionCompletada(flujo.recompensaMision), golpePinataAlFinal = flujo.golpePinata)
+            is FlujoRecompensa.PinataSemanal -> EstadoRecompensas(PantallaRecompensa.PinataSemanal)
             is FlujoRecompensa.SubidaNivel -> EstadoRecompensas(PantallaRecompensa.SubidaNivel(flujo.resultado, flujo.luchador))
             // Todo lo del nivel va en fila: lucha, subida, piñata y los sobres.
             is FlujoRecompensa.NivelLiga -> EstadoRecompensas(

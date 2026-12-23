@@ -1,5 +1,8 @@
 package com.rudoestudio.tiempofuera.core.designsystem.componentes
 
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -121,6 +124,25 @@ class ParalelogramoShape(private val inclinacion: Dp = 24.dp) : Shape {
                 lineTo(size.width, 0f)
                 lineTo(size.width - i, size.height)
                 lineTo(0f, size.height)
+                close()
+            },
+        )
+    }
+}
+
+/** Estallido de [puntas], cada una de [radioInterior] a 1. En iOS: `EstallidoShape`. */
+class EstallidoShape(private val puntas: Int, private val radioInterior: Float) : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
+        val total = puntas * 2
+        return Outline.Generic(
+            Path().apply {
+                for (i in 0 until total) {
+                    val angulo = i.toDouble() / total * 2 * PI - PI / 2
+                    val factor = if (i % 2 == 0) 1f else radioInterior
+                    val x = size.width / 2 + cos(angulo).toFloat() * size.width / 2 * factor
+                    val y = size.height / 2 + sin(angulo).toFloat() * size.height / 2 * factor
+                    if (i == 0) moveTo(x, y) else lineTo(x, y)
+                }
                 close()
             },
         )
