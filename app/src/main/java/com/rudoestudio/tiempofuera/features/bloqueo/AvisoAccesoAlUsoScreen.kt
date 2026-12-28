@@ -11,7 +11,7 @@ import com.rudoestudio.tiempofuera.core.designsystem.TiempoFueraTheme
  * los totales del día se respaldan en la cuenta, prendido de entrada (M15.12).
  *
  * No existe en iOS. Si cambia qué sube `HabitoDiarioDto`, este texto y la declaración de
- * Data Safety cambian también (ver `M14.2-PAPELES-PLAY.md`).
+ * Data Safety cambian también (ver `docs/M14.2-PAPELES-PLAY.md`).
  */
 @Composable
 fun AvisoAccesoAlUsoScreen(alVolver: () -> Unit, viewModel: PermisosBloqueoViewModel = hiltViewModel()) {

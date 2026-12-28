@@ -7,7 +7,7 @@ import com.rudoestudio.tiempofuera.core.designsystem.TiempoFueraTheme
 
 /**
  * El aviso destacado que Google Play exige antes de mandar al usuario a activar la
- * accesibilidad (ver `M3.14-POLITICA-PLAY.md`): pantalla propia, separada de otros avisos,
+ * accesibilidad (ver `docs/M3.14-POLITICA-PLAY.md`): pantalla propia, separada de otros avisos,
  * que dice **qué datos** se leen y **para qué**, con un "acepto" explícito. Si no acepta,
  * regresa a los permisos y puede volver a abrir este aviso cuando quiera.
  *
