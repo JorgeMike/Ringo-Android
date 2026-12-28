@@ -6,12 +6,13 @@ mantiene Jacobo). Este repo lo mantenemos nosotros.
 
 - **Repo:** `JorgeMike/Ringo-Android`. El repo y algunos identificadores dicen "Ringo";
   hacia dentro (nombre de la app, textos, paquete) es **Tiempo Fuera**.
-- **Plan:** el tablero de migración [`../ANDROID-TABLERO.md`](../ANDROID-TABLERO.md) desglosa
+- **Plan:** el tablero de migración [`docs/ANDROID-TABLERO.md`](docs/ANDROID-TABLERO.md) desglosa
   la app iOS en módulos y tareas (M0…M14). Los comentarios del código citan esos IDs
   (p. ej. "M5.1") donde algo está pendiente.
 - **Bloqueo de apps (M3):** lo que aprendimos y lo que **no** funciona está en
-  [`../spike-bloqueo-android/README.md`](../spike-bloqueo-android/README.md) y en
-  [`../M3.14-POLITICA-PLAY.md`](../M3.14-POLITICA-PLAY.md). Leerlos antes de tocar M3.
+  [`../spike-bloqueo-android/README.md`](../spike-bloqueo-android/README.md) (carpeta
+  local, no está en GitHub; lo esencial ya quedó resumido en el tablero) y en
+  [`docs/M3.14-POLITICA-PLAY.md`](docs/M3.14-POLITICA-PLAY.md). Leerlos antes de tocar M3.
 
 ## Stack
 
